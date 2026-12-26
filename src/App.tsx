@@ -11,9 +11,10 @@ import {
   where,
 } from 'firebase/firestore';
 import {
-  ChevronLeft,
   Dices,
+  Globe,
   Heart,
+  Home,
   LogIn,
   LogOut,
   Maximize2,
@@ -65,6 +66,32 @@ function getGameFromUrl(allGames: PortalGame[]): PortalGame | null {
   return allGames.find((g) => g.slug === m[1]) || null;
 }
 
+const JupkiLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
+  <div className="inline-flex flex-col items-start select-none leading-none">
+    <span
+      className={`font-black tracking-tight text-[#0d2744] ${
+        compact ? 'text-[19px]' : 'text-[26px]'
+      }`}
+      style={{ letterSpacing: '-0.04em' }}
+    >
+      Jupki
+    </span>
+    <svg
+      viewBox="0 0 88 12"
+      className={compact ? 'w-11 h-2 -mt-0.5' : 'w-16 h-2.5 -mt-0.5'}
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M4 3 C 24 12, 64 12, 84 3"
+        stroke="#0ec5d8"
+        strokeWidth="4.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  </div>
+);
+
 export default function App() {
   const [lang, setLang] = useState<LangCode>(() => detectDefaultLang());
   const t = COPY[lang];
@@ -79,7 +106,7 @@ export default function App() {
 
   const [activeCategory, setActiveCategory] = useState<FilterCat>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [searchDrawerOpen, setSearchDrawerOpen] = useState(false);
 
   const [activeGameSlug, setActiveGameSlug] = useState<string | null>(() => {
     const m = window.location.pathname.match(/^\/game\/([a-z0-9-]+)\/?$/);
@@ -97,6 +124,7 @@ export default function App() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const stageShellRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<GameInstance | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const myBestRef = useRef<Record<string, number>>({});
   myBestRef.current = myBestScores;
 
@@ -170,7 +198,7 @@ export default function App() {
     };
   }, []);
 
-  // 2. Public community games catalog listener
+  // 2. Public community games catalog
   useEffect(() => {
     const unsub = onSnapshot(
       collection(db, 'games'),
@@ -205,7 +233,7 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // 3. Global leaderboard listener for active game
+  // 3. Global leaderboard for active game
   useEffect(() => {
     if (!activeGame) {
       setLeaderboard([]);
@@ -239,7 +267,6 @@ export default function App() {
     return () => unsub();
   }, [activeGame?.id]);
 
-  // Browser back/forward navigation sync
   useEffect(() => {
     const onPop = () => {
       const found = getGameFromUrl(allGames);
@@ -248,6 +275,12 @@ export default function App() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [allGames]);
+
+  useEffect(() => {
+    if (searchDrawerOpen) {
+      setTimeout(() => searchInputRef.current?.focus(), 60);
+    }
+  }, [searchDrawerOpen]);
 
   // Mount built-in HTML5 game engine
   useEffect(() => {
@@ -392,17 +425,23 @@ export default function App() {
 
   function openGame(game: PortalGame) {
     SFX.play('click');
+    setSearchDrawerOpen(false);
     setActiveGameSlug(game.slug);
     window.history.pushState({}, '', `/game/${game.slug}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function goHome() {
+  function goHome(resetCat = false) {
     SFX.play('click');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     setIsFullscreen(false);
     setActiveGameSlug(null);
+    if (resetCat) {
+      setActiveCategory('all');
+      setSearchQuery('');
+    }
     window.history.pushState({}, '', '/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function openRandomGame() {
@@ -450,22 +489,32 @@ export default function App() {
     });
   }, [allGames, activeCategory, searchQuery, favoriteIds]);
 
-  const categories: { id: FilterCat; label: string; icon: string }[] = [
-    { id: 'all', label: t.all, icon: '✨' },
-    { id: 'popular', label: t.popular, icon: '🔥' },
-    { id: 'arcade', label: t.arcade, icon: '🕹️' },
-    { id: 'action', label: t.action, icon: '🚀' },
-    { id: 'puzzle', label: t.puzzle, icon: '🧩' },
-    { id: 'reflex', label: t.reflex, icon: '⚡' },
-    { id: 'classic', label: t.classic, icon: '🏆' },
-    { id: 'community', label: t.community, icon: '🌐' },
-    { id: 'favorites', label: t.favorites, icon: '❤️' },
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allGames;
+    return allGames.filter((g) => {
+      const cats = g.kind === 'builtin' ? g.categories.join(' ') : g.category;
+      return g.title.toLowerCase().includes(q) || cats.includes(q);
+    });
+  }, [allGames, searchQuery]);
+
+  const pokiCategories: { id: FilterCat; label: string; icon: string; bg: string }[] = [
+    { id: 'popular', label: t.popular, icon: '🔥', bg: 'linear-gradient(135deg,#ff5858,#ff944d)' },
+    { id: 'arcade', label: t.arcade, icon: '🕹️', bg: 'linear-gradient(135deg,#24b8ff,#0e7bc7)' },
+    { id: 'action', label: t.action, icon: '🚀', bg: 'linear-gradient(135deg,#ff3b5c,#c81d4e)' },
+    { id: 'puzzle', label: t.puzzle, icon: '🧩', bg: 'linear-gradient(135deg,#ffbe3b,#ff7c2b)' },
+    { id: 'reflex', label: t.reflex, icon: '⚡', bg: 'linear-gradient(135deg,#06d6a0,#0b9c7a)' },
+    { id: 'classic', label: t.classic, icon: '🏆', bg: 'linear-gradient(135deg,#3a86ff,#1e54c4)' },
+    { id: 'community', label: t.community, icon: '🌐', bg: 'linear-gradient(135deg,#00b4d8,#0077b6)' },
+    { id: 'favorites', label: t.favorites, icon: '❤️', bg: 'linear-gradient(135deg,#ff4d8d,#d61c5c)' },
   ];
 
   const relatedGames = useMemo(
-    () => allGames.filter((g) => g.slug !== activeGame?.slug).slice(0, 10),
+    () => allGames.filter((g) => g.slug !== activeGame?.slug),
     [allGames, activeGame?.slug]
   );
+  const leftRailGames = relatedGames.slice(0, 4);
+  const rightRailGames = relatedGames.slice(4, 8);
 
   function renderGameTileArtwork(g: PortalGame) {
     if (g.kind === 'builtin') {
@@ -474,565 +523,667 @@ export default function App() {
     return (
       <div
         className="w-full h-full flex flex-col items-center justify-center p-3 text-white tile-art"
-        style={{
-          background: `linear-gradient(145deg, ${g.accentColor}, #123154)`,
-        }}
+        style={{ background: `linear-gradient(145deg, ${g.accentColor}, #102a49)` }}
       >
-        <div className="text-4xl sm:text-5xl drop-shadow mb-1">{g.icon}</div>
+        <div className="text-4xl sm:text-5xl drop-shadow">{g.icon}</div>
       </div>
     );
   }
 
   return (
-    <div className="relative z-10 max-w-[1260px] mx-auto px-3 sm:px-5 py-4 sm:py-6 min-h-screen flex flex-col">
-      {/* Auth Fallback / Notice Banner */}
-      {authBanner && (
-        <div
-          role="alert"
-          className="mb-3 bg-white border-2 border-[#ffe03b] rounded-2xl px-4 py-2.5 shadow-md flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#123154]"
-        >
-          <span>{authBanner.msg}</span>
-          <div className="flex items-center gap-2">
-            {authBanner.fallbackUrl && (
-              <a
-                href={authBanner.fallbackUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-jupki bg-[#25a4f5] text-white px-3 py-1.5 text-xs"
-              >
-                {t.openInBrowser}
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => setAuthBanner(null)}
-              className="text-[#5a7fa6] hover:text-[#123154] p-1 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ==================== HOME VIEW ==================== */}
-      {!activeGame ? (
-        <main className="flex-1">
-          {/* Top Utility Bar: Categories + Search + Language + Auth */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 max-w-full lg:max-w-[65%]">
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => {
-                    SFX.play('click');
-                    setActiveCategory(cat.id);
-                  }}
-                  className={`cat-pill ${activeCategory === cat.id ? 'active' : ''}`}
+    <div className="min-h-screen flex flex-col">
+      {/* Main Playground Container */}
+      <div className="flex-1 w-full max-w-[1380px] mx-auto px-3 sm:px-5 pt-3 sm:pt-4 pb-10">
+        {/* Auth Fallback Banner */}
+        {authBanner && (
+          <div
+            role="alert"
+            className="mb-3 bg-white rounded-2xl px-4 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0f243d]"
+          >
+            <span>{authBanner.msg}</span>
+            <div className="flex items-center gap-2">
+              {authBanner.fallbackUrl && (
+                <a
+                  href={authBanner.fallbackUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-jupki bg-[#0ec1d9] text-white px-3.5 py-1.5 text-xs"
                 >
-                  <span>{cat.icon}</span>
-                  <span>{cat.label}</span>
-                </button>
-              ))}
+                  {t.openInBrowser}
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setAuthBanner(null)}
+                className="text-[#5a7fa6] hover:text-[#0f243d] p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
+          </div>
+        )}
 
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* Desktop Search */}
-              <div className="hidden sm:flex items-center gap-2 bg-white/95 border-2 border-white rounded-full px-3 py-1.5 shadow-[0_4px_0_rgba(12,66,118,0.14)] w-52">
-                <Search className="w-4 h-4 text-[#2582c9] shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  className="w-full bg-transparent text-xs font-bold text-[#14355a] placeholder-[#7195b8] outline-none"
-                />
-                {searchQuery && (
+        {/* ==================== HOME VIEW (PURE POKI BENTO WALL) ==================== */}
+        {!activeGame ? (
+          <main>
+            {/* Subtle Floating Action Strip (Only shown when filtered OR compact top-right tools) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                {activeCategory !== 'all' && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="text-[#6f92b5] hover:text-[#14355a] cursor-pointer"
+                    onClick={() => {
+                      SFX.play('click');
+                      setActiveCategory('all');
+                    }}
+                    className="btn-jupki bg-white text-[#0d2744] px-3.5 py-1.5 text-xs shadow-md"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <Home className="w-3.5 h-3.5 text-[#0ec1d9]" />
+                    <span>{t.all}</span>
+                    <span className="bg-[#ffe03b] text-[#0d2744] px-2 py-0.5 rounded-full text-[11px] font-black ml-1 uppercase">
+                      {pokiCategories.find((c) => c.id === activeCategory)?.label}
+                    </span>
                   </button>
                 )}
               </div>
 
-              {/* Language Picker */}
-              <select
-                aria-label="Language"
-                value={lang}
-                onChange={(e) => setLang(e.target.value as LangCode)}
-                className="bg-white/95 border-2 border-white rounded-full px-2.5 py-1.5 text-xs font-black text-[#164069] shadow-[0_4px_0_rgba(12,66,118,0.14)] cursor-pointer outline-none"
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.flag} {l.label}
-                  </option>
-                ))}
-              </select>
-
-              {/* Auth Button */}
-              {user ? (
-                <div className="flex items-center gap-1.5 bg-white/95 border-2 border-white rounded-full pl-2 pr-1.5 py-1 shadow-[0_4px_0_rgba(12,66,118,0.14)]">
-                  {user.photoURL ? (
-                    <img src={user.photoURL} alt="" className="w-6 h-6 rounded-full" referrerPolicy="no-referrer" />
-                  ) : (
-                    <div className="w-6 h-6 rounded-full bg-[#ffe03b] text-[#123154] text-xs font-black flex items-center justify-center">
-                      {(user.displayName || 'P')[0]}
-                    </div>
-                  )}
-                  <span className="text-xs font-black text-[#123154] max-w-[90px] truncate hidden md:inline">
-                    {user.displayName || user.email?.split('@')[0]}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => signOutUser()}
-                    className="p-1 rounded-full hover:bg-[#eef6ff] text-[#4c7299] cursor-pointer"
-                    title={t.signOut}
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ) : (
+              <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
                 <button
                   type="button"
-                  onClick={() => void ensureSignedIn()}
-                  className="btn-jupki bg-white text-[#153e6b] px-3 py-1.5 text-xs border-2 border-white shadow-[0_4px_0_rgba(12,66,118,0.14)]"
+                  onClick={() => setShowAddModal(true)}
+                  className="btn-jupki bg-[#ffe03b] text-[#0d2744] px-3 py-1.5 text-xs shadow-md"
                 >
-                  <LogIn className="w-3.5 h-3.5 text-[#25a4f5]" />
-                  <span>{t.signIn}</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{t.addGame}</span>
                 </button>
-              )}
-            </div>
-          </div>
 
-          {/* Mobile Search Drawer */}
-          {mobileSearchOpen && (
-            <div className="sm:hidden mb-3">
-              <div className="flex items-center gap-2 bg-white border-2 border-white rounded-2xl px-3.5 py-2.5 shadow-[0_4px_0_rgba(12,66,118,0.14)]">
-                <Search className="w-4 h-4 text-[#2582c9] shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  className="w-full bg-transparent text-sm font-bold text-[#14355a] outline-none"
-                />
-              </div>
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={() => setMuted(SFX.toggle())}
+                  className="poki-icon-btn w-8 h-8 bg-white/90 text-[#0d2744] shadow-md"
+                  aria-label="Toggle Sound"
+                >
+                  {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                </button>
 
-          {/* POKI-STYLE BENTO GRID */}
-          <section aria-label="Jupki Game Catalog">
-            <div className="bento-grid">
-              {/* Top-Left 2x1 Brand Nav Tile */}
-              <div className="tile-nav nav-tile-card p-3 sm:p-3.5 flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ffe03b] to-[#ff881a] flex items-center justify-center font-black text-xl text-[#172c47] shadow-[0_3px_0_#cc6c00]">
-                      J
-                    </div>
-                    <div>
-                      <h1 className="text-xl font-black tracking-tight text-[#123154] leading-none">
-                        JUPKI
-                      </h1>
-                      <div className="text-[11px] font-extrabold text-[#3b8ed0]">{t.tagline}</div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setMuted(SFX.toggle())}
-                    className="w-8 h-8 rounded-xl bg-[#eef7ff] hover:bg-[#ddf0ff] text-[#154575] flex items-center justify-center cursor-pointer"
-                    aria-label="Toggle Sound"
+                <div className="inline-flex items-center bg-white/90 rounded-full px-2 py-1 shadow-md">
+                  <Globe className="w-3.5 h-3.5 text-[#0ec1d9] mr-1" />
+                  <select
+                    aria-label="Language"
+                    value={lang}
+                    onChange={(e) => setLang(e.target.value as LangCode)}
+                    className="bg-transparent text-xs font-black text-[#0d2744] cursor-pointer outline-none"
                   >
-                    {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                  </button>
+                    {LANGUAGES.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.flag} {l.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <div className="flex items-center gap-1.5 mt-2">
-                  <button
-                    type="button"
-                    onClick={openRandomGame}
-                    className="btn-jupki flex-1 bg-[#25a4f5] text-white py-1.5 px-2 text-xs shadow-[0_3px_0_#1074b5]"
-                  >
-                    <Dices className="w-3.5 h-3.5" />
-                    <span>{t.random}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(true)}
-                    className="btn-jupki bg-[#ffe03b] text-[#172c47] py-1.5 px-2.5 text-xs shadow-[0_3px_0_#d49d00]"
-                    title={t.addGame}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span className="hidden xs:inline">{t.addGame}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMobileSearchOpen((v) => !v)}
-                    className="sm:hidden btn-jupki bg-[#eef7ff] text-[#174878] p-1.5 text-xs"
-                    aria-label="Search"
-                  >
-                    <Search className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Game Tiles */}
-              {filteredGames.map((g) => {
-                const isFiltered = activeCategory !== 'all' || searchQuery.trim() !== '';
-                const baseSize = g.kind === 'builtin' ? g.size : 'tile-1x1';
-                const sizeClass = isFiltered
-                  ? baseSize === 'tile-2x2'
-                    ? 'tile-2x1'
-                    : 'tile-1x1'
-                  : baseSize;
-                const best = myBestScores[g.id] || 0;
-                const isFav = favoriteIds.has(g.id);
-
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => openGame(g)}
-                    aria-label={`Play ${g.title}`}
-                    className={`game-tile text-left ${sizeClass}`}
-                  >
-                    {renderGameTileArtwork(g)}
-
-                    {g.kind === 'builtin' && g.badge && (
-                      <span
-                        className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-black tracking-wide text-white shadow-sm"
-                        style={{ background: g.badgeColor }}
-                      >
-                        {g.badge}
-                      </span>
+                {user ? (
+                  <div className="flex items-center gap-1.5 bg-white/95 rounded-full pl-1.5 pr-1.5 py-1 shadow-md">
+                    {user.photoURL ? (
+                      <img src={user.photoURL} alt="" className="w-6 h-6 rounded-full" referrerPolicy="no-referrer" />
+                    ) : (
+                      <div className="w-6 h-6 rounded-full bg-[#ffe03b] text-[#0d2744] text-xs font-black flex items-center justify-center">
+                        {(user.displayName || 'P')[0]}
+                      </div>
                     )}
-                    {g.kind === 'community' && (
-                      <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-black tracking-wide text-[#123154] bg-[#ffe03b] shadow-sm">
-                        {t.communityBadge}
-                      </span>
-                    )}
-
-                    {best > 0 ? (
-                      <span className="absolute top-2.5 right-2.5 bg-white/95 text-[#123154] px-2 py-0.5 rounded-full text-[10px] font-black shadow-sm">
-                        🏆 {best}
-                      </span>
-                    ) : isFav ? (
-                      <span className="absolute top-2.5 right-2.5 bg-white/95 px-1.5 py-0.5 rounded-full text-[11px] shadow-sm">
-                        ❤️
-                      </span>
-                    ) : null}
-
-                    <div className="tile-overlay">
-                      <div className="tile-title">{g.title}</div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {filteredGames.length === 0 && (
-              <div className="mt-6 bg-white/95 rounded-3xl p-8 text-center shadow-[0_8px_0_rgba(12,66,118,0.14)] max-w-md mx-auto">
-                <div className="text-4xl mb-2">🎮</div>
-                <h2 className="text-lg font-black text-[#14355a] mb-1">{t.emptyTitle}</h2>
-                <p className="text-xs font-bold text-[#5d81a8] mb-4">
-                  {activeCategory === 'favorites' && !user ? t.favSignInHint : t.emptyDesc}
-                </p>
-                <div className="flex items-center justify-center gap-2">
-                  {activeCategory === 'favorites' && !user && (
+                    <span className="text-xs font-black text-[#0d2744] max-w-[80px] truncate hidden sm:inline">
+                      {user.displayName || user.email?.split('@')[0]}
+                    </span>
                     <button
                       type="button"
-                      onClick={() => void ensureSignedIn()}
-                      className="btn-jupki bg-[#ffe03b] text-[#172c47] px-4 py-2 text-xs shadow-[0_3px_0_#d49d00]"
+                      onClick={() => signOutUser()}
+                      className="p-1 rounded-full hover:bg-[#eef8fa] text-[#4b6b8f] cursor-pointer"
+                      title={t.signOut}
                     >
-                      {t.signIn}
+                      <LogOut className="w-3.5 h-3.5" />
                     </button>
-                  )}
+                  </div>
+                ) : (
                   <button
                     type="button"
-                    onClick={() => {
-                      setActiveCategory('all');
-                      setSearchQuery('');
-                    }}
-                    className="btn-jupki bg-[#25a4f5] text-white px-5 py-2 text-xs shadow-[0_3px_0_#1276b8]"
+                    onClick={() => void ensureSignedIn()}
+                    className="btn-jupki bg-white text-[#0d2744] px-3 py-1.5 text-xs shadow-md"
                   >
-                    {t.showAll}
+                    <LogIn className="w-3.5 h-3.5 text-[#0ec1d9]" />
+                    <span className="hidden sm:inline">{t.signIn}</span>
                   </button>
-                </div>
+                )}
               </div>
-            )}
-          </section>
-        </main>
-      ) : (
-        /* ==================== GAME PLAYER VIEW ==================== */
-        <section className="flex-1" aria-label="Game Player">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <button
-              type="button"
-              onClick={goHome}
-              className="btn-jupki bg-white text-[#153e6b] px-4 py-2 text-xs sm:text-sm border-2 border-white shadow-[0_4px_0_rgba(12,66,118,0.15)]"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>{t.backToAll}</span>
-            </button>
+            </div>
 
-            <div className="flex items-center gap-2">
+            {/* POKI DENSE GAME WALL */}
+            <section aria-label="Jupki Game Playground">
+              <div className="poki-grid">
+                {/* Iconic Poki Top-Left 2x1 Floating White Brand & Action Tile */}
+                <div className="tile-nav poki-nav-tile flex items-center justify-between px-3.5 py-2.5 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => goHome(true)}
+                    className="cursor-pointer bg-transparent border-0 p-0 text-left"
+                    aria-label="Jupki Home"
+                  >
+                    <JupkiLogo />
+                  </button>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        SFX.play('click');
+                        setSearchDrawerOpen(true);
+                      }}
+                      className="poki-icon-btn w-10 h-10 bg-[#edf9fb] hover:bg-[#d8f4f8] text-[#0d2744]"
+                      aria-label="Search games"
+                      title={t.searchPlaceholder}
+                    >
+                      <Search className="w-5 h-5 text-[#0ea8c2]" strokeWidth={2.6} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={openRandomGame}
+                      className="poki-icon-btn w-10 h-10 bg-[#fff6cc] hover:bg-[#ffe87a] text-[#0d2744]"
+                      aria-label={t.random}
+                      title={t.random}
+                    >
+                      <Dices className="w-5 h-5 text-[#d97706]" strokeWidth={2.4} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Full-Bleed Borderless Poki Game Tiles */}
+                {filteredGames.map((g) => {
+                  const isFiltered = activeCategory !== 'all';
+                  const baseSize = g.kind === 'builtin' ? g.size : 'tile-1x1';
+                  const sizeClass = isFiltered
+                    ? baseSize === 'tile-3x3' || baseSize === 'tile-2x2'
+                      ? 'tile-2x2'
+                      : 'tile-1x1'
+                    : baseSize;
+                  const best = myBestScores[g.id] || 0;
+                  const isFav = favoriteIds.has(g.id);
+
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => openGame(g)}
+                      aria-label={`Play ${g.title}`}
+                      className={`game-tile text-left ${sizeClass}`}
+                    >
+                      {renderGameTileArtwork(g)}
+
+                      {g.kind === 'builtin' && g.badge && (
+                        <span
+                          className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-black tracking-wider text-white shadow"
+                          style={{ background: g.badgeColor }}
+                        >
+                          {g.badge}
+                        </span>
+                      )}
+                      {g.kind === 'community' && (
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-black tracking-wider text-[#0d2744] bg-[#ffe03b] shadow">
+                          {t.communityBadge}
+                        </span>
+                      )}
+
+                      {best > 0 ? (
+                        <span className="absolute top-2 right-2 bg-white/95 text-[#0d2744] px-2 py-0.5 rounded-full text-[10px] font-black shadow">
+                          🏆 {best}
+                        </span>
+                      ) : isFav ? (
+                        <span className="absolute top-2 right-2 bg-white/95 w-6 h-6 rounded-full text-[11px] shadow flex items-center justify-center">
+                          ❤️
+                        </span>
+                      ) : null}
+
+                      <div className="tile-overlay">
+                        <div className="tile-title">{g.title}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {filteredGames.length === 0 && (
+                <div className="mt-6 bg-white rounded-3xl p-8 text-center shadow-xl max-w-md mx-auto">
+                  <div className="text-4xl mb-2">🎮</div>
+                  <h2 className="text-lg font-black text-[#0d2744] mb-1">{t.emptyTitle}</h2>
+                  <p className="text-xs font-bold text-[#5a7fa6] mb-4">
+                    {activeCategory === 'favorites' && !user ? t.favSignInHint : t.emptyDesc}
+                  </p>
+                  <div className="flex items-center justify-center gap-2">
+                    {activeCategory === 'favorites' && !user && (
+                      <button
+                        type="button"
+                        onClick={() => void ensureSignedIn()}
+                        className="btn-jupki bg-[#ffe03b] text-[#0d2744] px-4 py-2 text-xs"
+                      >
+                        {t.signIn}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveCategory('all');
+                        setSearchQuery('');
+                      }}
+                      className="btn-jupki bg-[#0ec1d9] text-white px-5 py-2 text-xs"
+                    >
+                      {t.showAll}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* SIGNATURE POKI CATEGORY CARDS STRIP BELOW THE WALL */}
+            <section aria-label="Game Categories" className="mt-7">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {pokiCategories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setActiveCategory(activeCategory === cat.id ? 'all' : cat.id);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`poki-cat-card ${activeCategory === cat.id ? 'active' : ''}`}
+                  >
+                    <div
+                      className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 shadow-sm"
+                      style={{ background: cat.bg }}
+                    >
+                      {cat.icon}
+                    </div>
+                    <span className="font-black text-xs sm:text-sm uppercase tracking-wide text-[#0d2744] truncate">
+                      {cat.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </main>
+        ) : (
+          /* ==================== AUTHENTIC POKI GAME PLAY PAGE ==================== */
+          <section aria-label="Game Stage">
+            {/* Compact Poki Top Navigation Bar */}
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="poki-nav-tile inline-flex items-center gap-2 px-3 py-1.5">
+                <button
+                  type="button"
+                  onClick={() => goHome(false)}
+                  className="cursor-pointer bg-transparent border-0 p-0"
+                  aria-label="Jupki Home"
+                >
+                  <JupkiLogo compact />
+                </button>
+                <div className="w-px h-6 bg-[#e2f1f6] mx-0.5" />
+                <button
+                  type="button"
+                  onClick={() => goHome(false)}
+                  className="poki-icon-btn w-8 h-8 bg-[#eef9fb] hover:bg-[#d8f4f8] text-[#0d2744]"
+                  title={t.backToAll}
+                >
+                  <Home className="w-4 h-4 text-[#0ea8c2]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    SFX.play('click');
+                    setSearchDrawerOpen(true);
+                  }}
+                  className="poki-icon-btn w-8 h-8 bg-[#eef9fb] hover:bg-[#d8f4f8] text-[#0d2744]"
+                  title={t.searchPlaceholder}
+                >
+                  <Search className="w-4 h-4 text-[#0ea8c2]" />
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={openRandomGame}
-                className="btn-jupki bg-[#ffe03b] text-[#1a2b44] px-3.5 py-2 text-xs border-2 border-[#fff3a1] shadow-[0_4px_0_#d49d00]"
+                className="btn-jupki bg-[#ffe03b] text-[#0d2744] px-4 py-2 text-xs shadow-md"
               >
                 <Dices className="w-4 h-4" />
                 <span>{t.anotherGame}</span>
               </button>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_270px] gap-4 items-start">
-            {/* Main Stage Shell */}
-            <div>
-              <div ref={stageShellRef} className={`stage-shell ${isFullscreen ? 'stage-fullscreen' : ''}`}>
-                <div className="stage-canvas-wrap">
-                  {activeGame.kind === 'builtin' ? (
-                    <div ref={stageRef} className="w-full h-full flex items-center justify-center" />
-                  ) : (
-                    <iframe
-                      src={activeGame.embedUrl}
-                      title={activeGame.title}
-                      className="w-full h-full border-0 bg-black"
-                      allow="fullscreen; autoplay; gamepad"
-                      sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"
-                    />
-                  )}
-                </div>
-
-                {/* Poki Bottom Action Bar */}
-                <div className="bg-white px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#e5f2ff]">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border-2 border-[#d9ecff]">
-                      {renderGameTileArtwork(activeGame)}
+            {/* 3-Column Poki Play Arena: Left Rail | Center Game Stage | Right Rail */}
+            <div className="grid grid-cols-1 xl:grid-cols-[118px_1fr_118px] gap-4 items-start">
+              {/* Left Thumbnail Rail (Desktop XL) */}
+              <div className="hidden xl:grid grid-cols-1 gap-3">
+                {leftRailGames.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => openGame(g)}
+                    className="game-tile aspect-square text-left"
+                    aria-label={`Play ${g.title}`}
+                  >
+                    {renderGameTileArtwork(g)}
+                    <div className="tile-overlay" style={{ padding: '7px' }}>
+                      <div className="tile-title" style={{ fontSize: '11px' }}>{g.title}</div>
                     </div>
-                    <div className="min-w-0">
-                      <h1 className="text-base sm:text-lg font-black text-[#123154] leading-tight truncate">
-                        {activeGame.title}
-                      </h1>
-                      <div className="flex items-center gap-2 text-xs font-bold text-[#5a7fa6]">
-                        <span className="capitalize">
-                          {activeGame.kind === 'builtin'
-                            ? activeGame.categories.join(' · ')
-                            : `${activeGame.category} · ${activeGame.authorName}`}
-                        </span>
-                        {activeGame.kind === 'builtin' && (
-                          <>
-                            <span>·</span>
-                            <span className="text-[#0e7bc7] font-extrabold">
-                              {t.best}: {myBestScores[activeGame.id] || 0}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {activeGame.kind === 'builtin' && liveScore > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => void saveHighScore(activeGame.id, liveScore, false)}
-                        className="btn-jupki bg-[#ffe03b] text-[#172c47] px-3 py-2 text-xs shadow-[0_3px_0_#d49d00]"
-                      >
-                        <Trophy className="w-3.5 h-3.5" />
-                        <span>{t.saveScore} ({liveScore})</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleFavorite(activeGame.id)}
-                      className={`btn-jupki px-3 py-2 text-xs border ${
-                        favoriteIds.has(activeGame.id)
-                          ? 'bg-[#fff0f4] text-[#c72959] border-[#ffc4d6]'
-                          : 'bg-[#f2f7fc] text-[#45688f] border-[#dceafa]'
-                      }`}
-                    >
-                      <Heart
-                        className="w-3.5 h-3.5"
-                        fill={favoriteIds.has(activeGame.id) ? 'currentColor' : 'none'}
-                      />
-                      <span className="hidden sm:inline">
-                        {favoriteIds.has(activeGame.id) ? t.favorited : t.favorite}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setMuted(SFX.toggle())}
-                      className="btn-jupki bg-[#f2f7fc] text-[#164069] px-2.5 py-2 text-xs border border-[#dceafa]"
-                      aria-label="Toggle Sound"
-                    >
-                      {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                    </button>
-
-                    {activeGame.kind === 'builtin' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          SFX.play('click');
-                          setLiveScore(0);
-                          setScoreStatus(null);
-                          engineRef.current?.restart();
-                        }}
-                        className="btn-jupki bg-[#24a2f4] text-white px-3 py-2 text-xs shadow-[0_3px_0_#1074b5]"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">{t.restart}</span>
-                      </button>
-                    )}
-
-                    {activeGame.kind === 'community' && user && user.uid === activeGame.ownerId && (
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteCommunityGame(activeGame)}
-                        className="btn-jupki bg-[#fff0f4] text-[#c72959] px-3 py-2 text-xs border border-[#ffc4d6]"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>{t.deleteGame}</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={toggleFullscreen}
-                      className="btn-jupki bg-[#163a63] text-white px-2.5 py-2 text-xs shadow-[0_3px_0_#0b213a]"
-                      aria-label="Fullscreen"
-                    >
-                      <Maximize2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Controls & Live Score Bar */}
-                <div className="bg-[#f4faff] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#38608a] border-t border-[#e4f1ff]">
-                  <div className="flex items-center gap-2">
-                    <span className="bg-[#dff1ff] text-[#0e6cb0] px-2 py-0.5 rounded-md font-black text-[11px]">
-                      {t.controls}
-                    </span>
-                    <span>
-                      {activeGame.kind === 'builtin' ? activeGame.controls : activeGame.description}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {scoreStatus && (
-                      <span className="text-[#15803d] font-black">{scoreStatus}</span>
-                    )}
-                    {activeGame.kind === 'builtin' && (
-                      <div className="bg-white border border-[#cce6ff] text-[#11365e] px-3 py-0.5 rounded-full font-black">
-                        {t.score}: {liveScore}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                  </button>
+                ))}
               </div>
-            </div>
 
-            {/* Right Sidebar: Global Leaderboard + Next Games */}
-            <aside className="space-y-4">
-              {activeGame.kind === 'builtin' && (
-                <div className="bg-white/95 backdrop-blur rounded-3xl p-4 border-2 border-white shadow-[0_6px_0_rgba(12,66,118,0.14)]">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-xs font-black uppercase tracking-wider text-[#123154] flex items-center gap-1.5">
-                      <Trophy className="w-4 h-4 text-[#f59e0b]" />
-                      {t.leaderboard}
-                    </h2>
+              {/* Center Stage + Info + Global Leaderboard */}
+              <div className="min-w-0 space-y-4">
+                <div ref={stageShellRef} className={`stage-shell ${isFullscreen ? 'stage-fullscreen' : ''}`}>
+                  <div className="stage-canvas-wrap">
+                    {activeGame.kind === 'builtin' ? (
+                      <div ref={stageRef} className="w-full h-full flex items-center justify-center" />
+                    ) : (
+                      <iframe
+                        src={activeGame.embedUrl}
+                        title={activeGame.title}
+                        className="w-full h-full border-0 bg-black"
+                        allow="fullscreen; autoplay; gamepad"
+                        sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"
+                      />
+                    )}
                   </div>
 
-                  {leaderboard.length === 0 ? (
-                    <p className="text-xs font-bold text-[#6084a8] py-3 text-center bg-[#f4faff] rounded-2xl">
-                      {t.noScoresYet}
-                    </p>
-                  ) : (
-                    <ol className="space-y-1.5">
-                      {leaderboard.map((row, idx) => (
-                        <li
-                          key={row.id}
-                          className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-extrabold ${
-                            idx === 0
-                              ? 'bg-[#fff7cc] text-[#5e3a00]'
-                              : row.ownerId === user?.uid
-                              ? 'bg-[#e6f4ff] text-[#0e5996]'
-                              : 'bg-[#f6faff] text-[#1e4269]'
-                          }`}
-                        >
-                          <span className="truncate pr-2">
-                            {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`}{' '}
-                            {row.playerName}
+                  {/* Signature Poki Crisp White Bottom Game Bar */}
+                  <div className="bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 shadow-sm">
+                        {renderGameTileArtwork(activeGame)}
+                      </div>
+                      <div className="min-w-0">
+                        <h1 className="text-base sm:text-lg font-black text-[#0d2744] leading-tight truncate">
+                          {activeGame.title}
+                        </h1>
+                        <div className="flex items-center gap-2 text-xs font-bold text-[#5a7fa6]">
+                          <span>
+                            {activeGame.kind === 'builtin'
+                              ? 'by Jupki Studio'
+                              : `by ${activeGame.authorName}`}
                           </span>
-                          <span className="font-black tabular-nums">{row.score}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </div>
-              )}
-
-              <div className="bg-white/92 backdrop-blur rounded-3xl p-3.5 border-2 border-white shadow-[0_6px_0_rgba(12,66,118,0.14)]">
-                <div className="flex items-center justify-between mb-2.5 px-1">
-                  <h2 className="text-xs font-black uppercase tracking-wider text-[#1c4b7a]">
-                    {t.nextGames}
-                  </h2>
-                  <span className="text-[11px] font-extrabold text-[#3c97d8]">{t.clickToPlay}</span>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-2 gap-2.5">
-                  {relatedGames.map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => openGame(g)}
-                      className="game-tile aspect-square text-left"
-                      style={{ borderRadius: '15px', borderWidth: '2px' }}
-                    >
-                      {renderGameTileArtwork(g)}
-                      <div className="tile-overlay" style={{ padding: '7px' }}>
-                        <div className="tile-title" style={{ fontSize: '12px' }}>
-                          {g.title}
+                          {activeGame.kind === 'builtin' && (
+                            <>
+                              <span>·</span>
+                              <span className="text-[#0c94ad] font-black">
+                                {t.score}: {liveScore}
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
-                    </button>
-                  ))}
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {activeGame.kind === 'builtin' && liveScore > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => void saveHighScore(activeGame.id, liveScore, false)}
+                          className="btn-jupki bg-[#ffe03b] text-[#0d2744] px-3.5 py-2 text-xs shadow-sm"
+                        >
+                          <Trophy className="w-3.5 h-3.5" />
+                          <span>{t.saveScore}</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleFavorite(activeGame.id)}
+                        className={`poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1.5 ${
+                          favoriteIds.has(activeGame.id)
+                            ? 'bg-[#ffe8ef] text-[#d61c5c]'
+                            : 'bg-[#eff7fa] text-[#3c6082] hover:bg-[#e0f2f7]'
+                        }`}
+                      >
+                        <Heart
+                          className="w-4 h-4"
+                          fill={favoriteIds.has(activeGame.id) ? 'currentColor' : 'none'}
+                        />
+                        <span className="hidden sm:inline">
+                          {favoriteIds.has(activeGame.id) ? t.favorited : t.favorite}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setMuted(SFX.toggle())}
+                        className="poki-icon-btn w-9 h-9 bg-[#eff7fa] hover:bg-[#e0f2f7] text-[#0d2744]"
+                        aria-label="Toggle Sound"
+                      >
+                        {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                      </button>
+
+                      {activeGame.kind === 'builtin' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            SFX.play('click');
+                            setLiveScore(0);
+                            setScoreStatus(null);
+                            engineRef.current?.restart();
+                          }}
+                          className="poki-icon-btn w-9 h-9 bg-[#0ec1d9] hover:bg-[#0badc4] text-white"
+                          title={t.restart}
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      {activeGame.kind === 'community' && user && user.uid === activeGame.ownerId && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteCommunityGame(activeGame)}
+                          className="poki-icon-btn px-3 h-9 bg-[#ffe8ef] text-[#d61c5c] text-xs font-extrabold gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{t.deleteGame}</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        className="poki-icon-btn w-9 h-9 bg-[#0d2744] hover:bg-[#173c66] text-white"
+                        aria-label="Fullscreen"
+                      >
+                        <Maximize2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Below Stage: Controls + Global Leaderboard */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-white rounded-2xl p-4 shadow-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="bg-[#e3f8fb] text-[#0b8da3] px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wider">
+                        {t.controls}
+                      </span>
+                      {scoreStatus && (
+                        <span className="text-xs font-black text-[#15803d]">{scoreStatus}</span>
+                      )}
+                    </div>
+                    <p className="text-sm font-bold text-[#2b4d70] leading-relaxed">
+                      {activeGame.kind === 'builtin' ? activeGame.controls : activeGame.description}
+                    </p>
+                    {activeGame.kind === 'builtin' && (
+                      <div className="mt-3 pt-3 border-t border-[#edf5fa] flex items-center justify-between text-xs font-extrabold text-[#4c6f91]">
+                        <span>{t.best}: {myBestScores[activeGame.id] || 0}</span>
+                        <span className="capitalize">{activeGame.categories.join(' · ')}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {activeGame.kind === 'builtin' && (
+                    <div className="bg-white rounded-2xl p-4 shadow-lg">
+                      <h2 className="text-xs font-black uppercase tracking-wider text-[#0d2744] flex items-center gap-1.5 mb-2.5">
+                        <Trophy className="w-4 h-4 text-[#f59e0b]" />
+                        {t.leaderboard}
+                      </h2>
+                      {leaderboard.length === 0 ? (
+                        <p className="text-xs font-bold text-[#6084a8] py-3 text-center bg-[#f4fbfd] rounded-xl">
+                          {t.noScoresYet}
+                        </p>
+                      ) : (
+                        <ol className="space-y-1">
+                          {leaderboard.slice(0, 5).map((row, idx) => (
+                            <li
+                              key={row.id}
+                              className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-extrabold ${
+                                idx === 0
+                                  ? 'bg-[#fff7cc] text-[#5e3a00]'
+                                  : row.ownerId === user?.uid
+                                  ? 'bg-[#e3f8fb] text-[#096b7d]'
+                                  : 'bg-[#f6fafc] text-[#1e4269]'
+                              }`}
+                            >
+                              <span className="truncate pr-2">
+                                {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`}{' '}
+                                {row.playerName}
+                              </span>
+                              <span className="font-black tabular-nums">{row.score}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Mobile/Tablet Related Games Grid */}
+                <div className="xl:hidden">
+                  <div className="flex items-center justify-between mb-2 px-1">
+                    <h2 className="text-xs font-black uppercase tracking-wider text-white drop-shadow">
+                      {t.nextGames}
+                    </h2>
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
+                    {relatedGames.slice(0, 10).map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => openGame(g)}
+                        className="game-tile aspect-square text-left"
+                      >
+                        {renderGameTileArtwork(g)}
+                        <div className="tile-overlay" style={{ padding: '7px' }}>
+                          <div className="tile-title" style={{ fontSize: '12px' }}>{g.title}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </aside>
-          </div>
-        </section>
-      )}
 
-      {/* Footer with AdSense-Ready Legal Links */}
-      <footer className="mt-7 bg-white/92 backdrop-blur rounded-3xl px-5 py-4 border-2 border-white shadow-[0_6px_0_rgba(12,66,118,0.12)] flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#ffe03b] to-[#ff881a] flex items-center justify-center shadow-[0_3px_0_#d17700] text-[#172c47] font-black text-lg">
-            J
+              {/* Right Thumbnail Rail (Desktop XL) */}
+              <div className="hidden xl:grid grid-cols-1 gap-3">
+                {rightRailGames.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => openGame(g)}
+                    className="game-tile aspect-square text-left"
+                    aria-label={`Play ${g.title}`}
+                  >
+                    {renderGameTileArtwork(g)}
+                    <div className="tile-overlay" style={{ padding: '7px' }}>
+                      <div className="tile-title" style={{ fontSize: '11px' }}>{g.title}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* SIGNATURE POKI WHITE CURVED FOOTER */}
+      <footer className="relative bg-white mt-auto pt-7 pb-8 px-4 sm:px-8 shadow-[0_-10px_30px_rgba(6,44,72,0.12)] rounded-t-[32px]">
+        <div className="max-w-[1340px] mx-auto flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <JupkiLogo />
+            <div className="hidden sm:block w-px h-7 bg-[#e3eff5]" />
+            <p className="text-xs font-bold text-[#4f7296] max-w-md">{t.footerTag}</p>
           </div>
-          <div>
-            <div className="font-black text-[#123357] text-sm">Jupki.com</div>
-            <div className="text-xs font-bold text-[#5278a1]">{t.footerTag}</div>
+
+          <nav className="flex flex-wrap items-center gap-4 text-xs font-extrabold text-[#163a63]">
+            {(['about', 'privacy', 'terms', 'contact'] as LegalTab[]).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setLegalTab(tab)}
+                className="hover:text-[#0ec1d9] cursor-pointer transition"
+              >
+                {t[tab]}
+              </button>
+            ))}
+          </nav>
+        </div>
+      </footer>
+
+      {/* POKI SLIDE-DOWN SEARCH & DISCOVERY OVERLAY */}
+      {searchDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#082038]/65 backdrop-blur-sm flex items-start justify-center p-3 sm:p-6 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSearchDrawerOpen(false);
+          }}
+        >
+          <div className="bg-white rounded-3xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl mt-4">
+            <div className="flex items-center gap-3 bg-[#eef8fb] rounded-2xl px-4 py-3 mb-4">
+              <Search className="w-5 h-5 text-[#0ea8c2] shrink-0" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="w-full bg-transparent text-base font-extrabold text-[#0d2744] placeholder-[#7397b8] outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="text-[#5c7fa3] hover:text-[#0d2744] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSearchDrawerOpen(false)}
+                className="poki-icon-btn w-8 h-8 bg-white text-[#0d2744] shadow-sm shrink-0"
+                aria-label="Close Search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 max-h-[60vh] overflow-y-auto p-1">
+              {searchResults.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => openGame(g)}
+                  className="game-tile aspect-square text-left"
+                >
+                  {renderGameTileArtwork(g)}
+                  <div className="tile-overlay" style={{ padding: '7px' }}>
+                    <div className="tile-title" style={{ fontSize: '12px' }}>{g.title}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-
-        <nav className="flex flex-wrap items-center gap-3 text-xs font-extrabold text-[#1c4b7a]">
-          {(['about', 'privacy', 'terms', 'contact'] as LegalTab[]).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setLegalTab(tab)}
-              className="hover:text-[#0d7bd1] cursor-pointer"
-            >
-              {t[tab]}
-            </button>
-          ))}
-        </nav>
-      </footer>
+      )}
 
       {showAddModal && (
         <AddGameModal
