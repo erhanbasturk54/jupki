@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jupki.com/sitemap.xml

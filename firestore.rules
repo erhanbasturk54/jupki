@@ -1,0 +1,161 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection games (ID: auto-generated) -> fields:
+//   title: string (required, 2..60), slug: string (required, immutable, 2..70, ^[a-z0-9-]+$),
+//   embedUrl: string (required, 10..500, ^https://.*), category: string (required, enum),
+//   description: string (required, <= 240), accentColor: string (required, ^#[0-9a-fA-F]{6}$),
+//   icon: string (required, 1..12), ownerId: string (required, immutable, 1..128),
+//   authorName: string (required, 1..60), createdAt: int (required, immutable, > 0)
+// - Collection scores (ID: {gameId}_{uid}) -> fields:
+//   gameId: string (required, immutable, 1..80, ^[a-zA-Z0-9_-]+$),
+//   ownerId: string (required, immutable, 1..128),
+//   playerName: string (required, 1..50), score: int (required, 0..1000000, monotonic increase on update),
+//   updatedAt: int (required, > 0)
+// - Collection favorites (ID: {uid}_{gameId}) -> fields:
+//   gameId: string (required, 1..80, ^[a-zA-Z0-9_-]+$),
+//   ownerId: string (required, 1..128), createdAt: int (required, > 0)
+//
+// Access Matrix:
+// - games: get/list: public (game portal catalog); create: authenticated (ownerId == auth.uid);
+//   update: owner or bootstrapped admin (ownerId/slug/createdAt immutable); delete: owner or admin.
+// - scores: get/list: public (global leaderboard); create: authenticated owner with deterministic doc ID;
+//   update: owner only (ownerId/gameId immutable, strictly higher score); delete: owner or admin.
+// - favorites: get/list: authenticated owner only (resource.data.ownerId == auth.uid);
+//   create: authenticated owner with deterministic doc ID; update: denied; delete: owner only.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'erhan5432@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidGame(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'embedUrl', 'category', 'description',
+          'accentColor', 'icon', 'ownerId', 'authorName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'embedUrl', 'category', 'description',
+          'accentColor', 'icon', 'ownerId', 'authorName', 'createdAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 60
+        && data.slug is string
+        && data.slug.size() >= 2
+        && data.slug.size() <= 70
+        && data.slug.matches('^[a-z0-9-]+$')
+        && data.embedUrl is string
+        && data.embedUrl.size() >= 10
+        && data.embedUrl.size() <= 500
+        && data.embedUrl.matches('^https://.*')
+        && data.category is string
+        && data.category in ['action', 'arcade', 'puzzle', 'reflex', 'classic']
+        && data.description is string
+        && data.description.size() <= 240
+        && data.accentColor is string
+        && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.icon is string
+        && data.icon.size() >= 1
+        && data.icon.size() <= 12
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 60
+        && data.createdAt is int
+        && data.createdAt > 0;
+    }
+
+    function isValidScore(data) {
+      return data.keys().hasAll(['gameId', 'ownerId', 'playerName', 'score', 'updatedAt'])
+        && data.keys().hasOnly(['gameId', 'ownerId', 'playerName', 'score', 'updatedAt'])
+        && data.gameId is string
+        && data.gameId.size() >= 1
+        && data.gameId.size() <= 80
+        && data.gameId.matches('^[a-zA-Z0-9_-]+$')
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.playerName is string
+        && data.playerName.size() >= 1
+        && data.playerName.size() <= 50
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 1000000
+        && data.updatedAt is int
+        && data.updatedAt > 0;
+    }
+
+    function isValidFavorite(data) {
+      return data.keys().hasAll(['gameId', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['gameId', 'ownerId', 'createdAt'])
+        && data.gameId is string
+        && data.gameId.size() >= 1
+        && data.gameId.size() <= 80
+        && data.gameId.matches('^[a-zA-Z0-9_-]+$')
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.createdAt is int
+        && data.createdAt > 0;
+    }
+
+    match /games/{gameId} {
+      allow get, list: if true;
+      allow create: if isAuthenticated()
+        && isValidGame(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated()
+        && isValidGame(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'slug', 'createdAt'])
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /scores/{scoreId} {
+      allow get, list: if true;
+      allow create: if isAuthenticated()
+        && isValidScore(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && scoreId == request.resource.data.gameId + '_' + request.auth.uid;
+      allow update: if isAuthenticated()
+        && isValidScore(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'gameId'])
+        && resource.data.ownerId == request.auth.uid
+        && scoreId == resource.data.gameId + '_' + request.auth.uid
+        && request.resource.data.score > resource.data.score;
+      allow delete: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /favorites/{favoriteId} {
+      allow get, list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidFavorite(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && favoriteId == request.auth.uid + '_' + request.resource.data.gameId;
+      allow update: if false;
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "CommunityGame": {
+      "title": "CommunityGame",
+      "description": "External HTML5 game submitted to the Jupki portal catalog",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the game",
+          "maxLength": 60
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-safe slug for SEO routes",
+          "maxLength": 70,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "embedUrl": {
+          "type": "string",
+          "description": "HTTPS URL for embedding the HTML5 game in an iframe",
+          "maxLength": 500,
+          "pattern": "^https://.*$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary game category",
+          "maxLength": 24,
+          "pattern": "^(action|arcade|puzzle|reflex|classic)$"
+        },
+        "description": {
+          "type": "string",
+          "description": "Short game description and controls",
+          "maxLength": 240
+        },
+        "accentColor": {
+          "type": "string",
+          "description": "Hex color for tile background",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Emoji or short icon symbol",
+          "maxLength": 12
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the creator",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name of the game submitter",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Unix epoch milliseconds timestamp"
+        }
+      },
+      "required": ["title", "slug", "embedUrl", "category", "description", "accentColor", "icon", "ownerId", "authorName", "createdAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Player personal best score for a specific game on the global leaderboard",
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "description": "Identifier of the game",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player",
+          "maxLength": 128
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Public display name shown on leaderboard",
+          "maxLength": 50
+        },
+        "score": {
+          "type": "number",
+          "description": "Best score integer value"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix epoch milliseconds timestamp"
+        }
+      },
+      "required": ["gameId", "ownerId", "playerName", "score", "updatedAt"]
+    },
+    "FavoriteGame": {
+      "title": "FavoriteGame",
+      "description": "Private user favorite bookmark for a game",
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "description": "Identifier of the favorited game",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Unix epoch milliseconds timestamp"
+        }
+      },
+      "required": ["gameId", "ownerId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/games/{gameId}": {
+      "schema": "CommunityGame",
+      "description": "Publicly browsable external HTML5 games submitted by signed-in creators"
+    },
+    "/scores/{scoreId}": {
+      "schema": "GameScore",
+      "description": "Public global leaderboard scores keyed by {gameId}_{uid}"
+    },
+    "/favorites/{favoriteId}": {
+      "schema": "FavoriteGame",
+      "description": "Private user favorites keyed by {uid}_{gameId}"
+    }
+  }
+}

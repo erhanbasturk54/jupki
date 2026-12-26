@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://jupki.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://jupki.com/game/flappy-sky</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/neon-snake</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/2048-cube</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/brick-breaker</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/galaxy-blaster</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/stack-tower</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/jump-dash</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/memory-match</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/balloon-pop</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/tic-tac-toe</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+</urlset>
