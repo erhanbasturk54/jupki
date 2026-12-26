@@ -68,36 +68,14 @@ function getGameFromUrl(allGames: PortalGame[]): PortalGame | null {
 }
 
 const JupkiLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
-  <div className="inline-flex flex-col items-start select-none leading-none">
-    <span
-      className={`font-display font-bold tracking-tight text-[#0d223b] ${
-        compact ? 'text-[22px]' : 'text-[30px]'
-      }`}
-      style={{ letterSpacing: '-0.02em' }}
-    >
-      Jupki
-    </span>
-    <svg
-      viewBox="0 0 96 14"
-      className={compact ? 'w-12 h-2.5 -mt-1' : 'w-[72px] h-3 -mt-1'}
-      fill="none"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="jupkiSmile" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#19d6c6" />
-          <stop offset="55%" stopColor="#0ea5d8" />
-          <stop offset="100%" stopColor="#ffbe26" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M5 3.5 C 28 13, 68 13, 91 3.5"
-        stroke="url(#jupkiSmile)"
-        strokeWidth="4.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  </div>
+  <img
+    src="/logo.webp"
+    alt="Jupki"
+    decoding="async"
+    className={`block select-none object-contain ${
+      compact ? 'h-9 sm:h-10 w-auto' : 'h-12 sm:h-14 w-auto'
+    }`}
+  />
 );
 
 export default function App() {
