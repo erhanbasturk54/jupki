@@ -18,6 +18,7 @@ import {
   LogIn,
   LogOut,
   Maximize2,
+  Play,
   Plus,
   RotateCcw,
   Search,
@@ -69,23 +70,30 @@ function getGameFromUrl(allGames: PortalGame[]): PortalGame | null {
 const JupkiLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
   <div className="inline-flex flex-col items-start select-none leading-none">
     <span
-      className={`font-black tracking-tight text-[#0d2744] ${
-        compact ? 'text-[19px]' : 'text-[26px]'
+      className={`font-display font-bold tracking-tight text-[#0d223b] ${
+        compact ? 'text-[22px]' : 'text-[30px]'
       }`}
-      style={{ letterSpacing: '-0.04em' }}
+      style={{ letterSpacing: '-0.02em' }}
     >
       Jupki
     </span>
     <svg
-      viewBox="0 0 88 12"
-      className={compact ? 'w-11 h-2 -mt-0.5' : 'w-16 h-2.5 -mt-0.5'}
+      viewBox="0 0 96 14"
+      className={compact ? 'w-12 h-2.5 -mt-1' : 'w-[72px] h-3 -mt-1'}
       fill="none"
       aria-hidden="true"
     >
+      <defs>
+        <linearGradient id="jupkiSmile" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#19d6c6" />
+          <stop offset="55%" stopColor="#0ea5d8" />
+          <stop offset="100%" stopColor="#ffbe26" />
+        </linearGradient>
+      </defs>
       <path
-        d="M4 3 C 24 12, 64 12, 84 3"
-        stroke="#0ec5d8"
-        strokeWidth="4.2"
+        d="M5 3.5 C 28 13, 68 13, 91 3.5"
+        stroke="url(#jupkiSmile)"
+        strokeWidth="4.6"
         strokeLinecap="round"
       />
     </svg>
@@ -498,15 +506,16 @@ export default function App() {
     });
   }, [allGames, searchQuery]);
 
-  const pokiCategories: { id: FilterCat; label: string; icon: string; bg: string }[] = [
-    { id: 'popular', label: t.popular, icon: '🔥', bg: 'linear-gradient(135deg,#ff5858,#ff944d)' },
-    { id: 'arcade', label: t.arcade, icon: '🕹️', bg: 'linear-gradient(135deg,#24b8ff,#0e7bc7)' },
-    { id: 'action', label: t.action, icon: '🚀', bg: 'linear-gradient(135deg,#ff3b5c,#c81d4e)' },
-    { id: 'puzzle', label: t.puzzle, icon: '🧩', bg: 'linear-gradient(135deg,#ffbe3b,#ff7c2b)' },
-    { id: 'reflex', label: t.reflex, icon: '⚡', bg: 'linear-gradient(135deg,#06d6a0,#0b9c7a)' },
-    { id: 'classic', label: t.classic, icon: '🏆', bg: 'linear-gradient(135deg,#3a86ff,#1e54c4)' },
-    { id: 'community', label: t.community, icon: '🌐', bg: 'linear-gradient(135deg,#00b4d8,#0077b6)' },
-    { id: 'favorites', label: t.favorites, icon: '❤️', bg: 'linear-gradient(135deg,#ff4d8d,#d61c5c)' },
+  // Real Poki-style Category Cards with real 3D game cover thumbnails (zero cheap emojis!)
+  const pokiCategories: { id: FilterCat; label: string; thumb: string }[] = [
+    { id: 'popular', label: t.popular, thumb: '/covers/flappy.webp' },
+    { id: 'arcade', label: t.arcade, thumb: '/covers/breakout.webp' },
+    { id: 'action', label: t.action, thumb: '/covers/shooter.webp' },
+    { id: 'puzzle', label: t.puzzle, thumb: '/covers/game2048.webp' },
+    { id: 'reflex', label: t.reflex, thumb: '/covers/runner.webp' },
+    { id: 'classic', label: t.classic, thumb: '/covers/snake.webp' },
+    { id: 'community', label: t.community, thumb: '/covers/memory.webp' },
+    { id: 'favorites', label: t.favorites, thumb: '/covers/targetpop.webp' },
   ];
 
   const relatedGames = useMemo(
@@ -518,12 +527,20 @@ export default function App() {
 
   function renderGameTileArtwork(g: PortalGame) {
     if (g.kind === 'builtin') {
-      return <div className="w-full h-full" dangerouslySetInnerHTML={{ __html: g.artSvg }} />;
+      return (
+        <img
+          src={g.coverUrl}
+          alt={g.title}
+          loading="eager"
+          decoding="async"
+          className="tile-art w-full h-full object-cover"
+        />
+      );
     }
     return (
       <div
         className="w-full h-full flex flex-col items-center justify-center p-3 text-white tile-art"
-        style={{ background: `linear-gradient(145deg, ${g.accentColor}, #102a49)` }}
+        style={{ background: `linear-gradient(145deg, ${g.accentColor}, #0d233d)` }}
       >
         <div className="text-4xl sm:text-5xl drop-shadow">{g.icon}</div>
       </div>
@@ -533,12 +550,12 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Main Playground Container */}
-      <div className="flex-1 w-full max-w-[1380px] mx-auto px-3 sm:px-5 pt-3 sm:pt-4 pb-10">
+      <div className="flex-1 w-full max-w-[1380px] mx-auto px-3 sm:px-5 pt-3 sm:pt-4 pb-12">
         {/* Auth Fallback Banner */}
         {authBanner && (
           <div
             role="alert"
-            className="mb-3 bg-white rounded-2xl px-4 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0f243d]"
+            className="mb-3 bg-white rounded-2xl px-4 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0d223b]"
           >
             <span>{authBanner.msg}</span>
             <div className="flex items-center gap-2">
@@ -547,7 +564,7 @@ export default function App() {
                   href={authBanner.fallbackUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-jupki bg-[#0ec1d9] text-white px-3.5 py-1.5 text-xs"
+                  className="btn-jupki bg-[#0dbbd8] text-white px-3.5 py-1.5 text-xs"
                 >
                   {t.openInBrowser}
                 </a>
@@ -555,7 +572,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAuthBanner(null)}
-                className="text-[#5a7fa6] hover:text-[#0f243d] p-1 cursor-pointer"
+                className="text-[#5a7fa6] hover:text-[#0d223b] p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -563,11 +580,11 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== HOME VIEW (PURE POKI BENTO WALL) ==================== */}
+        {/* ==================== HOME VIEW (POKI STUDIO PLAYGROUND) ==================== */}
         {!activeGame ? (
           <main>
-            {/* Subtle Floating Action Strip (Only shown when filtered OR compact top-right tools) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            {/* Ultra-clean Floating Top Action Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
               <div className="flex items-center gap-2">
                 {activeCategory !== 'all' && (
                   <button
@@ -576,11 +593,11 @@ export default function App() {
                       SFX.play('click');
                       setActiveCategory('all');
                     }}
-                    className="btn-jupki bg-white text-[#0d2744] px-3.5 py-1.5 text-xs shadow-md"
+                    className="btn-jupki bg-white text-[#0d223b] px-3.5 py-1.5 text-xs shadow-md"
                   >
-                    <Home className="w-3.5 h-3.5 text-[#0ec1d9]" />
+                    <Home className="w-3.5 h-3.5 text-[#0dbbd8]" />
                     <span>{t.all}</span>
-                    <span className="bg-[#ffe03b] text-[#0d2744] px-2 py-0.5 rounded-full text-[11px] font-black ml-1 uppercase">
+                    <span className="bg-[#ffe03b] text-[#0d223b] px-2 py-0.5 rounded-full text-[10px] font-black ml-1 uppercase">
                       {pokiCategories.find((c) => c.id === activeCategory)?.label}
                     </span>
                   </button>
@@ -591,32 +608,32 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(true)}
-                  className="btn-jupki bg-[#ffe03b] text-[#0d2744] px-3 py-1.5 text-xs shadow-md"
+                  className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-3.5 py-1.5 text-xs shadow-md"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5" strokeWidth={2.8} />
                   <span>{t.addGame}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setMuted(SFX.toggle())}
-                  className="poki-icon-btn w-8 h-8 bg-white/90 text-[#0d2744] shadow-md"
+                  className="poki-icon-btn w-8 h-8 bg-white/92 text-[#0d223b] shadow-md"
                   aria-label="Toggle Sound"
                 >
                   {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                 </button>
 
-                <div className="inline-flex items-center bg-white/90 rounded-full px-2 py-1 shadow-md">
-                  <Globe className="w-3.5 h-3.5 text-[#0ec1d9] mr-1" />
+                <div className="inline-flex items-center bg-white/92 rounded-full px-2.5 py-1.5 shadow-md">
+                  <Globe className="w-3.5 h-3.5 text-[#0dbbd8] mr-1.5" />
                   <select
                     aria-label="Language"
                     value={lang}
                     onChange={(e) => setLang(e.target.value as LangCode)}
-                    className="bg-transparent text-xs font-black text-[#0d2744] cursor-pointer outline-none"
+                    className="bg-transparent text-xs font-extrabold text-[#0d223b] cursor-pointer outline-none"
                   >
                     {LANGUAGES.map((l) => (
                       <option key={l.code} value={l.code}>
-                        {l.flag} {l.label}
+                        {l.label}
                       </option>
                     ))}
                   </select>
@@ -627,11 +644,11 @@ export default function App() {
                     {user.photoURL ? (
                       <img src={user.photoURL} alt="" className="w-6 h-6 rounded-full" referrerPolicy="no-referrer" />
                     ) : (
-                      <div className="w-6 h-6 rounded-full bg-[#ffe03b] text-[#0d2744] text-xs font-black flex items-center justify-center">
+                      <div className="w-6 h-6 rounded-full bg-[#ffe03b] text-[#0d223b] text-xs font-black flex items-center justify-center">
                         {(user.displayName || 'P')[0]}
                       </div>
                     )}
-                    <span className="text-xs font-black text-[#0d2744] max-w-[80px] truncate hidden sm:inline">
+                    <span className="text-xs font-extrabold text-[#0d223b] max-w-[84px] truncate hidden sm:inline">
                       {user.displayName || user.email?.split('@')[0]}
                     </span>
                     <button
@@ -647,20 +664,20 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => void ensureSignedIn()}
-                    className="btn-jupki bg-white text-[#0d2744] px-3 py-1.5 text-xs shadow-md"
+                    className="btn-jupki bg-white text-[#0d223b] px-3.5 py-1.5 text-xs shadow-md"
                   >
-                    <LogIn className="w-3.5 h-3.5 text-[#0ec1d9]" />
+                    <LogIn className="w-3.5 h-3.5 text-[#0dbbd8]" />
                     <span className="hidden sm:inline">{t.signIn}</span>
                   </button>
                 )}
               </div>
             </div>
 
-            {/* POKI DENSE GAME WALL */}
+            {/* POKI DENSE 3D COVER BENTO WALL */}
             <section aria-label="Jupki Game Playground">
               <div className="poki-grid">
-                {/* Iconic Poki Top-Left 2x1 Floating White Brand & Action Tile */}
-                <div className="tile-nav poki-nav-tile flex items-center justify-between px-3.5 py-2.5 gap-2">
+                {/* Iconic Poki Top-Left 2x1 White Brand & Search Tile */}
+                <div className="tile-nav poki-nav-tile flex items-center justify-between px-4 py-3 gap-2">
                   <button
                     type="button"
                     onClick={() => goHome(true)}
@@ -670,24 +687,24 @@ export default function App() {
                     <JupkiLogo />
                   </button>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
                         SFX.play('click');
                         setSearchDrawerOpen(true);
                       }}
-                      className="poki-icon-btn w-10 h-10 bg-[#edf9fb] hover:bg-[#d8f4f8] text-[#0d2744]"
+                      className="poki-icon-btn w-10 h-10 bg-[#eaf9fc] hover:bg-[#d5f3f9] text-[#0d223b]"
                       aria-label="Search games"
                       title={t.searchPlaceholder}
                     >
-                      <Search className="w-5 h-5 text-[#0ea8c2]" strokeWidth={2.6} />
+                      <Search className="w-5 h-5 text-[#0ca6c2]" strokeWidth={2.6} />
                     </button>
 
                     <button
                       type="button"
                       onClick={openRandomGame}
-                      className="poki-icon-btn w-10 h-10 bg-[#fff6cc] hover:bg-[#ffe87a] text-[#0d2744]"
+                      className="poki-icon-btn w-10 h-10 bg-[#fff5cc] hover:bg-[#ffe880] text-[#0d223b]"
                       aria-label={t.random}
                       title={t.random}
                     >
@@ -696,7 +713,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Full-Bleed Borderless Poki Game Tiles */}
+                {/* Borderless HD 3D Game Tiles */}
                 {filteredGames.map((g) => {
                   const isFiltered = activeCategory !== 'all';
                   const baseSize = g.kind === 'builtin' ? g.size : 'tile-1x1';
@@ -720,30 +737,36 @@ export default function App() {
 
                       {g.kind === 'builtin' && g.badge && (
                         <span
-                          className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-black tracking-wider text-white shadow"
+                          className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-white shadow-md uppercase"
                           style={{ background: g.badgeColor }}
                         >
                           {g.badge}
                         </span>
                       )}
                       {g.kind === 'community' && (
-                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-black tracking-wider text-[#0d2744] bg-[#ffe03b] shadow">
+                        <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-[#0d223b] bg-[#ffe03b] shadow-md uppercase">
                           {t.communityBadge}
                         </span>
                       )}
 
                       {best > 0 ? (
-                        <span className="absolute top-2 right-2 bg-white/95 text-[#0d2744] px-2 py-0.5 rounded-full text-[10px] font-black shadow">
-                          🏆 {best}
+                        <span className="absolute top-2.5 right-2.5 bg-white/95 text-[#0d223b] px-2 py-0.5 rounded-full text-[10px] font-extrabold shadow-md inline-flex items-center gap-1">
+                          <Trophy className="w-3 h-3 text-[#f59e0b]" />
+                          {best}
                         </span>
                       ) : isFav ? (
-                        <span className="absolute top-2 right-2 bg-white/95 w-6 h-6 rounded-full text-[11px] shadow flex items-center justify-center">
-                          ❤️
+                        <span className="absolute top-2.5 right-2.5 bg-white/95 w-6 h-6 rounded-full shadow-md flex items-center justify-center text-[#e11d48]">
+                          <Heart className="w-3.5 h-3.5" fill="currentColor" />
                         </span>
                       ) : null}
 
                       <div className="tile-overlay">
-                        <div className="tile-title">{g.title}</div>
+                        <div className="flex items-end justify-between gap-2">
+                          <div className="tile-title">{g.title}</div>
+                          <span className="w-7 h-7 rounded-full bg-white/95 text-[#0d223b] hidden sm:flex items-center justify-center shrink-0 shadow-md">
+                            <Play className="w-3.5 h-3.5 ml-0.5" fill="currentColor" />
+                          </span>
+                        </div>
                       </div>
                     </button>
                   );
@@ -751,10 +774,11 @@ export default function App() {
               </div>
 
               {filteredGames.length === 0 && (
-                <div className="mt-6 bg-white rounded-3xl p-8 text-center shadow-xl max-w-md mx-auto">
-                  <div className="text-4xl mb-2">🎮</div>
-                  <h2 className="text-lg font-black text-[#0d2744] mb-1">{t.emptyTitle}</h2>
-                  <p className="text-xs font-bold text-[#5a7fa6] mb-4">
+                <div className="mt-8 bg-white rounded-3xl p-8 text-center shadow-xl max-w-md mx-auto">
+                  <h2 className="font-display text-xl font-bold text-[#0d223b] mb-1.5">
+                    {t.emptyTitle}
+                  </h2>
+                  <p className="text-xs font-semibold text-[#5a7fa6] mb-5">
                     {activeCategory === 'favorites' && !user ? t.favSignInHint : t.emptyDesc}
                   </p>
                   <div className="flex items-center justify-center gap-2">
@@ -762,7 +786,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => void ensureSignedIn()}
-                        className="btn-jupki bg-[#ffe03b] text-[#0d2744] px-4 py-2 text-xs"
+                        className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-4 py-2 text-xs"
                       >
                         {t.signIn}
                       </button>
@@ -773,7 +797,7 @@ export default function App() {
                         setActiveCategory('all');
                         setSearchQuery('');
                       }}
-                      className="btn-jupki bg-[#0ec1d9] text-white px-5 py-2 text-xs"
+                      className="btn-jupki bg-[#0dbbd8] text-white px-5 py-2 text-xs"
                     >
                       {t.showAll}
                     </button>
@@ -782,9 +806,9 @@ export default function App() {
               )}
             </section>
 
-            {/* SIGNATURE POKI CATEGORY CARDS STRIP BELOW THE WALL */}
-            <section aria-label="Game Categories" className="mt-7">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {/* SIGNATURE POKI CATEGORY CARDS WITH REAL 3D THUMBNAILS */}
+            <section aria-label="Game Categories" className="mt-8">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                 {pokiCategories.map((cat) => (
                   <button
                     key={cat.id}
@@ -796,13 +820,12 @@ export default function App() {
                     }}
                     className={`poki-cat-card ${activeCategory === cat.id ? 'active' : ''}`}
                   >
-                    <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 shadow-sm"
-                      style={{ background: cat.bg }}
-                    >
-                      {cat.icon}
-                    </div>
-                    <span className="font-black text-xs sm:text-sm uppercase tracking-wide text-[#0d2744] truncate">
+                    <img
+                      src={cat.thumb}
+                      alt=""
+                      className="w-13 h-13 rounded-xl object-cover shrink-0 shadow-sm"
+                    />
+                    <span className="font-display font-bold text-sm sm:text-[15px] uppercase tracking-wide text-[#0d223b] truncate">
                       {cat.label}
                     </span>
                   </button>
@@ -813,9 +836,8 @@ export default function App() {
         ) : (
           /* ==================== AUTHENTIC POKI GAME PLAY PAGE ==================== */
           <section aria-label="Game Stage">
-            {/* Compact Poki Top Navigation Bar */}
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="poki-nav-tile inline-flex items-center gap-2 px-3 py-1.5">
+            <div className="flex items-center justify-between gap-2 mb-3.5">
+              <div className="poki-nav-tile inline-flex items-center gap-2 px-3.5 py-1.5">
                 <button
                   type="button"
                   onClick={() => goHome(false)}
@@ -828,10 +850,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => goHome(false)}
-                  className="poki-icon-btn w-8 h-8 bg-[#eef9fb] hover:bg-[#d8f4f8] text-[#0d2744]"
+                  className="poki-icon-btn w-8 h-8 bg-[#eaf9fc] hover:bg-[#d5f3f9] text-[#0d223b]"
                   title={t.backToAll}
                 >
-                  <Home className="w-4 h-4 text-[#0ea8c2]" />
+                  <Home className="w-4 h-4 text-[#0ca6c2]" />
                 </button>
                 <button
                   type="button"
@@ -839,27 +861,27 @@ export default function App() {
                     SFX.play('click');
                     setSearchDrawerOpen(true);
                   }}
-                  className="poki-icon-btn w-8 h-8 bg-[#eef9fb] hover:bg-[#d8f4f8] text-[#0d2744]"
+                  className="poki-icon-btn w-8 h-8 bg-[#eaf9fc] hover:bg-[#d5f3f9] text-[#0d223b]"
                   title={t.searchPlaceholder}
                 >
-                  <Search className="w-4 h-4 text-[#0ea8c2]" />
+                  <Search className="w-4 h-4 text-[#0ca6c2]" />
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={openRandomGame}
-                className="btn-jupki bg-[#ffe03b] text-[#0d2744] px-4 py-2 text-xs shadow-md"
+                className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-4 py-2 text-xs shadow-md"
               >
                 <Dices className="w-4 h-4" />
                 <span>{t.anotherGame}</span>
               </button>
             </div>
 
-            {/* 3-Column Poki Play Arena: Left Rail | Center Game Stage | Right Rail */}
-            <div className="grid grid-cols-1 xl:grid-cols-[118px_1fr_118px] gap-4 items-start">
-              {/* Left Thumbnail Rail (Desktop XL) */}
-              <div className="hidden xl:grid grid-cols-1 gap-3">
+            {/* 3-Column Poki Play Arena */}
+            <div className="grid grid-cols-1 xl:grid-cols-[120px_1fr_120px] gap-4 items-start">
+              {/* Left Thumbnail Rail */}
+              <div className="hidden xl:grid grid-cols-1 gap-3.5">
                 {leftRailGames.map((g) => (
                   <button
                     key={g.id}
@@ -870,13 +892,13 @@ export default function App() {
                   >
                     {renderGameTileArtwork(g)}
                     <div className="tile-overlay" style={{ padding: '7px' }}>
-                      <div className="tile-title" style={{ fontSize: '11px' }}>{g.title}</div>
+                      <div className="tile-title" style={{ fontSize: '12px' }}>{g.title}</div>
                     </div>
                   </button>
                 ))}
               </div>
 
-              {/* Center Stage + Info + Global Leaderboard */}
+              {/* Center Cinema Stage + Info + Global Leaderboard */}
               <div className="min-w-0 space-y-4">
                 <div ref={stageShellRef} className={`stage-shell ${isFullscreen ? 'stage-fullscreen' : ''}`}>
                   <div className="stage-canvas-wrap">
@@ -893,26 +915,26 @@ export default function App() {
                     )}
                   </div>
 
-                  {/* Signature Poki Crisp White Bottom Game Bar */}
-                  <div className="bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                  {/* Signature Poki Crisp White Bottom Bar */}
+                  <div className="bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 shadow-sm">
+                      <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 shadow-sm">
                         {renderGameTileArtwork(activeGame)}
                       </div>
                       <div className="min-w-0">
-                        <h1 className="text-base sm:text-lg font-black text-[#0d2744] leading-tight truncate">
+                        <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] leading-tight truncate">
                           {activeGame.title}
                         </h1>
                         <div className="flex items-center gap-2 text-xs font-bold text-[#5a7fa6]">
                           <span>
                             {activeGame.kind === 'builtin'
-                              ? 'by Jupki Studio'
+                              ? 'by Jupki Originals'
                               : `by ${activeGame.authorName}`}
                           </span>
                           {activeGame.kind === 'builtin' && (
                             <>
                               <span>·</span>
-                              <span className="text-[#0c94ad] font-black">
+                              <span className="text-[#0b94ad] font-extrabold">
                                 {t.score}: {liveScore}
                               </span>
                             </>
@@ -926,7 +948,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => void saveHighScore(activeGame.id, liveScore, false)}
-                          className="btn-jupki bg-[#ffe03b] text-[#0d2744] px-3.5 py-2 text-xs shadow-sm"
+                          className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-3.5 py-2 text-xs shadow-sm"
                         >
                           <Trophy className="w-3.5 h-3.5" />
                           <span>{t.saveScore}</span>
@@ -954,7 +976,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setMuted(SFX.toggle())}
-                        className="poki-icon-btn w-9 h-9 bg-[#eff7fa] hover:bg-[#e0f2f7] text-[#0d2744]"
+                        className="poki-icon-btn w-9 h-9 bg-[#eff7fa] hover:bg-[#e0f2f7] text-[#0d223b]"
                         aria-label="Toggle Sound"
                       >
                         {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -969,7 +991,7 @@ export default function App() {
                             setScoreStatus(null);
                             engineRef.current?.restart();
                           }}
-                          className="poki-icon-btn w-9 h-9 bg-[#0ec1d9] hover:bg-[#0badc4] text-white"
+                          className="poki-icon-btn w-9 h-9 bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white"
                           title={t.restart}
                         >
                           <RotateCcw className="w-4 h-4" />
@@ -990,7 +1012,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={toggleFullscreen}
-                        className="poki-icon-btn w-9 h-9 bg-[#0d2744] hover:bg-[#173c66] text-white"
+                        className="poki-icon-btn w-9 h-9 bg-[#0d223b] hover:bg-[#173c66] text-white"
                         aria-label="Fullscreen"
                       >
                         <Maximize2 className="w-4 h-4" />
@@ -1001,20 +1023,20 @@ export default function App() {
 
                 {/* Below Stage: Controls + Global Leaderboard */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-white rounded-2xl p-4 shadow-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="bg-[#e3f8fb] text-[#0b8da3] px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wider">
+                  <div className="bg-white rounded-2xl p-5 shadow-lg">
+                    <div className="flex items-center justify-between mb-2.5">
+                      <span className="bg-[#e3f8fb] text-[#0b8da3] px-3 py-0.5 rounded-full text-[11px] font-extrabold tracking-wider">
                         {t.controls}
                       </span>
                       {scoreStatus && (
-                        <span className="text-xs font-black text-[#15803d]">{scoreStatus}</span>
+                        <span className="text-xs font-extrabold text-[#15803d]">{scoreStatus}</span>
                       )}
                     </div>
-                    <p className="text-sm font-bold text-[#2b4d70] leading-relaxed">
+                    <p className="text-sm font-semibold text-[#2b4d70] leading-relaxed">
                       {activeGame.kind === 'builtin' ? activeGame.controls : activeGame.description}
                     </p>
                     {activeGame.kind === 'builtin' && (
-                      <div className="mt-3 pt-3 border-t border-[#edf5fa] flex items-center justify-between text-xs font-extrabold text-[#4c6f91]">
+                      <div className="mt-3.5 pt-3 border-t border-[#edf5fa] flex items-center justify-between text-xs font-extrabold text-[#4c6f91]">
                         <span>{t.best}: {myBestScores[activeGame.id] || 0}</span>
                         <span className="capitalize">{activeGame.categories.join(' · ')}</span>
                       </div>
@@ -1022,31 +1044,30 @@ export default function App() {
                   </div>
 
                   {activeGame.kind === 'builtin' && (
-                    <div className="bg-white rounded-2xl p-4 shadow-lg">
-                      <h2 className="text-xs font-black uppercase tracking-wider text-[#0d2744] flex items-center gap-1.5 mb-2.5">
+                    <div className="bg-white rounded-2xl p-5 shadow-lg">
+                      <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#0d223b] flex items-center gap-1.5 mb-3">
                         <Trophy className="w-4 h-4 text-[#f59e0b]" />
                         {t.leaderboard}
                       </h2>
                       {leaderboard.length === 0 ? (
-                        <p className="text-xs font-bold text-[#6084a8] py-3 text-center bg-[#f4fbfd] rounded-xl">
+                        <p className="text-xs font-semibold text-[#6084a8] py-3.5 text-center bg-[#f4fbfd] rounded-xl">
                           {t.noScoresYet}
                         </p>
                       ) : (
-                        <ol className="space-y-1">
+                        <ol className="space-y-1.5">
                           {leaderboard.slice(0, 5).map((row, idx) => (
                             <li
                               key={row.id}
                               className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-extrabold ${
                                 idx === 0
-                                  ? 'bg-[#fff7cc] text-[#5e3a00]'
+                                  ? 'bg-[#fff6c7] text-[#5e3a00]'
                                   : row.ownerId === user?.uid
                                   ? 'bg-[#e3f8fb] text-[#096b7d]'
                                   : 'bg-[#f6fafc] text-[#1e4269]'
                               }`}
                             >
                               <span className="truncate pr-2">
-                                {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`}{' '}
-                                {row.playerName}
+                                {idx + 1}. {row.playerName}
                               </span>
                               <span className="font-black tabular-nums">{row.score}</span>
                             </li>
@@ -1059,8 +1080,8 @@ export default function App() {
 
                 {/* Mobile/Tablet Related Games Grid */}
                 <div className="xl:hidden">
-                  <div className="flex items-center justify-between mb-2 px-1">
-                    <h2 className="text-xs font-black uppercase tracking-wider text-white drop-shadow">
+                  <div className="flex items-center justify-between mb-2.5 px-1">
+                    <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white drop-shadow">
                       {t.nextGames}
                     </h2>
                   </div>
@@ -1082,8 +1103,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right Thumbnail Rail (Desktop XL) */}
-              <div className="hidden xl:grid grid-cols-1 gap-3">
+              {/* Right Thumbnail Rail */}
+              <div className="hidden xl:grid grid-cols-1 gap-3.5">
                 {rightRailGames.map((g) => (
                   <button
                     key={g.id}
@@ -1094,7 +1115,7 @@ export default function App() {
                   >
                     {renderGameTileArtwork(g)}
                     <div className="tile-overlay" style={{ padding: '7px' }}>
-                      <div className="tile-title" style={{ fontSize: '11px' }}>{g.title}</div>
+                      <div className="tile-title" style={{ fontSize: '12px' }}>{g.title}</div>
                     </div>
                   </button>
                 ))}
@@ -1104,22 +1125,22 @@ export default function App() {
         )}
       </div>
 
-      {/* SIGNATURE POKI WHITE CURVED FOOTER */}
-      <footer className="relative bg-white mt-auto pt-7 pb-8 px-4 sm:px-8 shadow-[0_-10px_30px_rgba(6,44,72,0.12)] rounded-t-[32px]">
+      {/* SIGNATURE POKI WHITE CURVED WAVE FOOTER */}
+      <footer className="relative bg-white mt-auto pt-8 pb-9 px-4 sm:px-8 shadow-[0_-10px_32px_rgba(6,44,72,0.14)] rounded-t-[36px]">
         <div className="max-w-[1340px] mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <JupkiLogo />
             <div className="hidden sm:block w-px h-7 bg-[#e3eff5]" />
-            <p className="text-xs font-bold text-[#4f7296] max-w-md">{t.footerTag}</p>
+            <p className="text-xs font-semibold text-[#4f7296] max-w-md">{t.footerTag}</p>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-4 text-xs font-extrabold text-[#163a63]">
+          <nav className="flex flex-wrap items-center gap-5 text-xs font-extrabold text-[#163a63]">
             {(['about', 'privacy', 'terms', 'contact'] as LegalTab[]).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setLegalTab(tab)}
-                className="hover:text-[#0ec1d9] cursor-pointer transition"
+                className="hover:text-[#0dbbd8] cursor-pointer transition"
               >
                 {t[tab]}
               </button>
@@ -1128,7 +1149,7 @@ export default function App() {
         </div>
       </footer>
 
-      {/* POKI SLIDE-DOWN SEARCH & DISCOVERY OVERLAY */}
+      {/* POKI SEARCH & DISCOVERY OVERLAY */}
       {searchDrawerOpen && (
         <div
           className="fixed inset-0 z-50 bg-[#082038]/65 backdrop-blur-sm flex items-start justify-center p-3 sm:p-6 overflow-y-auto"
@@ -1138,20 +1159,20 @@ export default function App() {
         >
           <div className="bg-white rounded-3xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl mt-4">
             <div className="flex items-center gap-3 bg-[#eef8fb] rounded-2xl px-4 py-3 mb-4">
-              <Search className="w-5 h-5 text-[#0ea8c2] shrink-0" />
+              <Search className="w-5 h-5 text-[#0ca6c2] shrink-0" />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="w-full bg-transparent text-base font-extrabold text-[#0d2744] placeholder-[#7397b8] outline-none"
+                className="w-full bg-transparent text-base font-bold text-[#0d223b] placeholder-[#7397b8] outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-[#5c7fa3] hover:text-[#0d2744] cursor-pointer"
+                  className="text-[#5c7fa3] hover:text-[#0d223b] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1159,7 +1180,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSearchDrawerOpen(false)}
-                className="poki-icon-btn w-8 h-8 bg-white text-[#0d2744] shadow-sm shrink-0"
+                className="poki-icon-btn w-8 h-8 bg-white text-[#0d223b] shadow-sm shrink-0"
                 aria-label="Close Search"
               >
                 <X className="w-4 h-4" />
