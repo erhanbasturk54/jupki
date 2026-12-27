@@ -205,9 +205,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Game Manager state
   const [gmFeed, setGmFeed] = useState<StudioGame[]>([]);
   const [brokenFeedIds, setBrokenFeedIds] = useState<Set<string>>(() => new Set());
-  const [gmPage, setGmPage] = useState(2);
+  const [gmPage, setGmPage] = useState(0);
   const [gmLoading, setGmLoading] = useState(false);
   const [gmSearch, setGmSearch] = useState('');
+  const [gmSkippedCount, setGmSkippedCount] = useState(0);
   const [catalogSearch, setCatalogSearch] = useState('');
 
   // Portal settings form
@@ -717,12 +718,88 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     await handleSavePortalConfig(next);
   }
 
-  async function handleFetchGameMonetizeCatalog(pageNum: number) {
+  const normalizeEmbed = (u: string) => u.trim().toLowerCase().replace(/\/+$/, '');
+  const normalizeTitle = (t: string) => t.trim().toLowerCase().replace(/\s+/g, ' ');
+
+  const allPortalGames = useMemo(() => {
+    const seenIds = new Set<string>();
+    const seenEmbeds = new Set<string>();
+    const list: StudioGame[] = [];
+    for (const g of [...customGames, ...FEATURED_STUDIO_GAMES]) {
+      const emb = normalizeEmbed(g.embedUrl || '');
+      if (seenIds.has(g.id) || (emb && seenEmbeds.has(emb))) continue;
+      seenIds.add(g.id);
+      if (emb) seenEmbeds.add(emb);
+      list.push(g);
+    }
+    return list;
+  }, [customGames]);
+
+  const existingGameKeys = useMemo(() => {
+    const ids = new Set<string>();
+    const slugs = new Set<string>();
+    const embeds = new Set<string>();
+    const titles = new Set<string>();
+    for (const g of allPortalGames) {
+      ids.add(g.id);
+      slugs.add(g.slug);
+      if (g.embedUrl) embeds.add(normalizeEmbed(g.embedUrl));
+      if (g.title) titles.add(normalizeTitle(g.title));
+    }
+    return { ids, slugs, embeds, titles };
+  }, [allPortalGames]);
+
+  function isAlreadyOnSite(g: StudioGame): boolean {
+    if (existingGameKeys.ids.has(g.id)) return true;
+    if (existingGameKeys.slugs.has(g.slug)) return true;
+    if (g.embedUrl && existingGameKeys.embeds.has(normalizeEmbed(g.embedUrl))) return true;
+    if (g.title && existingGameKeys.titles.has(normalizeTitle(g.title))) return true;
+    return false;
+  }
+
+  async function handleFetchGameMonetizeCatalog(startPage: number) {
     setGmLoading(true);
     try {
-      const { games } = await fetchMoreStudioGames(pageNum);
-      setGmFeed(games);
-      setGmPage(pageNum);
+      const fresh: StudioGame[] = [];
+      const batchSeenIds = new Set<string>();
+      const batchSeenEmbeds = new Set<string>();
+      const batchSeenTitles = new Set<string>();
+      let skipped = 0;
+      let lastPage = startPage;
+
+      // Fetch up to 3 consecutive pages if needed so at least 12 brand-new games appear
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const pageNum = startPage + attempt;
+        lastPage = pageNum;
+        const { games, hasMore } = await fetchMoreStudioGames(pageNum);
+        for (const g of games) {
+          const emb = normalizeEmbed(g.embedUrl || '');
+          const ttl = normalizeTitle(g.title || '');
+          if (isAlreadyOnSite(g)) {
+            skipped++;
+            continue;
+          }
+          if (
+            batchSeenIds.has(g.id) ||
+            (emb && batchSeenEmbeds.has(emb)) ||
+            (ttl && batchSeenTitles.has(ttl))
+          ) {
+            continue;
+          }
+          batchSeenIds.add(g.id);
+          if (emb) batchSeenEmbeds.add(emb);
+          if (ttl) batchSeenTitles.add(ttl);
+          fresh.push(g);
+        }
+        if (fresh.length >= 12 || !hasMore) break;
+      }
+
+      setGmFeed(fresh);
+      setGmSkippedCount(skipped);
+      setGmPage(lastPage);
+      if (fresh.length === 0) {
+        showToast('Bu sayfadaki tüm oyunlar zaten sitende mevcut, sonraki sayfayı dene.');
+      }
     } catch {
       showToast('GameMonetize kataloğu yüklenirken geçici hata oluştu.');
     } finally {
@@ -732,6 +809,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   async function handlePinGameToShowcase(g: StudioGame, size: 'tile-2x2' | 'tile-1x1' = 'tile-1x1') {
     if (!isAdmin) return;
+    if (isAlreadyOnSite(g)) {
+      setGmFeed((prev) => prev.filter((item) => item.id !== g.id));
+      showToast(`"${g.title}" zaten sitende mevcut.`);
+      return;
+    }
     try {
       const cat: StudioCategory = (g.categories.find((c) => c !== 'popular') as StudioCategory) || 'arcade';
       await setDoc(doc(db, 'custom_games', g.id), {
@@ -752,6 +834,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         orientation: g.orientation === 'portrait' ? 'portrait' : 'landscape',
         createdAt: Date.now(),
       });
+      setGmFeed((prev) => prev.filter((item) => item.id !== g.id));
       showToast(`"${g.title}" vitrine eklendi!`);
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `custom_games/${g.id}`);
@@ -889,7 +972,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const activeBar = hoveredIdx !== null ? combinedBuckets[hoveredIdx] : null;
   const isScrollableBars = combinedBuckets.length > 10;
 
-  const allPortalGames = [...customGames, ...FEATURED_STUDIO_GAMES];
   const filteredCatalogGames = allPortalGames.filter((g) => {
     const q = catalogSearch.trim().toLowerCase();
     if (!q) return true;
@@ -897,7 +979,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   });
 
   const filteredGmFeed = gmFeed.filter((g) => {
-    if (!g.coverUrl || brokenFeedIds.has(g.id)) return false;
+    if (!g.coverUrl || brokenFeedIds.has(g.id) || isAlreadyOnSite(g)) return false;
     const q = gmSearch.trim().toLowerCase();
     if (!q) return true;
     return g.title.toLowerCase().includes(q) || g.categories.join(' ').toLowerCase().includes(q);
@@ -1595,15 +1677,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </section>
             )}
 
-            {/* Fetch & Pin from GameMonetize Live Feed */}
+            {/* Fetch & Pin ONLY Brand-New Games from GameMonetize Live Feed */}
             <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div className="min-w-0">
                   <h2 className="font-display text-base font-bold text-[#0d223b]">
-                    GameMonetize Canlı Katalogdan Vitrine Oyun Ekle
+                    GameMonetize Canlı Katalog — Sadece Yeni Oyunlar
                   </h2>
                   <p className="text-xs font-semibold text-[#6082a5]">
-                    Beğendiğin oyunları tek tıkla ana sayfa vitrinine sabitleyebilirsin.
+                    Sitende zaten bulunan oyunlar otomatik gizlenir; buraya yalnızca yeni oyunlar düşer.
                   </p>
                 </div>
                 <button
@@ -1617,26 +1699,33 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   ) : (
                     <RefreshCw className="w-3.5 h-3.5" />
                   )}
-                  <span>{gmFeed.length ? `Sonraki Sayfa (${gmPage + 1})` : 'Oyunları Getir'}</span>
+                  <span>{gmPage > 0 ? `Sonraki Yeni Oyunlar (Sayfa ${gmPage + 1})` : 'Yeni Oyunları Getir'}</span>
                 </button>
               </div>
 
-              {gmFeed.length > 0 && (
+              {gmPage > 0 && (
                 <>
-                  <div className="flex items-center gap-2 bg-[#eff8fb] rounded-full px-3.5 py-2 mb-4 w-full sm:max-w-sm">
-                    <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />
-                    <input
-                      type="text"
-                      value={gmSearch}
-                      onChange={(e) => setGmSearch(e.target.value)}
-                      placeholder="Gelen oyunlarda ara..."
-                      className="w-full min-w-0 bg-transparent text-xs font-bold text-[#0d223b] outline-none"
-                    />
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div className="flex items-center gap-2 bg-[#eff8fb] rounded-full px-3.5 py-2 w-full sm:max-w-sm">
+                      <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />
+                      <input
+                        type="text"
+                        value={gmSearch}
+                        onChange={(e) => setGmSearch(e.target.value)}
+                        placeholder="Yeni oyunlarda ara..."
+                        className="w-full min-w-0 bg-transparent text-xs font-bold text-[#0d223b] outline-none"
+                      />
+                    </div>
+                    <div className="inline-flex items-center gap-2 text-[11px] font-extrabold text-[#059669] bg-[#ecfdf5] border border-[#a7f3d0] rounded-full px-3 py-1">
+                      <span>{filteredGmFeed.length} yeni oyun</span>
+                      {gmSkippedCount > 0 && (
+                        <span className="text-[#5a7fa6]">· {gmSkippedCount} mevcut gizlendi</span>
+                      )}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-h-96 overflow-y-auto pr-1">
-                    {filteredGmFeed.map((g) => {
-                      const alreadyPinned = allPortalGames.some((x) => x.id === g.id);
-                      return (
+                  {filteredGmFeed.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-h-96 overflow-y-auto pr-1">
+                      {filteredGmFeed.map((g) => (
                         <div
                           key={g.id}
                           className="flex items-center gap-2.5 bg-[#f5fafc] rounded-2xl p-2 border border-[#e3f1f7] min-w-0"
@@ -1668,24 +1757,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           </div>
                           <button
                             type="button"
-                            disabled={alreadyPinned}
                             onClick={() => void handlePinGameToShowcase(g, 'tile-1x1')}
-                            className={`px-2.5 py-1.5 rounded-full text-[11px] font-extrabold shrink-0 cursor-pointer ${
-                              alreadyPinned
-                                ? 'bg-[#e6f5ee] text-[#059669]'
-                                : 'bg-[#ffe03b] hover:bg-[#ffd60a] text-[#0d223b]'
-                            }`}
+                            className="px-2.5 py-1.5 rounded-full text-[11px] font-extrabold shrink-0 cursor-pointer bg-[#ffe03b] hover:bg-[#ffd60a] text-[#0d223b]"
                           >
-                            {alreadyPinned ? 'Vitrinde' : (
-                              <span className="inline-flex items-center gap-0.5">
-                                <Plus className="w-3 h-3" /> Ekle
-                              </span>
-                            )}
+                            <span className="inline-flex items-center gap-0.5">
+                              <Plus className="w-3 h-3" /> Ekle
+                            </span>
                           </button>
                         </div>
-                      );
-                    })}
-                  </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="bg-[#f5fafc] border border-[#e3f1f7] rounded-2xl p-5 text-center text-xs font-bold text-[#5a7fa6]">
+                      Bu listedeki tüm oyunlar zaten sitende mevcut veya aramana uyan yeni oyun yok.{' '}
+                      <span className="text-[#0b8da3]">"Sonraki Yeni Oyunlar"</span> butonuna basarak devam edebilirsin.
+                    </div>
+                  )}
                 </>
               )}
             </section>
@@ -1693,9 +1780,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             {/* Current Showcase Games (Hide/Show/Remove) */}
             <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <h2 className="font-display text-base font-bold text-[#0d223b]">
-                  Mevcut Vitrin Oyunları ({allPortalGames.length})
-                </h2>
+                <div>
+                  <h2 className="font-display text-base font-bold text-[#0d223b]">
+                    Mevcut Vitrin Oyunları ({allPortalGames.length})
+                  </h2>
+                  {portalConfig.hiddenIds.length > 0 && (
+                    <p className="text-[11px] font-bold text-[#6082a5]">
+                      Aktif: {Math.max(0, allPortalGames.length - portalConfig.hiddenIds.length)} · Gizli: {portalConfig.hiddenIds.length}
+                    </p>
+                  )}
+                </div>
                 <div className="flex items-center gap-2 bg-[#eff8fb] rounded-full px-3.5 py-2 w-full sm:w-64">
                   <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />
                   <input

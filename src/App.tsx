@@ -298,12 +298,26 @@ export default function App() {
 
   const allGames: StudioGame[] = useMemo(() => {
     const hidden = new Set(portalConfig.hiddenIds);
-    const seen = new Set<string>();
+    const seenSlugs = new Set<string>();
+    const seenIds = new Set<string>();
+    const seenEmbeds = new Set<string>();
     const list: StudioGame[] = [];
     for (const g of [...customGames, ...FEATURED_STUDIO_GAMES, ...extraStudioGames]) {
       const hasCover = Boolean(g.coverUrl && g.coverUrl.trim());
-      if (!hasCover || brokenGameIds.has(g.id) || hidden.has(g.id) || seen.has(g.slug)) continue;
-      seen.add(g.slug);
+      const emb = (g.embedUrl || '').trim().toLowerCase().replace(/\/+$/, '');
+      if (
+        !hasCover ||
+        brokenGameIds.has(g.id) ||
+        hidden.has(g.id) ||
+        seenSlugs.has(g.slug) ||
+        seenIds.has(g.id) ||
+        (emb && seenEmbeds.has(emb))
+      ) {
+        continue;
+      }
+      seenSlugs.add(g.slug);
+      seenIds.add(g.id);
+      if (emb) seenEmbeds.add(emb);
       list.push(g);
     }
     return list;
