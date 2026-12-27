@@ -5,7 +5,7 @@ export interface BuiltinGame {
   slug: string;
   title: string;
   categories: (GameCategory | 'popular')[];
-  size: 'tile-3x3' | 'tile-2x2' | 'tile-2x1' | 'tile-1x1';
+  size: 'tile-2x2' | 'tile-1x1';
   badge?: string;
   badgeColor?: string;
   controls: string;
@@ -39,48 +39,23 @@ export interface GameScoreDoc {
   updatedAt: number;
 }
 
+/* Mathematically balanced Bento order:
+   8 × (2x2) + 8 × (1x1) = 40 cells = exact 10×4 on desktop & 4×10 on mobile with ZERO gaps! */
 export const BUILTIN_GAMES: BuiltinGame[] = [
+  // Rows 1-2 (Desktop 10×2 = 20 cells): [2x2][2x2][1x1][1x1][2x2][2x2] + [1x1][1x1] under middle
   {
     id: 'flappy', slug: 'flappy-sky', title: 'Flappy Sky',
-    categories: ['popular', 'reflex', 'arcade'], size: 'tile-3x3',
+    categories: ['popular', 'reflex', 'arcade'], size: 'tile-2x2',
     badge: 'HOT', badgeColor: '#ff385c',
     controls: 'Click, Tap, or Space / Up Arrow to flap',
     coverUrl: '/covers/flappy.webp', kind: 'builtin',
   },
   {
-    id: 'snake', slug: 'neon-snake', title: 'Neon Snake',
-    categories: ['popular', 'classic', 'arcade'], size: 'tile-2x2',
-    badge: 'CLASSIC', badgeColor: '#10b981',
-    controls: 'Arrow Keys / WASD (or mobile D-pad) to steer',
-    coverUrl: '/covers/snake.webp', kind: 'builtin',
-  },
-  {
-    id: 'game2048', slug: '2048-cube', title: '2048 Cube',
-    categories: ['popular', 'puzzle', 'classic'], size: 'tile-2x2',
-    badge: 'PUZZLE', badgeColor: '#f59e0b',
-    controls: 'Arrow Keys, WASD, or swipe to merge matching cubes',
-    coverUrl: '/covers/game2048.webp', kind: 'builtin',
-  },
-  {
-    id: 'shooter', slug: 'galaxy-blaster', title: 'Galaxy Blaster',
-    categories: ['popular', 'action', 'arcade'], size: 'tile-2x2',
-    badge: 'ACTION', badgeColor: '#e11d48',
-    controls: 'Mouse / Touch or Arrow Keys to pilot (Auto-fire lasers)',
-    coverUrl: '/covers/shooter.webp', kind: 'builtin',
-  },
-  {
-    id: 'breakout', slug: 'brick-breaker', title: 'Brick Breaker',
-    categories: ['arcade', 'classic'], size: 'tile-2x2',
-    badge: 'NEW', badgeColor: '#0284c7',
-    controls: 'Move mouse / touch or Left & Right arrows to control paddle',
-    coverUrl: '/covers/breakout.webp', kind: 'builtin',
-  },
-  {
-    id: 'stack', slug: 'stack-tower', title: 'Stack Tower',
-    categories: ['reflex', 'arcade'], size: 'tile-2x2',
-    badge: 'FAST', badgeColor: '#ea580c',
-    controls: 'Click or press Space when aligned to stack perfectly',
-    coverUrl: '/covers/stack.webp', kind: 'builtin',
+    id: 'fruit', slug: 'fruit-slice', title: 'Fruit Slice',
+    categories: ['popular', 'action', 'reflex'], size: 'tile-2x2',
+    badge: 'NEW', badgeColor: '#ff385c',
+    controls: 'Drag mouse or swipe to slice fruits — avoid black bombs!',
+    coverUrl: '/covers/fruit.webp', kind: 'builtin',
   },
   {
     id: 'runner', slug: 'jump-dash', title: 'Jump Dash',
@@ -95,25 +70,60 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
     coverUrl: '/covers/memory.webp', kind: 'builtin',
   },
   {
+    id: 'snake', slug: 'neon-snake', title: 'Neon Snake',
+    categories: ['popular', 'classic', 'arcade'], size: 'tile-2x2',
+    controls: 'Arrow Keys / WASD (or mobile D-pad) to steer',
+    coverUrl: '/covers/snake.webp', kind: 'builtin',
+  },
+  {
+    id: 'game2048', slug: '2048-cube', title: '2048 Cube',
+    categories: ['popular', 'puzzle', 'classic'], size: 'tile-2x2',
+    controls: 'Arrow Keys, WASD, or swipe to merge matching cubes',
+    coverUrl: '/covers/game2048.webp', kind: 'builtin',
+  },
+  {
     id: 'targetpop', slug: 'balloon-pop', title: 'Balloon Pop',
     categories: ['reflex', 'action'], size: 'tile-1x1',
-    badge: '45s', badgeColor: '#0ea5e9',
     controls: 'Pop balloons & gold stars before time runs out — avoid bombs!',
     coverUrl: '/covers/targetpop.webp', kind: 'builtin',
   },
   {
-    id: 'xox', slug: 'tic-tac-toe', title: 'Tic-Tac-Toe Arena',
+    id: 'xox', slug: 'tic-tac-toe', title: 'Tic-Tac-Toe',
     categories: ['classic', 'puzzle'], size: 'tile-1x1',
-    badge: '2P', badgeColor: '#0d9488',
     controls: 'Click a square · Switch between Hard AI, Easy AI, or 2-Player',
     coverUrl: '/covers/xox.webp', kind: 'builtin',
   },
+
+  // Rows 3-4 (Desktop 10×2 = 20 cells): [1x1][1x1][2x2][2x2][2x2][2x2] + [1x1][1x1] under left
   {
-    id: 'fruit', slug: 'fruit-slice', title: 'Fruit Slice',
-    categories: ['popular', 'action', 'reflex'], size: 'tile-2x2',
-    badge: 'NEW', badgeColor: '#ff385c',
-    controls: 'Drag mouse or swipe to slice fruits — avoid black bombs!',
-    coverUrl: '/covers/fruit.webp', kind: 'builtin',
+    id: 'pong', slug: 'cyber-pong', title: 'Cyber Pong',
+    categories: ['arcade', 'classic'], size: 'tile-1x1',
+    controls: 'Move mouse / touch or Up & Down arrows · First to 7 wins!',
+    coverUrl: '/covers/pong.webp', kind: 'builtin',
+  },
+  {
+    id: 'mole', slug: 'mole-bonk', title: 'Mole Bonk',
+    categories: ['arcade', 'reflex'], size: 'tile-1x1',
+    controls: 'Tap moles & golden crowns fast — skip the bombs!',
+    coverUrl: '/covers/mole.webp', kind: 'builtin',
+  },
+  {
+    id: 'shooter', slug: 'galaxy-blaster', title: 'Galaxy Blaster',
+    categories: ['popular', 'action', 'arcade'], size: 'tile-2x2',
+    controls: 'Mouse / Touch or Arrow Keys to pilot (Auto-fire lasers)',
+    coverUrl: '/covers/shooter.webp', kind: 'builtin',
+  },
+  {
+    id: 'breakout', slug: 'brick-breaker', title: 'Brick Breaker',
+    categories: ['arcade', 'classic'], size: 'tile-2x2',
+    controls: 'Move mouse / touch or Left & Right arrows to control paddle',
+    coverUrl: '/covers/breakout.webp', kind: 'builtin',
+  },
+  {
+    id: 'stack', slug: 'stack-tower', title: 'Stack Tower',
+    categories: ['reflex', 'arcade'], size: 'tile-2x2',
+    controls: 'Click or press Space when aligned to stack perfectly',
+    coverUrl: '/covers/stack.webp', kind: 'builtin',
   },
   {
     id: 'meteor', slug: 'meteor-dodge', title: 'Meteor Dodge',
@@ -121,20 +131,6 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
     badge: 'NEW', badgeColor: '#f97316',
     controls: 'Move mouse, touch, or Arrow keys to dodge meteors & collect stars',
     coverUrl: '/covers/meteor.webp', kind: 'builtin',
-  },
-  {
-    id: 'pong', slug: 'cyber-pong', title: 'Cyber Pong',
-    categories: ['arcade', 'classic'], size: 'tile-1x1',
-    badge: 'NEW', badgeColor: '#0284c7',
-    controls: 'Move mouse / touch or Up & Down arrows · First to 7 wins!',
-    coverUrl: '/covers/pong.webp', kind: 'builtin',
-  },
-  {
-    id: 'mole', slug: 'mole-bonk', title: 'Mole Bonk',
-    categories: ['arcade', 'reflex'], size: 'tile-1x1',
-    badge: '45s', badgeColor: '#16a34a',
-    controls: 'Tap moles & golden crowns fast — skip the bombs!',
-    coverUrl: '/covers/mole.webp', kind: 'builtin',
   },
   {
     id: 'mines', slug: 'neon-mines', title: 'Neon Mines',
@@ -145,7 +141,6 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
   {
     id: 'colorpop', slug: 'color-dash', title: 'Color Dash',
     categories: ['puzzle', 'reflex'], size: 'tile-1x1',
-    badge: 'FAST', badgeColor: '#eab308',
     controls: 'Tap the INK color (or press 1-4) — do not read the word!',
     coverUrl: '/covers/colorpop.webp', kind: 'builtin',
   },
