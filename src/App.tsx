@@ -1062,9 +1062,9 @@ export default function App() {
                             e.currentTarget.src = '/icon-512.png';
                           }
                         }}
-                        className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-sm"
+                        className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover shrink-0 shadow-sm"
                       />
-                      <span className="font-display font-bold text-sm sm:text-[15px] uppercase tracking-wide text-[#0d223b] truncate">
+                      <span className="font-display font-bold text-[12px] sm:text-[15px] leading-tight uppercase tracking-wide text-[#0d223b] line-clamp-2 break-words min-w-0">
                         {cat.label}
                       </span>
                     </button>
@@ -1091,9 +1091,9 @@ export default function App() {
                             e.currentTarget.src = '/icon-512.png';
                           }
                         }}
-                        className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-sm"
+                        className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover shrink-0 shadow-sm"
                       />
-                      <span className="font-display font-bold text-sm sm:text-[15px] uppercase tracking-wide text-[#0d223b] truncate">
+                      <span className="font-display font-bold text-[12px] sm:text-[15px] leading-tight uppercase tracking-wide text-[#0d223b] line-clamp-2 break-words min-w-0">
                         {cat.label}
                       </span>
                     </a>
@@ -1473,15 +1473,15 @@ export default function App() {
           }}
         >
           <div className="bg-white rounded-3xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl mt-4">
-            <div className="flex items-center gap-3 bg-[#eef8fb] rounded-2xl px-4 py-3 mb-4">
-              <Search className="w-5 h-5 text-[#0ca6c2] shrink-0" />
+            <div className="flex items-center gap-2.5 bg-[#eef8fb] rounded-2xl px-3.5 py-2.5 mb-4">
+              <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#0ca6c2] shrink-0" />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="w-full bg-transparent text-base font-bold text-[#0d223b] placeholder-[#7397b8] outline-none"
+                className="w-full min-w-0 bg-transparent text-sm sm:text-base font-bold text-[#0d223b] placeholder-[#7397b8] outline-none"
               />
               {searchQuery && (
                 <button
