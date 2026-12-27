@@ -1,5 +1,12 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -112,6 +119,29 @@ export async function signInWithGoogle(): Promise<SignInResult> {
     return {
       user: null,
       errorMessage: err instanceof Error ? err.message : 'Sign-in failed.',
+    };
+  }
+}
+
+export async function signInAdminWithPassword(password: string): Promise<SignInResult> {
+  try {
+    const res = await signInWithEmailAndPassword(auth, 'admin@jupki.com', password.trim());
+    return { user: res.user };
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || '';
+    if (
+      code === 'auth/invalid-credential' ||
+      code === 'auth/wrong-password' ||
+      code === 'auth/user-not-found'
+    ) {
+      return { user: null, errorMessage: 'Admin şifresi hatalı. Lütfen tekrar dene.' };
+    }
+    if (code === 'auth/too-many-requests') {
+      return { user: null, errorMessage: 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar dene.' };
+    }
+    return {
+      user: null,
+      errorMessage: err instanceof Error ? err.message : 'Giriş yapılamadı.',
     };
   }
 }

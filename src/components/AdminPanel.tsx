@@ -33,7 +33,13 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
-import { db, handleFirestoreError, OperationType, signOutUser } from '../firebase';
+import {
+  db,
+  handleFirestoreError,
+  OperationType,
+  signInAdminWithPassword,
+  signOutUser,
+} from '../firebase';
 import {
   FEATURED_STUDIO_GAMES,
   fetchMoreStudioGames,
@@ -41,7 +47,7 @@ import {
   type StudioGame,
 } from '../games/realCatalog';
 
-export const ADMIN_EMAILS = ['erhan5432@gmail.com', 'rossoeko@gmail.com'];
+export const ADMIN_EMAILS = ['admin@jupki.com', 'erhan5432@gmail.com', 'rossoeko@gmail.com'];
 
 export function isAdminUser(u: User | null): boolean {
   if (!u || !u.email) return false;
@@ -191,6 +197,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [announcementInput, setAnnouncementInput] = useState(portalConfig.announcement);
   const [rpmInput, setRpmInput] = useState((portalConfig.rpmCents / 100).toFixed(2));
   const [savingConfig, setSavingConfig] = useState(false);
+
+  // Admin password login form
+  const [pwdInput, setPwdInput] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
+  const [pwdLoading, setPwdLoading] = useState(false);
+  const [pwdError, setPwdError] = useState<string | null>(null);
+
+  async function handlePasswordLogin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pwdInput.trim() || pwdLoading) return;
+    setPwdLoading(true);
+    setPwdError(null);
+    const res = await signInAdminWithPassword(pwdInput);
+    setPwdLoading(false);
+    if (res.user) {
+      setPwdInput('');
+    } else if (res.errorMessage) {
+      setPwdError(res.errorMessage);
+    }
+  }
 
   useEffect(() => {
     setAnnouncementInput(portalConfig.announcement);
@@ -598,29 +624,71 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <h1 className="font-display text-2xl font-bold text-[#0d223b] mb-2">
             Jupki Admin Paneli
           </h1>
-          <p className="text-sm font-semibold text-[#537496] mb-6 leading-relaxed">
-            {!user
-              ? 'Günlük, haftalık ve aylık trafik grafiklerini görmek ve oyunları yönetmek için yetkili Google hesabınla giriş yap.'
-              : `Giriş yapılan hesap (${user.email}) admin yetkisine sahip değil. Yetkili Google hesabınla giriş yap.`}
+          <p className="text-sm font-semibold text-[#537496] mb-5 leading-relaxed">
+            Günlük, haftalık ve aylık grafikleri görmek ve oyunları yönetmek için admin şifreni gir.
           </p>
-          <div className="flex flex-col gap-2.5">
+
+          <form onSubmit={(e) => void handlePasswordLogin(e)} className="space-y-3 text-left mb-4">
+            <div className="relative">
+              <input
+                type={showPwd ? 'text' : 'password'}
+                autoFocus
+                autoComplete="current-password"
+                value={pwdInput}
+                onChange={(e) => {
+                  setPwdInput(e.target.value);
+                  if (pwdError) setPwdError(null);
+                }}
+                placeholder="Admin şifresi..."
+                className="w-full bg-[#f4fafc] border-2 border-[#d6ecf5] focus:border-[#0dbbd8] rounded-2xl pl-4 pr-11 py-3 text-sm font-extrabold text-[#0d223b] outline-none transition"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5a7fa6] hover:text-[#0d223b] p-1 cursor-pointer"
+                aria-label={showPwd ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              >
+                {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+
+            {pwdError && (
+              <div className="text-xs font-extrabold text-[#d61c5c] bg-[#fff0f4] rounded-xl px-3 py-2 text-center">
+                {pwdError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={pwdLoading || !pwdInput.trim()}
+              className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white py-3 text-sm shadow-md w-full disabled:opacity-60"
+            >
+              {pwdLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <LogIn className="w-4 h-4" />
+              )}
+              <span>{pwdLoading ? 'Giriş yapılıyor...' : 'Şifre ile Giriş Yap'}</span>
+            </button>
+          </form>
+
+          <div className="flex flex-col gap-2 pt-3 border-t border-[#eef6fa]">
             {!user ? (
               <button
                 type="button"
                 onClick={() => void onSignIn()}
-                className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white py-3 text-sm shadow-md w-full"
+                className="btn-jupki bg-[#f4fafc] hover:bg-[#e5f5fa] text-[#3a5c7e] py-2.5 text-xs w-full"
               >
-                <LogIn className="w-4 h-4" />
-                <span>Google ile Admin Girişi</span>
+                <span>veya Yetkili Google Hesabı ile Gir</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => void signOutUser()}
-                className="btn-jupki bg-[#ffe8ef] text-[#d61c5c] py-3 text-sm w-full"
+                className="btn-jupki bg-[#ffe8ef] text-[#d61c5c] py-2.5 text-xs w-full"
               >
-                <LogOut className="w-4 h-4" />
-                <span>Hesap Değiştir</span>
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Mevcut Hesaptan Çık ({user.email})</span>
               </button>
             )}
             <button

@@ -18,8 +18,13 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated()
-        && request.auth.token.email_verified == true
-        && request.auth.token.email in ['erhan5432@gmail.com', 'rossoeko@gmail.com'];
+        && (
+          request.auth.uid == '6UPvAi3vQLMGIaJUkOXtQh9PgFr1'
+          || (
+            request.auth.token.email_verified == true
+            && request.auth.token.email in ['admin@jupki.com', 'erhan5432@gmail.com', 'rossoeko@gmail.com']
+          )
+        );
     }
 
     function areImmutableFieldsUnchanged(fields) {
