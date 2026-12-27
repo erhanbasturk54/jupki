@@ -271,8 +271,7 @@ html, body {
 .stage-canvas-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 10.2;
-  min-height: 360px;
+  aspect-ratio: 640 / 420;
   max-height: 74vh;
   background: #06101d;
   display: flex;
@@ -280,9 +279,25 @@ html, body {
   justify-content: center;
   overflow: hidden;
   user-select: none;
+  container-type: size;
 }
 
-.stage-fullscreen .stage-canvas-wrap {
+.stage-canvas-wrap.stage-dom {
+  aspect-ratio: auto;
+  height: min(440px, 70vh);
+  min-height: 390px;
+}
+
+@media (min-width: 640px) {
+  .stage-canvas-wrap.stage-dom {
+    aspect-ratio: 640 / 420;
+    height: auto;
+    min-height: 420px;
+  }
+}
+
+.stage-fullscreen .stage-canvas-wrap,
+.stage-fullscreen .stage-canvas-wrap.stage-dom {
   max-height: calc(100vh - 68px);
   height: calc(100vh - 68px);
   aspect-ratio: auto;

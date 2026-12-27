@@ -641,15 +641,15 @@ export const EXTRA_ENGINES: Record<string, EngineFactory> = {
   mole(container, api) {
     container.innerHTML = '';
     const root = document.createElement('div');
-    root.className = 'w-full h-full flex flex-col items-center justify-center p-3 sm:p-4 bg-gradient-to-b from-[#38bdf8] via-[#7dd3fc] to-[#22c55e] relative select-none';
+    root.className = 'w-full h-full flex flex-col items-center justify-center p-2.5 sm:p-4 bg-gradient-to-b from-[#38bdf8] via-[#7dd3fc] to-[#22c55e] relative select-none overflow-hidden';
     root.innerHTML = `
-      <div class="w-full max-w-[400px]">
-        <div class="flex items-center justify-between mb-3 text-xs font-black text-[#0d223b]">
-          <span class="bg-white/95 px-3 py-1.5 rounded-full shadow">⏱ <span id="mTime">45</span>s</span>
-          <span id="mCombo" class="bg-[#ffe03b] px-3 py-1.5 rounded-full shadow hidden">🔥 x2</span>
-          <span class="bg-white/95 px-3 py-1.5 rounded-full shadow">🏆 <span id="mScore">0</span></span>
+      <div style="width:min(92cqw, calc(100cqh - 68px), 350px)" class="flex flex-col">
+        <div class="flex items-center justify-between mb-2 text-xs font-black text-[#0d223b] shrink-0">
+          <span class="bg-white/95 px-3 py-1 rounded-full shadow">⏱ <span id="mTime">45</span>s</span>
+          <span id="mCombo" class="bg-[#ffe03b] px-3 py-1 rounded-full shadow hidden">🔥 x2</span>
+          <span class="bg-white/95 px-3 py-1 rounded-full shadow">🏆 <span id="mScore">0</span></span>
         </div>
-        <div id="mGrid" class="grid grid-cols-3 gap-3 bg-[#15803d]/45 p-3.5 rounded-3xl shadow-inner"></div>
+        <div id="mGrid" class="w-full grid grid-cols-3 gap-2.5 bg-[#15803d]/45 p-2.5 sm:p-3 rounded-3xl shadow-inner aspect-square"></div>
       </div>
       <div id="mOver" class="hidden absolute inset-0 bg-[#081a30]/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl p-6 text-center max-w-xs w-full shadow-2xl">
@@ -758,15 +758,15 @@ export const EXTRA_ENGINES: Record<string, EngineFactory> = {
   mines(container, api) {
     container.innerHTML = '';
     const root = document.createElement('div');
-    root.className = 'w-full h-full flex flex-col items-center justify-center p-3 bg-gradient-to-br from-[#0ea5e9] to-[#0b4f82] relative select-none';
+    root.className = 'w-full h-full flex flex-col items-center justify-center p-2.5 sm:p-3 bg-gradient-to-br from-[#0ea5e9] to-[#0b4f82] relative select-none overflow-hidden';
     root.innerHTML = `
-      <div class="w-full max-w-[380px]">
-        <div class="flex items-center justify-between gap-2 mb-2.5 text-xs font-black text-white">
-          <span class="bg-white/20 px-3 py-1.5 rounded-xl">💣 <span id="mnLeft">10</span></span>
-          <button id="mnFlagToggle" type="button" class="px-3 py-1.5 rounded-xl bg-white/25 hover:bg-white/35 cursor-pointer">⛏️ Dig Mode</button>
-          <span class="bg-white/20 px-3 py-1.5 rounded-xl">⏱ <span id="mnTime">0</span>s</span>
+      <div style="width:min(92cqw, calc(100cqh - 68px), 360px)" class="flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-2 text-xs font-black text-white shrink-0">
+          <span class="bg-white/20 px-3 py-1 rounded-xl">💣 <span id="mnLeft">10</span></span>
+          <button id="mnFlagToggle" type="button" class="px-3 py-1 rounded-xl bg-white/25 hover:bg-white/35 cursor-pointer">⛏️ Dig Mode</button>
+          <span class="bg-white/20 px-3 py-1 rounded-xl">⏱ <span id="mnTime">0</span>s</span>
         </div>
-        <div id="mnGrid" class="grid grid-cols-9 gap-1 bg-[#07213d]/60 p-2 rounded-2xl aspect-square"></div>
+        <div id="mnGrid" class="w-full grid grid-cols-9 gap-1 bg-[#07213d]/60 p-1.5 sm:p-2 rounded-2xl aspect-square"></div>
       </div>
       <div id="mnOver" class="hidden absolute inset-0 bg-[#081a30]/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl p-6 text-center max-w-xs w-full shadow-2xl">
@@ -911,20 +911,20 @@ export const EXTRA_ENGINES: Record<string, EngineFactory> = {
   colorpop(container, api) {
     container.innerHTML = '';
     const root = document.createElement('div');
-    root.className = 'w-full h-full flex flex-col items-center justify-center p-4 bg-gradient-to-br from-[#0ec5d8] to-[#0a6d9c] relative select-none';
+    root.className = 'w-full h-full flex flex-col items-center justify-center p-3 sm:p-4 bg-gradient-to-br from-[#0ec5d8] to-[#0a6d9c] relative select-none overflow-hidden';
     root.innerHTML = `
-      <div class="w-full max-w-[400px] text-center">
+      <div style="width:min(92cqw, 390px)" class="text-center">
         <div class="flex items-center justify-between text-xs font-black text-white mb-2">
           <span class="bg-white/20 px-3 py-1 rounded-full">STREAK: <span id="cpStreak">0</span></span>
           <span class="bg-white/20 px-3 py-1 rounded-full">TAP THE INK COLOR!</span>
         </div>
-        <div class="w-full h-3 bg-white/25 rounded-full overflow-hidden mb-4">
+        <div class="w-full h-3 bg-white/25 rounded-full overflow-hidden mb-3">
           <div id="cpBar" class="h-full bg-[#ffe03b] transition-none" style="width:100%"></div>
         </div>
-        <div class="bg-white rounded-3xl py-7 px-4 shadow-xl mb-4">
+        <div class="bg-white rounded-3xl py-5 sm:py-7 px-4 shadow-xl mb-3">
           <div id="cpWord" class="text-4xl sm:text-5xl font-black tracking-wider">RED</div>
         </div>
-        <div id="cpBtns" class="grid grid-cols-2 gap-3"></div>
+        <div id="cpBtns" class="grid grid-cols-2 gap-2.5 sm:gap-3"></div>
       </div>
       <div id="cpOver" class="hidden absolute inset-0 bg-[#081a30]/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl p-6 text-center max-w-xs w-full shadow-2xl">

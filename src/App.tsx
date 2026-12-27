@@ -484,14 +484,14 @@ export default function App() {
   }, [allGames, searchQuery]);
 
   const pokiCategories: { id: FilterCat; label: string; thumb: string }[] = [
-    { id: 'popular', label: t.popular, thumb: '/covers/flappy.webp' },
-    { id: 'arcade', label: t.arcade, thumb: '/covers/breakout.webp' },
-    { id: 'action', label: t.action, thumb: '/covers/shooter.webp' },
-    { id: 'puzzle', label: t.puzzle, thumb: '/covers/game2048.webp' },
-    { id: 'reflex', label: t.reflex, thumb: '/covers/fruit.webp' },
+    { id: 'popular', label: t.popular, thumb: '/covers/drivemad.webp' },
+    { id: 'arcade', label: t.arcade, thumb: '/covers/soccer.webp' },
+    { id: 'action', label: t.action, thumb: '/covers/drift.webp' },
+    { id: 'puzzle', label: t.puzzle, thumb: '/covers/tetris.webp' },
+    { id: 'reflex', label: t.reflex, thumb: '/covers/rope.webp' },
     { id: 'classic', label: t.classic, thumb: '/covers/snake.webp' },
-    { id: 'community', label: t.community, thumb: '/covers/memory.webp' },
-    { id: 'favorites', label: t.favorites, thumb: '/covers/targetpop.webp' },
+    { id: 'community', label: t.community, thumb: '/covers/archery.webp' },
+    { id: 'favorites', label: t.favorites, thumb: '/covers/flappy.webp' },
   ];
 
   const relatedGames = useMemo(
@@ -870,7 +870,14 @@ export default function App() {
               {/* Center Stage + Info + Global Leaderboard */}
               <div className="min-w-0 space-y-4">
                 <div ref={stageShellRef} className={`stage-shell ${isFullscreen ? 'stage-fullscreen' : ''}`}>
-                  <div className="stage-canvas-wrap">
+                  <div
+                    className={`stage-canvas-wrap ${
+                      activeGame.kind === 'builtin' &&
+                      ['game2048', 'memory', 'xox', 'mole', 'mines', 'colorpop'].includes(activeGame.id)
+                        ? 'stage-dom'
+                        : ''
+                    }`}
+                  >
                     {activeGame.kind === 'builtin' ? (
                       <div ref={stageRef} className="w-full h-full flex items-center justify-center" />
                     ) : (

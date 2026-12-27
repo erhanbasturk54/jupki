@@ -1,5 +1,7 @@
 import { SFX } from './sfx';
 import { EXTRA_ENGINES } from './extraEngines';
+import { createDriveWildEngine } from './driveWild';
+import { MORE_ENGINES } from './moreEngines';
 
 export interface GameRuntimeApi {
   onScore: (score: number) => void;
@@ -462,17 +464,17 @@ export const GAME_ENGINES: Record<string, EngineFactory> = {
   game2048(container, api) {
     container.innerHTML = '';
     const root = document.createElement('div');
-    root.className = 'w-full h-full flex flex-col items-center justify-center p-3 sm:p-4 bg-gradient-to-br from-[#ff9838] to-[#ff4d6d] relative overflow-hidden';
+    root.className = 'w-full h-full flex flex-col items-center justify-center p-2.5 sm:p-4 bg-gradient-to-br from-[#ff9838] to-[#ff4d6d] relative overflow-hidden';
     root.innerHTML = `
-      <div class="w-full max-w-[360px]">
-        <div class="flex items-center justify-between mb-2.5 text-white">
+      <div style="width:min(92cqw, calc(100cqh - 68px), 350px)" class="flex flex-col">
+        <div class="flex items-center justify-between mb-2 text-white shrink-0">
           <div class="flex items-center gap-2">
             <span class="bg-white/20 backdrop-blur px-3 py-1 rounded-xl text-xs font-black">SCORE: <span id="g2Score">0</span></span>
             <span id="g2WonBadge" class="hidden bg-[#ffe03b] text-[#3d2100] px-2.5 py-1 rounded-xl text-xs font-black">🎉 2048!</span>
           </div>
           <button id="g2UndoBtn" type="button" class="bg-white/25 hover:bg-white/35 text-white px-3 py-1 rounded-xl text-xs font-black transition cursor-pointer">↶ Undo</button>
         </div>
-        <div id="g2Board" class="grid grid-cols-4 gap-2 sm:gap-2.5 bg-[#5a2638]/40 p-2.5 sm:p-3 rounded-2xl aspect-square shadow-inner"></div>
+        <div id="g2Board" class="w-full grid grid-cols-4 gap-2 bg-[#5a2638]/40 p-2 sm:p-2.5 rounded-2xl aspect-square shadow-inner"></div>
       </div>
       <div id="g2Over" class="hidden absolute inset-0 bg-[#0d1d34]/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl p-6 text-center max-w-xs w-full shadow-2xl">
@@ -1296,17 +1298,17 @@ export const GAME_ENGINES: Record<string, EngineFactory> = {
   memory(container, api) {
     container.innerHTML = '';
     const root = document.createElement('div');
-    root.className = 'w-full h-full flex flex-col items-center justify-center p-3 sm:p-4 bg-gradient-to-br from-[#00b4d8] to-[#0077b6] relative overflow-y-auto';
+    root.className = 'w-full h-full flex flex-col items-center justify-center p-2.5 sm:p-4 bg-gradient-to-br from-[#00b4d8] to-[#0077b6] relative overflow-hidden';
     root.innerHTML = `
-      <div class="w-full max-w-[440px]">
-        <div class="flex items-center justify-between gap-2 mb-3 text-white text-xs font-black">
+      <div id="memWrap" style="width:min(94cqw, calc((100cqh - 68px) * 1.32), 430px)" class="flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-2 text-white text-[11px] sm:text-xs font-black shrink-0">
           <div class="flex items-center gap-1.5">
             <button data-size="12" class="mem-diff px-2.5 py-1 rounded-xl bg-[#ffe03b] text-[#172c47] cursor-pointer">4x3 Easy</button>
             <button data-size="16" class="mem-diff px-2.5 py-1 rounded-xl bg-white/25 text-white cursor-pointer">4x4 Medium</button>
           </div>
-          <div class="bg-white/20 px-3 py-1 rounded-xl">Moves: <span id="memMoves">0</span> · Pts: <span id="memScore">0</span></div>
+          <div class="bg-white/20 px-2.5 py-1 rounded-xl whitespace-nowrap">Moves: <span id="memMoves">0</span> · Pts: <span id="memScore">0</span></div>
         </div>
-        <div id="memGrid" class="grid grid-cols-4 gap-2 sm:gap-2.5"></div>
+        <div id="memGrid" class="w-full grid grid-cols-4 gap-2"></div>
       </div>
       <div id="memWin" class="hidden absolute inset-0 bg-[#0d1d34]/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl p-6 text-center max-w-xs w-full shadow-2xl">
@@ -1320,6 +1322,7 @@ export const GAME_ENGINES: Record<string, EngineFactory> = {
     container.appendChild(root);
 
     const ICONS = ['🚀', '👑', '⚡', '💎', '🦊', '🍕', '🎸', '🌈', '🏆', '🎯', '🐙', '🍀'];
+    const wrapEl = root.querySelector('#memWrap') as HTMLDivElement;
     const gridEl = root.querySelector('#memGrid') as HTMLDivElement;
     const movesEl = root.querySelector('#memMoves') as HTMLSpanElement;
     const scoreEl = root.querySelector('#memScore') as HTMLSpanElement;
@@ -1335,6 +1338,10 @@ export const GAME_ENGINES: Record<string, EngineFactory> = {
     function reset(newTotal?: number) {
       window.clearTimeout(timer);
       if (newTotal) pairCount = newTotal / 2;
+      wrapEl.style.width =
+        pairCount === 8
+          ? 'min(92cqw, calc(100cqh - 68px), 350px)'
+          : 'min(94cqw, calc((100cqh - 68px) * 1.32), 430px)';
       diffBtns.forEach((b) => {
         const el = b as HTMLButtonElement;
         const active = Number(el.dataset.size) === pairCount * 2;
@@ -1519,20 +1526,20 @@ export const GAME_ENGINES: Record<string, EngineFactory> = {
   xox(container, api) {
     container.innerHTML = '';
     const root = document.createElement('div');
-    root.className = 'w-full h-full flex flex-col items-center justify-center p-4 bg-gradient-to-br from-[#2ec4b6] to-[#0b8793]';
+    root.className = 'w-full h-full flex flex-col items-center justify-center p-2.5 sm:p-4 bg-gradient-to-br from-[#2ec4b6] to-[#0b8793] overflow-hidden';
     root.innerHTML = `
-      <div class="w-full max-w-[360px]">
-        <div class="flex items-center justify-center gap-1.5 mb-3 text-xs font-black">
-          <button data-mode="hard" class="xox-mode px-3 py-1.5 rounded-xl cursor-pointer">🤖 Hard AI</button>
-          <button data-mode="easy" class="xox-mode px-3 py-1.5 rounded-xl cursor-pointer">🙂 Easy AI</button>
-          <button data-mode="pvp"  class="xox-mode px-3 py-1.5 rounded-xl cursor-pointer">👥 2 Players</button>
+      <div style="width:min(92cqw, calc(100cqh - 110px), 330px)" class="flex flex-col">
+        <div class="flex items-center justify-center gap-1.5 mb-2 text-[11px] sm:text-xs font-black shrink-0">
+          <button data-mode="hard" class="xox-mode px-2.5 py-1 rounded-xl cursor-pointer whitespace-nowrap">🤖 Hard AI</button>
+          <button data-mode="easy" class="xox-mode px-2.5 py-1 rounded-xl cursor-pointer whitespace-nowrap">🙂 Easy AI</button>
+          <button data-mode="pvp"  class="xox-mode px-2.5 py-1 rounded-xl cursor-pointer whitespace-nowrap">👥 2 Players</button>
         </div>
-        <div class="flex items-center justify-between text-xs font-black text-white bg-white/20 rounded-2xl px-4 py-2 mb-3">
+        <div class="flex items-center justify-between text-xs font-black text-white bg-white/20 rounded-2xl px-3.5 py-1.5 mb-2 shrink-0">
           <span>X: <b id="xoxW">0</b></span>
           <span id="xoxTurn" class="bg-[#ffe03b] text-[#172c47] px-2.5 py-0.5 rounded-full">Turn: X</span>
           <span>O: <b id="xoxL">0</b></span>
         </div>
-        <div id="xoxBoard" class="grid grid-cols-3 gap-2.5 bg-white/20 p-3 rounded-3xl aspect-square"></div>
+        <div id="xoxBoard" class="w-full grid grid-cols-3 gap-2 bg-white/20 p-2.5 rounded-3xl aspect-square"></div>
       </div>
     `;
     container.appendChild(root);
@@ -1637,4 +1644,6 @@ export const GAME_ENGINES: Record<string, EngineFactory> = {
     return { restart: newRound, unmount() { window.clearTimeout(aiTimer); } };
   },
   ...EXTRA_ENGINES,
+  drivemad: createDriveWildEngine,
+  ...MORE_ENGINES,
 };
