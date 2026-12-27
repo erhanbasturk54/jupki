@@ -484,14 +484,14 @@ export default function App() {
   }, [allGames, searchQuery]);
 
   const pokiCategories: { id: FilterCat; label: string; thumb: string }[] = [
-    { id: 'popular', label: t.popular, thumb: '/covers/drivemad.webp' },
-    { id: 'arcade', label: t.arcade, thumb: '/covers/soccer.webp' },
-    { id: 'action', label: t.action, thumb: '/covers/drift.webp' },
-    { id: 'puzzle', label: t.puzzle, thumb: '/covers/tetris.webp' },
-    { id: 'reflex', label: t.reflex, thumb: '/covers/rope.webp' },
-    { id: 'classic', label: t.classic, thumb: '/covers/snake.webp' },
-    { id: 'community', label: t.community, thumb: '/covers/archery.webp' },
-    { id: 'favorites', label: t.favorites, thumb: '/covers/flappy.webp' },
+    { id: 'popular', label: t.popular, thumb: '/covers/subway.webp' },
+    { id: 'arcade', label: t.arcade, thumb: '/covers/drivemad.webp' },
+    { id: 'action', label: t.action, thumb: '/covers/moto.webp' },
+    { id: 'puzzle', label: t.puzzle, thumb: '/covers/bubbles.webp' },
+    { id: 'reflex', label: t.reflex, thumb: '/covers/geodash.webp' },
+    { id: 'classic', label: t.classic, thumb: '/covers/pacmaze.webp' },
+    { id: 'community', label: t.community, thumb: '/covers/hole.webp' },
+    { id: 'favorites', label: t.favorites, thumb: '/covers/slither.webp' },
   ];
 
   const relatedGames = useMemo(

@@ -40,7 +40,7 @@ export interface GameScoreDoc {
 }
 
 /* Mathematically balanced Bento order:
-   12 × (2x2) + 12 × (1x1) = 60 cells = exact 10×6 on desktop & 4×15 on mobile with ZERO gaps! */
+   16 × (2x2) + 16 × (1x1) = 80 cells = exact 10×8 on desktop & 4×20 on mobile with ZERO gaps! */
 export const BUILTIN_GAMES: BuiltinGame[] = [
   // Band 1 (Rows 1-2, Desktop 10×2 = 20 cells): [2x2][2x2][1x1][1x1][2x2][2x2] + [1x1][1x1]
   {
@@ -51,16 +51,57 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
     coverUrl: '/covers/drivemad.webp', kind: 'builtin',
   },
   {
-    id: 'drift', slug: 'drift-rush', title: 'Drift Rush',
+    id: 'subway', slug: 'subway-dash', title: 'Subway Dash',
     categories: ['popular', 'action', 'reflex'], size: 'tile-2x2',
-    badge: 'NEW', badgeColor: '#ff385c',
-    controls: 'Hold Click / Space / Touch to Drift Right · Release to steer Left',
-    coverUrl: '/covers/drift.webp', kind: 'builtin',
+    badge: 'HOT', badgeColor: '#ff385c',
+    controls: 'Left / Right (or Swipe) to switch lanes · Up / Space = Jump · Down = Roll',
+    coverUrl: '/covers/subway.webp', kind: 'builtin',
   },
+  {
+    id: 'crossy', slug: 'road-hopper', title: 'Road Hopper',
+    categories: ['popular', 'arcade', 'reflex'], size: 'tile-1x1',
+    badge: 'NEW', badgeColor: '#16a34a',
+    controls: 'Arrow Keys / WASD or Tap/Swipe to hop across traffic & river logs',
+    coverUrl: '/covers/crossy.webp', kind: 'builtin',
+  },
+  {
+    id: 'geodash', slug: 'geo-pulse', title: 'Geo Pulse',
+    categories: ['popular', 'reflex', 'action'], size: 'tile-1x1',
+    badge: 'NEW', badgeColor: '#a855f7',
+    controls: 'Hold Click / Space / Up to chain rhythm jumps over neon spikes',
+    coverUrl: '/covers/geodash.webp', kind: 'builtin',
+  },
+  {
+    id: 'moto', slug: 'moto-stunt', title: 'Moto Stunt',
+    categories: ['popular', 'action', 'arcade'], size: 'tile-2x2',
+    badge: 'HOT', badgeColor: '#f97316',
+    controls: 'W / Right = Gas · A / Left = Backflip mid-air · Hit yellow boost pads · R = Retry',
+    coverUrl: '/covers/moto.webp', kind: 'builtin',
+  },
+  {
+    id: 'slither', slug: 'slither-arena', title: 'Slither Arena',
+    categories: ['popular', 'action', 'arcade'], size: 'tile-2x2',
+    badge: 'NEW', badgeColor: '#06b6d4',
+    controls: 'Move Mouse / Touch to steer · Hold Click or Space to Turbo Boost!',
+    coverUrl: '/covers/slither.webp', kind: 'builtin',
+  },
+  {
+    id: 'bubbles', slug: 'bubble-blast', title: 'Bubble Blast',
+    categories: ['puzzle', 'classic', 'arcade'], size: 'tile-1x1',
+    controls: 'Aim with mouse or touch & click to shoot — match 3+ colors to drop clusters!',
+    coverUrl: '/covers/bubbles.webp', kind: 'builtin',
+  },
+  {
+    id: 'pacmaze', slug: 'chomp-maze', title: 'Chomp Maze',
+    categories: ['classic', 'arcade'], size: 'tile-1x1',
+    controls: 'Arrow Keys / WASD or Swipe to eat dots · Grab power orbs to chomp ghosts!',
+    coverUrl: '/covers/pacmaze.webp', kind: 'builtin',
+  },
+
+  // Band 2 (Rows 3-4, Desktop 10×2 = 20 cells): [1x1][1x1][2x2][2x2][2x2][2x2] + [1x1][1x1]
   {
     id: 'rope', slug: 'rope-swing', title: 'Rope Swing',
     categories: ['action', 'reflex'], size: 'tile-1x1',
-    badge: 'NEW', badgeColor: '#0ea5e9',
     controls: 'Hold Click / Space to Grapple & Swing · Release at peak to soar',
     coverUrl: '/covers/rope.webp', kind: 'builtin',
   },
@@ -71,16 +112,27 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
     coverUrl: '/covers/hopper.webp', kind: 'builtin',
   },
   {
+    id: 'hole', slug: 'hole-rush', title: 'Hole Rush',
+    categories: ['popular', 'arcade', 'action'], size: 'tile-2x2',
+    badge: 'NEW', badgeColor: '#0ea5e9',
+    controls: 'Move Mouse / Touch to steer your growing black hole & swallow the city in 60s!',
+    coverUrl: '/covers/hole.webp', kind: 'builtin',
+  },
+  {
+    id: 'drift', slug: 'drift-rush', title: 'Drift Rush',
+    categories: ['popular', 'action', 'reflex'], size: 'tile-2x2',
+    controls: 'Hold Click / Space / Touch to Drift Right · Release to steer Left',
+    coverUrl: '/covers/drift.webp', kind: 'builtin',
+  },
+  {
     id: 'flappy', slug: 'flappy-sky', title: 'Flappy Sky',
     categories: ['popular', 'reflex', 'arcade'], size: 'tile-2x2',
-    badge: 'HOT', badgeColor: '#ff385c',
     controls: 'Click, Tap, or Space / Up Arrow to flap',
     coverUrl: '/covers/flappy.webp', kind: 'builtin',
   },
   {
     id: 'tetris', slug: 'block-drop', title: 'Block Drop',
     categories: ['popular', 'puzzle', 'classic'], size: 'tile-2x2',
-    badge: 'NEW', badgeColor: '#8b5cf6',
     controls: 'Arrows / WASD to Move & Rotate · Space for Hard Drop',
     coverUrl: '/covers/tetris.webp', kind: 'builtin',
   },
@@ -97,23 +149,10 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
     coverUrl: '/covers/archery.webp', kind: 'builtin',
   },
 
-  // Band 2 (Rows 3-4, Desktop 10×2 = 20 cells): [1x1][1x1][2x2][2x2][2x2][2x2] + [1x1][1x1]
-  {
-    id: 'runner', slug: 'jump-dash', title: 'Jump Dash',
-    categories: ['reflex', 'action'], size: 'tile-1x1',
-    controls: 'Space / Up / Tap to Jump & Double-Jump',
-    coverUrl: '/covers/runner.webp', kind: 'builtin',
-  },
-  {
-    id: 'memory', slug: 'memory-match', title: 'Memory Match',
-    categories: ['puzzle'], size: 'tile-1x1',
-    controls: 'Click cards to match pairs in the fewest moves',
-    coverUrl: '/covers/memory.webp', kind: 'builtin',
-  },
+  // Band 3 (Rows 5-6, Desktop 10×2 = 20 cells): [2x2][2x2][2x2][2x2][1x1][1x1] + [1x1][1x1]
   {
     id: 'soccer', slug: 'turbo-soccer', title: 'Turbo Soccer',
     categories: ['popular', 'action', 'arcade'], size: 'tile-2x2',
-    badge: 'NEW', badgeColor: '#16a34a',
     controls: 'Arrow Keys / WASD to Move & Jump · Space to Power Kick!',
     coverUrl: '/covers/soccer.webp', kind: 'builtin',
   },
@@ -136,6 +175,18 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
     coverUrl: '/covers/game2048.webp', kind: 'builtin',
   },
   {
+    id: 'runner', slug: 'jump-dash', title: 'Jump Dash',
+    categories: ['reflex', 'action'], size: 'tile-1x1',
+    controls: 'Space / Up / Tap to Jump & Double-Jump',
+    coverUrl: '/covers/runner.webp', kind: 'builtin',
+  },
+  {
+    id: 'memory', slug: 'memory-match', title: 'Memory Match',
+    categories: ['puzzle'], size: 'tile-1x1',
+    controls: 'Click cards to match pairs in the fewest moves',
+    coverUrl: '/covers/memory.webp', kind: 'builtin',
+  },
+  {
     id: 'targetpop', slug: 'balloon-pop', title: 'Balloon Pop',
     categories: ['reflex', 'action'], size: 'tile-1x1',
     controls: 'Pop balloons & gold stars before time runs out — avoid bombs!',
@@ -148,7 +199,19 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
     coverUrl: '/covers/xox.webp', kind: 'builtin',
   },
 
-  // Band 3 (Rows 5-6, Desktop 10×2 = 20 cells): [2x2][2x2][2x2][2x2][1x1][1x1] + [1x1][1x1]
+  // Band 4 (Rows 7-8, Desktop 10×2 = 20 cells): [1x1][1x1][2x2][2x2][2x2][2x2] + [1x1][1x1]
+  {
+    id: 'pong', slug: 'cyber-pong', title: 'Cyber Pong',
+    categories: ['arcade', 'classic'], size: 'tile-1x1',
+    controls: 'Move mouse / touch or Up & Down arrows · First to 7 wins!',
+    coverUrl: '/covers/pong.webp', kind: 'builtin',
+  },
+  {
+    id: 'mole', slug: 'mole-bonk', title: 'Mole Bonk',
+    categories: ['arcade', 'reflex'], size: 'tile-1x1',
+    controls: 'Tap moles & golden crowns fast — skip the bombs!',
+    coverUrl: '/covers/mole.webp', kind: 'builtin',
+  },
   {
     id: 'shooter', slug: 'galaxy-blaster', title: 'Galaxy Blaster',
     categories: ['popular', 'action', 'arcade'], size: 'tile-2x2',
@@ -172,18 +235,6 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
     categories: ['popular', 'action', 'reflex'], size: 'tile-2x2',
     controls: 'Move mouse, touch, or Arrow keys to dodge meteors & collect stars',
     coverUrl: '/covers/meteor.webp', kind: 'builtin',
-  },
-  {
-    id: 'pong', slug: 'cyber-pong', title: 'Cyber Pong',
-    categories: ['arcade', 'classic'], size: 'tile-1x1',
-    controls: 'Move mouse / touch or Up & Down arrows · First to 7 wins!',
-    coverUrl: '/covers/pong.webp', kind: 'builtin',
-  },
-  {
-    id: 'mole', slug: 'mole-bonk', title: 'Mole Bonk',
-    categories: ['arcade', 'reflex'], size: 'tile-1x1',
-    controls: 'Tap moles & golden crowns fast — skip the bombs!',
-    coverUrl: '/covers/mole.webp', kind: 'builtin',
   },
   {
     id: 'mines', slug: 'neon-mines', title: 'Neon Mines',

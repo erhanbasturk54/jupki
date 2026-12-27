@@ -2,6 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://jupki.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
   <url><loc>https://jupki.com/game/drive-wild</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>https://jupki.com/game/subway-dash</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>https://jupki.com/game/moto-stunt</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>https://jupki.com/game/slither-arena</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>https://jupki.com/game/hole-rush</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>https://jupki.com/game/road-hopper</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/geo-pulse</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/bubble-blast</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jupki.com/game/chomp-maze</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://jupki.com/game/drift-rush</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://jupki.com/game/block-drop</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://jupki.com/game/turbo-soccer</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>

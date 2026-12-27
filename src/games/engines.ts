@@ -2,6 +2,8 @@ import { SFX } from './sfx';
 import { EXTRA_ENGINES } from './extraEngines';
 import { createDriveWildEngine } from './driveWild';
 import { MORE_ENGINES } from './moreEngines';
+import { POPULAR_PACK_A } from './popularPackA';
+import { POPULAR_PACK_B } from './popularPackB';
 
 export interface GameRuntimeApi {
   onScore: (score: number) => void;
@@ -1646,4 +1648,6 @@ export const GAME_ENGINES: Record<string, EngineFactory> = {
   ...EXTRA_ENGINES,
   drivemad: createDriveWildEngine,
   ...MORE_ENGINES,
+  ...POPULAR_PACK_A,
+  ...POPULAR_PACK_B,
 };
