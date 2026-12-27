@@ -25,10 +25,12 @@ import {
   LogIn,
   LogOut,
   Maximize2,
+  Minimize2,
   RotateCcw,
   Search,
   Share2,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
@@ -275,6 +277,10 @@ export default function App() {
   const [brokenGameIds, setBrokenGameIds] = useState<Set<string>>(() => new Set());
   const [iframeNonce, setIframeNonce] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [viewportIsPortrait, setViewportIsPortrait] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
+  );
+  const [rotateHintDismissed, setRotateHintDismissed] = useState(false);
 
   const [legalTab, setLegalTab] = useState<LegalTab | null>(() => getLegalFromPath());
   const [recentSlugs, setRecentSlugs] = useState<string[]>(() => loadRecentSlugs());
@@ -601,6 +607,7 @@ export default function App() {
   // 3. Browser history popstate + PWA install prompt listener
   useEffect(() => {
     const onPop = () => {
+      setIsFullscreen(false);
       const prefix = getLangPrefixFromPath();
       if (prefix) setLangSetting(prefix);
       setAdminMode(isAdminPath());
@@ -626,11 +633,51 @@ export default function App() {
 
   useEffect(() => {
     const onFs = () => {
-      if (!document.fullscreenElement) setIsFullscreen(false);
+      const docAny = document as Document & { webkitFullscreenElement?: Element | null };
+      if (!document.fullscreenElement && !docAny.webkitFullscreenElement) {
+        try {
+          (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+        } catch {
+          /* ignore */
+        }
+        setIsFullscreen(false);
+      }
+    };
+    const onResize = () => {
+      setViewportIsPortrait(window.innerHeight > window.innerWidth);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+      }
     };
     document.addEventListener('fullscreenchange', onFs);
-    return () => document.removeEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitfullscreenchange', onFs);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFs);
+      document.removeEventListener('webkitfullscreenchange', onFs);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle('jupki-fs-lock', isFullscreen);
+    if (!isFullscreen) {
+      try {
+        (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+      } catch {
+        /* ignore */
+      }
+    }
+    return () => {
+      document.body.classList.remove('jupki-fs-lock');
+    };
+  }, [isFullscreen]);
 
   // Load next batch of real GameMonetize games on demand
   async function handleLoadMoreGames() {
@@ -841,9 +888,49 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function unlockOrientationSafe() {
+    try {
+      (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+    } catch {
+      /* ignore unsupported browsers */
+    }
+  }
+
+  async function lockOrientationForGame(orientation?: string) {
+    const target = orientation === 'portrait' ? 'portrait' : 'landscape';
+    try {
+      const orient = screen.orientation as ScreenOrientation & {
+        lock?: (o: string) => Promise<void>;
+      };
+      if (typeof orient?.lock === 'function') {
+        await orient.lock(target);
+      }
+    } catch {
+      /* iOS Safari / desktop browsers ignore lock(); handled via CSS fullscreen + rotate hint */
+    }
+  }
+
+  async function exitFullscreenMode() {
+    unlockOrientationSafe();
+    const docAny = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (docAny.webkitFullscreenElement && docAny.webkitExitFullscreen) {
+        await docAny.webkitExitFullscreen();
+      }
+    } catch {
+      /* ignore */
+    }
+    setIsFullscreen(false);
+  }
+
   function goHome(resetFilters = false) {
     SFX.play('click');
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (isFullscreen || document.fullscreenElement) void exitFullscreenMode();
     setAdminMode(false);
     setLegalTab(null);
     setActiveGameSlug(null);
@@ -859,7 +946,7 @@ export default function App() {
 
   function selectCategory(cat: FilterCat) {
     SFX.play('click');
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (isFullscreen || document.fullscreenElement) void exitFullscreenMode();
     setAdminMode(false);
     setLegalTab(null);
     setActiveGameSlug(null);
@@ -895,20 +982,30 @@ export default function App() {
     openGame(pool[Math.floor(Math.random() * pool.length)]);
   }
 
-  function toggleFullscreen() {
+  async function toggleFullscreen() {
     SFX.play('click');
-    const el = stageShellRef.current;
+    const el = stageShellRef.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+      | null;
     if (!el) return;
-    if (!document.fullscreenElement) {
-      el.requestFullscreen?.()
-        .then(() => setIsFullscreen(true))
-        .catch(() => setIsFullscreen((v) => !v));
-    } else {
-      document
-        .exitFullscreen()
-        .then(() => setIsFullscreen(false))
-        .catch(() => setIsFullscreen(false));
+
+    if (isFullscreen) {
+      await exitFullscreenMode();
+      return;
     }
+
+    setRotateHintDismissed(false);
+    setIsFullscreen(true);
+    try {
+      if (typeof el.requestFullscreen === 'function') {
+        await el.requestFullscreen();
+      } else if (typeof el.webkitRequestFullscreen === 'function') {
+        await el.webkitRequestFullscreen();
+      }
+    } catch {
+      /* CSS fixed edge-to-edge fullscreen (iOS Safari / embedded webviews) remains active */
+    }
+    await lockOrientationForGame(activeGame?.orientation);
   }
 
   const isDefaultBento =
@@ -1723,147 +1820,227 @@ export default function App() {
                       allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope; clipboard-write; web-share"
                       allowFullScreen
                     />
+
+                    {/* Compact Notch-Safe Floating Fullscreen Controls (100% screen for the game) */}
+                    {isFullscreen && (
+                      <div
+                        className="fixed z-40 flex items-center gap-1.5 bg-[#081424]/75 backdrop-blur-md border border-white/15 rounded-full p-1 shadow-xl"
+                        style={{
+                          top: 'max(10px, env(safe-area-inset-top))',
+                          right: 'max(10px, env(safe-area-inset-right))',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            SFX.play('click');
+                            setIframeNonce((n) => n + 1);
+                          }}
+                          className="poki-icon-btn w-8 h-8 bg-white/10 hover:bg-white/20 text-white"
+                          title={t.restart}
+                          aria-label={t.restart}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void toggleFullscreen()}
+                          className="poki-icon-btn h-8 px-2.5 bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white text-xs font-extrabold gap-1"
+                          title={t.exitFullscreen}
+                          aria-label={t.exitFullscreen}
+                        >
+                          <Minimize2 className="w-3.5 h-3.5" />
+                          <span>{t.exitFullscreen}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Smart Rotate Hint (auto-hides the instant phone matches game orientation) */}
+                    {isFullscreen &&
+                      !rotateHintDismissed &&
+                      typeof window !== 'undefined' &&
+                      window.matchMedia?.('(pointer: coarse)')?.matches &&
+                      ((activeGame.orientation !== 'portrait' && viewportIsPortrait) ||
+                        (activeGame.orientation === 'portrait' && !viewportIsPortrait)) && (
+                        <div
+                          className="fixed left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-[#081424]/90 backdrop-blur-md border border-white/20 text-white rounded-full pl-3.5 pr-2 py-2 shadow-2xl max-w-[92vw]"
+                          style={{ bottom: 'max(14px, env(safe-area-inset-bottom))' }}
+                        >
+                          <Smartphone
+                            className={`w-4 h-4 text-[#ffe03b] shrink-0 ${
+                              activeGame.orientation !== 'portrait' ? 'rotate-90' : ''
+                            }`}
+                          />
+                          <span className="text-[11px] font-extrabold leading-tight">
+                            {activeGame.orientation === 'portrait'
+                              ? t.rotatePortrait
+                              : t.rotateLandscape}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setRotateHintDismissed(true)}
+                            className="p-1 rounded-full hover:bg-white/15 text-white/80 cursor-pointer shrink-0"
+                            aria-label="Dismiss"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
                   </div>
 
-                  {/* Signature Poki Crisp White Bottom Bar */}
-                  <div className="bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 shadow-sm">
-                        {renderGameTileArtwork(activeGame, true, true)}
-                      </div>
-                      <div className="min-w-0">
-                        <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] leading-tight truncate">
-                          {activeGame.title}
-                        </h1>
-                        <div className="flex items-center gap-2 text-xs font-bold text-[#5a7fa6]">
-                          <span>{t.studioTag}</span>
+                  {/* Signature Poki Crisp White Bottom Bar (hidden in fullscreen so game uses 100% screen) */}
+                  {!isFullscreen && (
+                    <div className="bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 shadow-sm">
+                          {renderGameTileArtwork(activeGame, true, true)}
+                        </div>
+                        <div className="min-w-0">
+                          <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] leading-tight truncate">
+                            {activeGame.title}
+                          </h1>
+                          <div className="flex items-center gap-2 text-xs font-bold text-[#5a7fa6]">
+                            <span>{t.studioTag}</span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eff7fa] text-[#0b8da3] text-[10px] font-extrabold">
+                              <Smartphone
+                                className={`w-3 h-3 ${
+                                  activeGame.orientation !== 'portrait' ? 'rotate-90' : ''
+                                }`}
+                              />
+                              <span>
+                                {activeGame.orientation === 'portrait'
+                                  ? t.portraitLabel
+                                  : t.landscapeLabel}
+                              </span>
+                            </span>
+                          </div>
                         </div>
                       </div>
+
+                      <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                        {/* Like / Dislike Rating Pill */}
+                        {(() => {
+                          const st = voteStats[activeGame.id] || { likes: 0, dislikes: 0 };
+                          const totalVotes = st.likes + st.dislikes;
+                          const pct = totalVotes > 0 ? Math.round((st.likes / totalVotes) * 100) : null;
+                          const myV = myVotes[activeGame.id];
+                          return (
+                            <div className="inline-flex items-center bg-[#eff7fa] rounded-full p-0.5 gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => void handleVoteGame(activeGame.id, 1)}
+                                className={`poki-icon-btn h-8 px-2.5 text-xs font-extrabold gap-1 ${
+                                  myV === 1
+                                    ? 'bg-[#10b981] text-white'
+                                    : 'text-[#3c6082] hover:bg-white'
+                                }`}
+                                title={t.like}
+                                aria-label={t.like}
+                              >
+                                <ThumbsUp className="w-3.5 h-3.5" />
+                                {pct !== null && (
+                                  <span className="text-[11px]">%{pct}</span>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleVoteGame(activeGame.id, -1)}
+                                className={`poki-icon-btn w-8 h-8 ${
+                                  myV === -1
+                                    ? 'bg-[#f43f5e] text-white'
+                                    : 'text-[#5a7fa6] hover:bg-white'
+                                }`}
+                                title={t.dislike}
+                                aria-label={t.dislike}
+                              >
+                                <ThumbsDown className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })()}
+
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleFavorite(activeGame.id)}
+                          className={`poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1.5 ${
+                            favoriteIds.has(activeGame.id)
+                              ? 'bg-[#ffe8ef] text-[#d61c5c]'
+                              : 'bg-[#eff7fa] text-[#3c6082] hover:bg-[#e0f2f7]'
+                          }`}
+                        >
+                          <Heart
+                            className="w-4 h-4"
+                            fill={favoriteIds.has(activeGame.id) ? 'currentColor' : 'none'}
+                          />
+                          <span className="hidden sm:inline">
+                            {favoriteIds.has(activeGame.id) ? t.favorited : t.favorite}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleShareGame(activeGame)}
+                          className={`poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1.5 ${
+                            shareCopied
+                              ? 'bg-[#e6f5ee] text-[#059669]'
+                              : 'bg-[#eff7fa] text-[#3c6082] hover:bg-[#e0f2f7]'
+                          }`}
+                          title={shareCopied ? t.copied : t.share}
+                          aria-label={t.share}
+                        >
+                          {shareCopied ? (
+                            <Check className="w-4 h-4" />
+                          ) : (
+                            <Share2 className="w-4 h-4" />
+                          )}
+                          <span className="hidden sm:inline">
+                            {shareCopied ? t.copied : t.share}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleReportGame(activeGame)}
+                          disabled={reportedIds.has(activeGame.id)}
+                          className={`poki-icon-btn h-9 px-2.5 text-xs font-extrabold gap-1 ${
+                            reportedIds.has(activeGame.id)
+                              ? 'bg-[#fef3c7] text-[#b45309]'
+                              : 'bg-[#eff7fa] text-[#5a7fa6] hover:bg-[#fee2e2] hover:text-[#dc2626]'
+                          }`}
+                          title={reportedIds.has(activeGame.id) ? t.reportedThanks : t.reportGame}
+                          aria-label={t.reportGame}
+                        >
+                          <Flag className="w-3.5 h-3.5" />
+                          {reportedIds.has(activeGame.id) && (
+                            <span className="hidden md:inline text-[11px]">{t.reportedThanks}</span>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            SFX.play('click');
+                            setIframeNonce((n) => n + 1);
+                          }}
+                          className="poki-icon-btn w-9 h-9 bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white"
+                          title={t.restart}
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void toggleFullscreen()}
+                          className="poki-icon-btn px-3.5 h-9 bg-[#0d223b] hover:bg-[#173c66] text-white text-xs font-extrabold gap-1.5 shadow-sm"
+                          aria-label={t.fullscreen}
+                          title={t.fullscreen}
+                        >
+                          <Maximize2 className="w-4 h-4" />
+                          <span>{t.fullscreen}</span>
+                        </button>
+                      </div>
                     </div>
-
-                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                      {/* Like / Dislike Rating Pill */}
-                      {(() => {
-                        const st = voteStats[activeGame.id] || { likes: 0, dislikes: 0 };
-                        const totalVotes = st.likes + st.dislikes;
-                        const pct = totalVotes > 0 ? Math.round((st.likes / totalVotes) * 100) : null;
-                        const myV = myVotes[activeGame.id];
-                        return (
-                          <div className="inline-flex items-center bg-[#eff7fa] rounded-full p-0.5 gap-0.5">
-                            <button
-                              type="button"
-                              onClick={() => void handleVoteGame(activeGame.id, 1)}
-                              className={`poki-icon-btn h-8 px-2.5 text-xs font-extrabold gap-1 ${
-                                myV === 1
-                                  ? 'bg-[#10b981] text-white'
-                                  : 'text-[#3c6082] hover:bg-white'
-                              }`}
-                              title={t.like}
-                              aria-label={t.like}
-                            >
-                              <ThumbsUp className="w-3.5 h-3.5" />
-                              {pct !== null && (
-                                <span className="text-[11px]">%{pct}</span>
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleVoteGame(activeGame.id, -1)}
-                              className={`poki-icon-btn w-8 h-8 ${
-                                myV === -1
-                                  ? 'bg-[#f43f5e] text-white'
-                                  : 'text-[#5a7fa6] hover:bg-white'
-                              }`}
-                              title={t.dislike}
-                              aria-label={t.dislike}
-                            >
-                              <ThumbsDown className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        );
-                      })()}
-
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleFavorite(activeGame.id)}
-                        className={`poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1.5 ${
-                          favoriteIds.has(activeGame.id)
-                            ? 'bg-[#ffe8ef] text-[#d61c5c]'
-                            : 'bg-[#eff7fa] text-[#3c6082] hover:bg-[#e0f2f7]'
-                        }`}
-                      >
-                        <Heart
-                          className="w-4 h-4"
-                          fill={favoriteIds.has(activeGame.id) ? 'currentColor' : 'none'}
-                        />
-                        <span className="hidden sm:inline">
-                          {favoriteIds.has(activeGame.id) ? t.favorited : t.favorite}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void handleShareGame(activeGame)}
-                        className={`poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1.5 ${
-                          shareCopied
-                            ? 'bg-[#e6f5ee] text-[#059669]'
-                            : 'bg-[#eff7fa] text-[#3c6082] hover:bg-[#e0f2f7]'
-                        }`}
-                        title={shareCopied ? t.copied : t.share}
-                        aria-label={t.share}
-                      >
-                        {shareCopied ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <Share2 className="w-4 h-4" />
-                        )}
-                        <span className="hidden sm:inline">
-                          {shareCopied ? t.copied : t.share}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void handleReportGame(activeGame)}
-                        disabled={reportedIds.has(activeGame.id)}
-                        className={`poki-icon-btn h-9 px-2.5 text-xs font-extrabold gap-1 ${
-                          reportedIds.has(activeGame.id)
-                            ? 'bg-[#fef3c7] text-[#b45309]'
-                            : 'bg-[#eff7fa] text-[#5a7fa6] hover:bg-[#fee2e2] hover:text-[#dc2626]'
-                        }`}
-                        title={reportedIds.has(activeGame.id) ? t.reportedThanks : t.reportGame}
-                        aria-label={t.reportGame}
-                      >
-                        <Flag className="w-3.5 h-3.5" />
-                        {reportedIds.has(activeGame.id) && (
-                          <span className="hidden md:inline text-[11px]">{t.reportedThanks}</span>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          SFX.play('click');
-                          setIframeNonce((n) => n + 1);
-                        }}
-                        className="poki-icon-btn w-9 h-9 bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white"
-                        title={t.restart}
-                      >
-                        <RotateCcw className="w-4 h-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={toggleFullscreen}
-                        className="poki-icon-btn px-3 h-9 bg-[#0d223b] hover:bg-[#173c66] text-white text-xs font-extrabold gap-1.5"
-                        aria-label={t.fullscreen}
-                        title={t.fullscreen}
-                      >
-                        <Maximize2 className="w-4 h-4" />
-                        <span className="hidden sm:inline">{t.fullscreen}</span>
-                      </button>
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Game Info & Controls Card */}
