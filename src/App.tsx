@@ -101,7 +101,13 @@ export default function App() {
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
   const [activeCategory, setActiveCategory] = useState<FilterCat>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('q') || '';
+    } catch {
+      return '';
+    }
+  });
   const [searchDrawerOpen, setSearchDrawerOpen] = useState(false);
 
   const [activeGameSlug, setActiveGameSlug] = useState<string | null>(() => getSlugFromPath());
@@ -130,8 +136,29 @@ export default function App() {
   }, [activeGameSlug, allGames]);
 
   useEffect(() => {
-    document.title = activeGame ? `${activeGame.title} — Jupki` : t.pageTitle;
-  }, [activeGame?.title, t.pageTitle]);
+    const pageTitle = activeGame ? `${activeGame.title} — Jupki` : t.pageTitle;
+    const pageDesc = activeGame
+      ? ((lang === 'tr' && activeGame.descriptionTr) || activeGame.description || t.seoBody1).slice(0, 160)
+      : t.seoBody1;
+    const canonical = activeGame ? `https://jupki.com/game/${activeGame.slug}/` : 'https://jupki.com/';
+    const image = activeGame ? activeGame.coverUrl : 'https://jupki.com/icon-512.png';
+
+    document.title = pageTitle;
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector<HTMLMetaElement>(selector);
+      if (el) el.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', pageDesc);
+    setMeta('meta[property="og:title"]', pageTitle);
+    setMeta('meta[property="og:description"]', pageDesc);
+    setMeta('meta[property="og:image"]', image);
+    setMeta('meta[property="og:url"]', canonical);
+    setMeta('meta[name="twitter:title"]', pageTitle);
+    setMeta('meta[name="twitter:description"]', pageDesc);
+    setMeta('meta[name="twitter:image"]', image);
+    const canonEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonEl) canonEl.setAttribute('href', canonical);
+  }, [activeGame, lang, t.pageTitle, t.seoBody1]);
 
   const [translatedDesc, setTranslatedDesc] = useState<string | null>(null);
   const [translatedInstr, setTranslatedInstr] = useState<string | null>(null);
@@ -308,7 +335,7 @@ export default function App() {
     setSearchDrawerOpen(false);
     setIframeNonce(0);
     setActiveGameSlug(g.slug);
-    window.history.pushState({}, '', `/game/${g.slug}`);
+    window.history.pushState({}, '', `/game/${g.slug}/`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -724,6 +751,22 @@ export default function App() {
                   </button>
                 ))}
               </div>
+            </section>
+
+            {/* POKI-STYLE MULTILINGUAL SEO CONTENT CARD FOR GOOGLE INDEXING */}
+            <section
+              aria-label="About Jupki Games"
+              className="mt-7 bg-white/95 rounded-3xl p-5 sm:p-7 shadow-lg"
+            >
+              <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] mb-2">
+                {t.seoTitle}
+              </h1>
+              <p className="text-xs sm:text-sm font-semibold text-[#3f6285] leading-relaxed mb-2">
+                {t.seoBody1}
+              </p>
+              <p className="text-xs sm:text-sm font-semibold text-[#5a7fa6] leading-relaxed">
+                {t.seoBody2}
+              </p>
             </section>
           </main>
         ) : (

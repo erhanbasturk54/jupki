@@ -216,6 +216,9 @@ export const COPY: Record<LangCode, Record<string, string>> = {
     contact: 'Contact',
     openInBrowser: 'Open in Browser to Sign In',
     favSignInHint: 'Sign in to sync favorites across devices',
+    seoTitle: 'Free Online Games on Jupki.com',
+    seoBody1: 'Jupki offers the best free online 3D WebGL and HTML5 browser games — play instantly on desktop, tablet, or mobile with zero downloads, pop-ups, or logins required.',
+    seoBody2: 'Discover top-rated racing & drift simulators, 5v5 tactical FPS shooters, zombie survival adventures, soccer & basketball sports games, multiplayer .io arenas, obby parkour runs, and classic puzzles updated daily.',
   },
   tr: {
     autoLabel: 'Oto',
@@ -256,6 +259,9 @@ export const COPY: Record<LangCode, Record<string, string>> = {
     contact: 'İletişim',
     openInBrowser: 'Giriş İçin Tarayıcıda Aç',
     favSignInHint: 'Favorilerini kaydetmek için giriş yap',
+    seoTitle: 'Jupki.com — Ücretsiz Online Oyunlar',
+    seoBody1: 'Jupki, bilgisayar, tablet ve telefonda indirme veya kurulum gerektirmeden anında oynayabileceğin en popüler ücretsiz 3D ve HTML5 tarayıcı oyunlarını bir araya getirir.',
+    seoBody2: 'Araba yarışı ve drift oyunları, 5v5 taktiksel FPS nişancı oyunları, zombi hayatta kalma maceraları, futbol ve basketbol spor oyunları, .io arenaları, obby parkurları ve bulmaca oyunlarını ücretsiz keşfet.',
   },
   es: {
     autoLabel: 'Auto',
@@ -296,6 +302,9 @@ export const COPY: Record<LangCode, Record<string, string>> = {
     contact: 'Contacto',
     openInBrowser: 'Abrir en Navegador',
     favSignInHint: 'Inicia sesión para guardar favoritos',
+    seoTitle: 'Juegos Online Gratis en Jupki.com',
+    seoBody1: 'Jupki reúne los mejores juegos online gratis en 3D WebGL y HTML5 para jugar al instante en PC, tablet o móvil sin descargas ni registros.',
+    seoBody2: 'Disfruta de juegos de carreras y drift, shooters FPS, supervivencia zombi, fútbol, baloncesto, arenas .io, parkour obby y puzles actualizados cada día.',
   },
   pt: {
     autoLabel: 'Auto',
@@ -336,6 +345,9 @@ export const COPY: Record<LangCode, Record<string, string>> = {
     contact: 'Contato',
     openInBrowser: 'Abrir no Navegador',
     favSignInHint: 'Entre para salvar seus favoritos',
+    seoTitle: 'Jogos Online Grátis no Jupki.com',
+    seoBody1: 'O Jupki traz os melhores jogos online grátis em 3D WebGL e HTML5 para jogar instantaneamente no PC, tablet ou celular sem downloads.',
+    seoBody2: 'Explore jogos de corrida e drift, tiro FPS, sobrevivência zumbi, futebol, basquete, arenas .io, parkour obby e quebra-cabeças atualizados todos os dias.',
   },
   de: {
     autoLabel: 'Auto',
@@ -376,6 +388,9 @@ export const COPY: Record<LangCode, Record<string, string>> = {
     contact: 'Kontakt',
     openInBrowser: 'Im Browser öffnen',
     favSignInHint: 'Anmelden um Favoriten zu speichern',
+    seoTitle: 'Kostenlose Online-Spiele auf Jupki.com',
+    seoBody1: 'Auf Jupki spielst du die besten kostenlosen 3D-WebGL- und HTML5-Browserspiele sofort auf PC, Tablet und Smartphone — ganz ohne Download.',
+    seoBody2: 'Entdecke Renn- und Drift-Spiele, taktische 5v5-FPS-Shooter, Zombie-Survival, Fußball, Basketball, .IO-Arenen, Obby-Parkour und spannende Puzzles.',
   },
   fr: {
     autoLabel: 'Auto',
@@ -416,6 +431,9 @@ export const COPY: Record<LangCode, Record<string, string>> = {
     contact: 'Contact',
     openInBrowser: 'Ouvrir dans le navigateur',
     favSignInHint: 'Connectez-vous pour synchroniser vos favoris',
+    seoTitle: 'Jeux en Ligne Gratuits sur Jupki.com',
+    seoBody1: 'Jupki propose les meilleurs jeux gratuits en 3D WebGL et HTML5 à jouer instantanément sur PC, tablette et mobile sans aucun téléchargement.',
+    seoBody2: 'Découvrez des jeux de course et drift, FPS tactiques 5v5, survie zombie, football, basket, arènes .io, parkour obby et puzzles mis à jour chaque jour.',
   },
   it: {
     autoLabel: 'Auto',
@@ -456,6 +474,9 @@ export const COPY: Record<LangCode, Record<string, string>> = {
     contact: 'Contatti',
     openInBrowser: 'Apri nel browser',
     favSignInHint: 'Accedi per salvare i tuoi preferiti',
+    seoTitle: 'Giochi Online Gratis su Jupki.com',
+    seoBody1: 'Jupki raccoglie i migliori giochi online gratuiti in 3D WebGL e HTML5 da giocare subito su PC, tablet o smartphone senza download.',
+    seoBody2: 'Scopri giochi di corse e drift, sparatutto FPS 5v5, sopravvivenza zombie, calcio, basket, arene .io, parkour obby e puzzle aggiornati ogni giorno.',
   },
   ru: {
     autoLabel: 'Авто',
@@ -496,5 +517,8 @@ export const COPY: Record<LangCode, Record<string, string>> = {
     contact: 'Контакты',
     openInBrowser: 'Открыть в браузере',
     favSignInHint: 'Войдите, чтобы сохранять избранное',
+    seoTitle: 'Бесплатные Онлайн Игры на Jupki.com',
+    seoBody1: 'На Jupki собраны лучшие бесплатные 3D WebGL и HTML5 браузерные игры — запускайте мгновенно на ПК, планшете и телефоне без скачивания.',
+    seoBody2: 'Гонки и дрифт, тактические 5v5 FPS-шутеры, выживание против зомби, футбол, баскетбол, .io-арены, обби-паркур и головоломки доступны бесплатно каждый день.',
   },
 };
