@@ -23,6 +23,7 @@ import {
   LogIn,
   LogOut,
   Plus,
+  Radio,
   RefreshCw,
   Save,
   Search,
@@ -86,7 +87,6 @@ export interface PortalConfigDoc {
 }
 
 type Granularity = 'daily' | 'weekly' | 'monthly';
-type ChartMetric = 'traffic' | 'revenue' | 'impressions';
 type AdminTab = 'analytics' | 'games' | 'settings';
 
 function formatYMD(d: Date): string {
@@ -113,6 +113,12 @@ const TR_MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Ey
 function formatShortDay(ymd: string): string {
   const [, m, d] = ymd.split('-').map(Number);
   return `${d} ${TR_MONTHS[(m - 1) % 12]}`;
+}
+
+function formatFullTrDate(ymd: string): string {
+  if (!ymd || !ymd.includes('-')) return ymd;
+  const [y, m, d] = ymd.split('-').map(Number);
+  return `${d} ${TR_MONTHS[(m - 1) % 12]} ${y}`;
 }
 
 function getISOWeekKey(ymd: string): { key: string; label: string } {
@@ -164,9 +170,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
   const [granularity, setGranularity] = useState<Granularity>('daily');
-  const [chartMetric, setChartMetric] = useState<ChartMetric>('traffic');
-  const [startDate, setStartDate] = useState<string>(() => addDays(formatYMD(new Date()), -13));
+  const [startDate, setStartDate] = useState<string>(() => addDays(formatYMD(new Date()), -6));
   const [endDate, setEndDate] = useState<string>(() => formatYMD(new Date()));
+  const [draftStart, setDraftStart] = useState<string>(() => addDays(formatYMD(new Date()), -6));
+  const [draftEnd, setDraftEnd] = useState<string>(() => formatYMD(new Date()));
+  const [customRangeActive, setCustomRangeActive] = useState<boolean>(false);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const [playEvents, setPlayEvents] = useState<PlayEventDoc[]>([]);
@@ -370,35 +378,123 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   }, [entryDay, dailyMetrics]);
 
-  // Quick date presets
-  function applyPreset(preset: 'today' | '7d' | '30d' | '90d' | 'month' | 'year') {
-    const now = new Date();
-    const end = formatYMD(now);
+  // Switch chart view via Günlük / Haftalık / Aylık cards
+  function selectViewMode(mode: Granularity) {
+    const end = formatYMD(new Date());
+    setGranularity(mode);
+    setCustomRangeActive(false);
+    setHoveredIdx(null);
     setEndDate(end);
-    if (preset === 'today') {
-      setStartDate(end);
-      setGranularity('daily');
-    } else if (preset === '7d') {
-      setStartDate(addDays(end, -6));
-      setGranularity('daily');
-    } else if (preset === '30d') {
-      setStartDate(addDays(end, -29));
-      setGranularity('daily');
-    } else if (preset === '90d') {
-      setStartDate(addDays(end, -89));
-      setGranularity('weekly');
-    } else if (preset === 'month') {
-      setStartDate(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`);
-      setGranularity('daily');
-    } else if (preset === 'year') {
-      setStartDate(`${now.getFullYear()}-01-01`);
-      setGranularity('monthly');
+    setDraftEnd(end);
+    if (mode === 'daily') {
+      const start = addDays(end, -6);
+      setStartDate(start);
+      setDraftStart(start);
+    } else if (mode === 'weekly') {
+      const start = addDays(end, -55); // last 8 weeks
+      setStartDate(start);
+      setDraftStart(start);
+    } else {
+      const now = new Date();
+      const startDt = new Date(now.getFullYear(), now.getMonth() - 5, 1); // last 6 months
+      const start = formatYMD(startDt);
+      setStartDate(start);
+      setDraftStart(start);
     }
+  }
+
+  function handleQueryDateRange(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    const s = draftStart <= draftEnd ? draftStart : draftEnd;
+    const en = draftStart <= draftEnd ? draftEnd : draftStart;
+    setStartDate(s);
+    setEndDate(en);
+    setDraftStart(s);
+    setDraftEnd(en);
+    setGranularity('daily');
+    setCustomRangeActive(true);
+    setHoveredIdx(null);
   }
 
   // Normalized safe range
   const safeStart = startDate <= endDate ? startDate : endDate;
   const safeEnd = startDate <= endDate ? endDate : startDate;
+
+  // Unified daily visitor lookup combining live_sessions, play_events, and daily_metrics
+  const visitorData = useMemo(() => {
+    const dailyByDay = new Map<string, DailyMetricDoc>();
+    for (const m of dailyMetrics) dailyByDay.set(m.day, m);
+
+    const uniqueDevicesByDay = new Map<string, Set<string>>();
+    const playsByDay = new Map<string, number>();
+
+    const addDevice = (day: string, uid: string) => {
+      if (!day || !uid) return;
+      let set = uniqueDevicesByDay.get(day);
+      if (!set) {
+        set = new Set<string>();
+        uniqueDevicesByDay.set(day, set);
+      }
+      set.add(uid);
+    };
+
+    for (const s of liveSessions) {
+      if (s.lastSeen > 0) {
+        addDevice(formatYMD(new Date(s.lastSeen)), s.id);
+      }
+    }
+
+    for (const e of playEvents) {
+      playsByDay.set(e.day, (playsByDay.get(e.day) || 0) + 1);
+      addDevice(e.day, e.ownerId || e.id);
+    }
+
+    const visitsForDay = (day: string): number => {
+      const m = dailyByDay.get(day);
+      const uniqueLive = uniqueDevicesByDay.get(day)?.size || 0;
+      const base = Math.max(m ? m.visits : 0, uniqueLive);
+      return day === today ? Math.max(base, activeVisitors.length) : base;
+    };
+
+    // 24h unique devices
+    const devices24h = new Set<string>();
+    const cutoff24h = nowMs - 86400000;
+    for (const s of liveSessions) {
+      if (s.lastSeen >= cutoff24h) devices24h.add(s.id);
+    }
+    for (const e of playEvents) {
+      if (e.createdAt >= cutoff24h) devices24h.add(e.ownerId || e.id);
+    }
+
+    const todayVisits = visitsForDay(today);
+
+    // Weekly (last 7 days inclusive)
+    let weeklyVisits = 0;
+    for (let i = 6; i >= 0; i--) {
+      weeklyVisits += visitsForDay(addDays(today, -i));
+    }
+
+    // Monthly (current calendar month)
+    const monthStart = `${today.slice(0, 7)}-01`;
+    let monthlyVisits = 0;
+    let cur = monthStart;
+    let guard = 0;
+    while (cur <= today && guard < 32) {
+      monthlyVisits += visitsForDay(cur);
+      cur = addDays(cur, 1);
+      guard++;
+    }
+
+    return {
+      dailyByDay,
+      playsByDay,
+      visitsForDay,
+      unique24h: Math.max(devices24h.size, activeVisitors.length, todayVisits),
+      today: todayVisits,
+      weekly: weeklyVisits,
+      monthly: Math.max(monthlyVisits, weeklyVisits),
+    };
+  }, [dailyMetrics, liveSessions, playEvents, activeVisitors.length, today, nowMs]);
 
   // Filter raw docs by selected date range
   const filteredPlays = useMemo(
@@ -411,17 +507,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     [dailyMetrics, safeStart, safeEnd]
   );
 
-  // Build daily map combining saved daily_metrics + live play_events
+  // Build daily/weekly/monthly buckets combining saved daily_metrics + live sessions & plays
   const combinedBuckets: BucketPoint[] = useMemo(() => {
-    const dailyByDay = new Map<string, DailyMetricDoc>();
-    for (const m of filteredDaily) dailyByDay.set(m.day, m);
-
-    const livePlaysByDay = new Map<string, number>();
-    for (const e of filteredPlays) {
-      livePlaysByDay.set(e.day, (livePlaysByDay.get(e.day) || 0) + 1);
-    }
-
-    // Enumerate every day between safeStart and safeEnd (cap at 366 days for smooth rendering)
     const days: string[] = [];
     let cursor = safeStart;
     let guard = 0;
@@ -435,17 +522,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const rpmUsd = (portalConfig.rpmCents || 180) / 100;
 
     for (const day of days) {
-      const m = dailyByDay.get(day);
-      const liveP = livePlaysByDay.get(day) || 0;
+      const m = visitorData.dailyByDay.get(day);
+      const liveP = visitorData.playsByDay.get(day) || 0;
       const plays = m ? Math.max(m.plays, liveP) : liveP;
-      const visits = m ? m.visits : liveP;
+      const visits = visitorData.visitsForDay(day);
       const impressions = m ? m.impressions : Math.round(plays * 1.4);
       const revenueUsd = m
         ? m.revenueCents / 100
         : Number(((impressions / 1000) * rpmUsd).toFixed(2));
 
       let key = day;
-      let label = formatShortDay(day);
+      let label = day === today ? 'Bugün' : formatShortDay(day);
       if (granularity === 'weekly') {
         const w = getISOWeekKey(day);
         key = w.key;
@@ -468,7 +555,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
 
     return Array.from(bucketMap.values());
-  }, [filteredDaily, filteredPlays, safeStart, safeEnd, granularity, portalConfig.rpmCents]);
+  }, [visitorData, safeStart, safeEnd, granularity, portalConfig.rpmCents, today]);
 
   const kpis = useMemo(() => {
     let visits = 0;
@@ -757,46 +844,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     );
   }
 
-  // ==================== CHART CALCULATIONS ====================
-  const chartW = 860;
-  const chartH = 260;
-  const padL = 52;
-  const padR = 20;
-  const padT = 20;
-  const padB = 42;
-  const plotW = chartW - padL - padR;
-  const plotH = chartH - padT - padB;
-
-  const getPrimaryVal = (b: BucketPoint) =>
-    chartMetric === 'revenue'
-      ? b.revenueUsd
-      : chartMetric === 'impressions'
-        ? b.impressions
-        : b.visits;
-
-  const getSecondaryVal = (b: BucketPoint) =>
-    chartMetric === 'traffic' ? b.plays : 0;
-
-  const maxVal = Math.max(
-    4,
-    ...combinedBuckets.map((b) => Math.max(getPrimaryVal(b), getSecondaryVal(b)))
-  );
-
-  const count = combinedBuckets.length;
-  const stepX = count > 1 ? plotW / (count - 1) : plotW;
-  const barWidth = Math.max(6, Math.min(28, (plotW / Math.max(count, 1)) * 0.45));
-
-  const xAt = (i: number) => (count === 1 ? padL + plotW / 2 : padL + i * stepX);
-  const yAt = (v: number) => padT + plotH - (v / maxVal) * plotH;
-
-  const linePath = combinedBuckets
-    .map((b, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(getPrimaryVal(b)).toFixed(1)}`)
-    .join(' ');
-
-  const areaPath =
-    combinedBuckets.length > 0
-      ? `${linePath} L ${xAt(count - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xAt(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
-      : '';
+  // ==================== BAR CHART CALCULATIONS ====================
+  const maxBarVisits = Math.max(1, ...combinedBuckets.map((b) => b.visits));
+  const activeBar = hoveredIdx !== null ? combinedBuckets[hoveredIdx] : null;
+  const isScrollableBars = combinedBuckets.length > 10;
 
   const allPortalGames = [...customGames, ...FEATURED_STUDIO_GAMES];
   const filteredCatalogGames = allPortalGames.filter((g) => {
@@ -811,8 +862,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     if (!q) return true;
     return g.title.toLowerCase().includes(q) || g.categories.join(' ').toLowerCase().includes(q);
   });
-
-  const labelSkip = Math.max(1, Math.ceil(count / 10));
 
   return (
     <div className="min-h-screen pb-12 overflow-x-hidden">
@@ -898,440 +947,296 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {activeTab === 'analytics' && (
           <div className="space-y-4 sm:space-y-5">
-            {/* LIVE REAL-TIME CONCURRENT VISITOR COUNTER BANNER */}
-            <section className="bg-gradient-to-r from-[#082038] via-[#0c2d4d] to-[#0b4b6b] text-white rounded-3xl p-4 sm:p-5 shadow-xl overflow-hidden flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/10 shrink-0">
-                  <span className="absolute inline-flex h-4 w-4 rounded-full bg-[#34d399] opacity-75 animate-ping" />
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-[#10b981]" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest bg-[#10b981]/20 text-[#6ee7b7] px-2.5 py-0.5 rounded-full">
-                      CANLI
-                    </span>
-                    <span className="text-xs font-bold text-[#9bc5e3]">
-                      Şu An Sitedeki Anlık Ziyaretçi
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 mt-1">
-                    <span className="font-display text-3xl sm:text-4xl font-bold text-white leading-none">
-                      {liveSummary.total}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#c6e5fa]">
-                      <span className="bg-white/10 px-2.5 py-0.5 rounded-full">Mobil: {liveSummary.mobile}</span>
-                      <span className="bg-white/10 px-2.5 py-0.5 rounded-full">Masaüstü: {liveSummary.desktop}</span>
-                      <span className="bg-white/10 px-2.5 py-0.5 rounded-full">TR: {liveSummary.tr}</span>
-                      <span className="bg-white/10 px-2.5 py-0.5 rounded-full">Yurt Dışı: {liveSummary.global}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                {liveSummary.pages.length === 0 ? (
-                  <span className="text-xs font-semibold text-[#9bc5e3] bg-white/10 px-3 py-1.5 rounded-full">
-                    Aktif oyun sekmeleri bekleniyor...
-                  </span>
-                ) : (
-                  liveSummary.pages.map(([title, cnt]) => (
-                    <span
-                      key={title}
-                      className="text-xs font-extrabold bg-white/12 text-white px-3 py-1.5 rounded-full border border-white/10 max-w-full truncate"
-                    >
-                      {title} <span className="text-[#ffe03b] ml-1">({cnt})</span>
-                    </span>
-                  ))
-                )}
-              </div>
-            </section>
-
-            {/* FILTER BAR: GRANULARITY + DATE PICKERS + QUICK PRESETS */}
-            <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg space-y-3.5 overflow-hidden">
-              <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-                {/* Daily / Weekly / Monthly Switcher */}
-                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className="text-xs font-extrabold text-[#5a7fa6] uppercase tracking-wider shrink-0">
-                    Görünüm:
-                  </span>
-                  <div className="grid grid-cols-3 sm:inline-flex flex-1 sm:flex-none bg-[#eff8fb] rounded-full p-1 gap-1">
-                    {(
-                      [
-                        { id: 'daily', label: 'Günlük' },
-                        { id: 'weekly', label: 'Haftalık' },
-                        { id: 'monthly', label: 'Aylık' },
-                      ] as { id: Granularity; label: string }[]
-                    ).map((g) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() => {
-                          setGranularity(g.id);
-                          setHoveredIdx(null);
-                        }}
-                        className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition text-center ${
-                          granularity === g.id
-                            ? 'bg-[#0d223b] text-white shadow-sm'
-                            : 'text-[#3a5c7e] hover:bg-white'
-                        }`}
-                      >
-                        {g.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Date Pickers + CSV */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center gap-2 min-w-0">
-                  <label className="flex items-center justify-between gap-2 bg-[#eff8fb] border border-[#d6ecf5] rounded-2xl px-3 py-2 text-xs font-bold text-[#0d223b] min-w-0">
-                    <span className="inline-flex items-center gap-1.5 text-[#5a7fa6] shrink-0">
-                      <Calendar className="w-3.5 h-3.5 text-[#0ca6c2]" />
-                      <span>Başlangıç</span>
-                    </span>
-                    <input
-                      type="date"
-                      value={startDate}
-                      max={today}
-                      onChange={(e) => e.target.value && setStartDate(e.target.value)}
-                      className="min-w-0 max-w-full bg-transparent font-extrabold text-[#0d223b] outline-none cursor-pointer text-right"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between gap-2 bg-[#eff8fb] border border-[#d6ecf5] rounded-2xl px-3 py-2 text-xs font-bold text-[#0d223b] min-w-0">
-                    <span className="inline-flex items-center gap-1.5 text-[#5a7fa6] shrink-0">
-                      <Calendar className="w-3.5 h-3.5 text-[#0ca6c2]" />
-                      <span>Bitiş</span>
-                    </span>
-                    <input
-                      type="date"
-                      value={endDate}
-                      max={today}
-                      onChange={(e) => e.target.value && setEndDate(e.target.value)}
-                      className="min-w-0 max-w-full bg-transparent font-extrabold text-[#0d223b] outline-none cursor-pointer text-right"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleExportCsv}
-                    className="sm:col-span-2 lg:col-span-1 btn-jupki bg-[#ffe03b] hover:bg-[#ffd60a] text-[#0d223b] px-4 py-2 text-xs w-full lg:w-auto"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>CSV İndir</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Quick Date Presets */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[#eef6fa]">
-                <span className="text-[11px] font-extrabold text-[#6b8fb3] mr-1">Hızlı Tarih:</span>
-                {(
-                  [
-                    { id: 'today', label: 'Bugün' },
-                    { id: '7d', label: 'Son 7 Gün' },
-                    { id: '30d', label: 'Son 30 Gün' },
-                    { id: '90d', label: 'Son 90 Gün' },
-                    { id: 'month', label: 'Bu Ay' },
-                    { id: 'year', label: 'Bu Yıl' },
-                  ] as const
-                ).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => applyPreset(p.id)}
-                    className="px-3 py-1 rounded-full bg-[#f3f9fc] hover:bg-[#dff4fa] text-[#17406b] text-[11px] font-extrabold cursor-pointer transition"
-                  >
-                    {p.label}
-                  </button>
-                ))}
-                <span className="w-full sm:w-auto sm:ml-auto text-[11px] font-bold text-[#6b8fb3] pt-1 sm:pt-0">
-                  Aralık: {safeStart} → {safeEnd} ({combinedBuckets.length}{' '}
-                  {granularity === 'daily' ? 'gün' : granularity === 'weekly' ? 'hafta' : 'ay'})
+            {/* CARD 1: CANLI ZİYARETÇİ (ONLY Şu An Sitede & Bugünkü Ziyaretçi) */}
+            <section
+              className="rounded-3xl p-5 sm:p-6 shadow-2xl border border-[#163638] overflow-hidden relative"
+              style={{
+                background:
+                  'radial-gradient(circle at 0% 0%, rgba(20, 184, 128, 0.16) 0%, rgba(11, 18, 33, 0.98) 42%), #0b1221',
+              }}
+            >
+              <div className="flex items-center gap-2.5 mb-5">
+                <span className="relative flex h-3.5 w-3.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1ad17c] opacity-70" />
+                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#1ad17c] shadow-[0_0_12px_rgba(26,209,124,0.85)]" />
                 </span>
-              </div>
-            </section>
-
-            {/* 4 KPI CARDS */}
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
-              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg min-w-0 overflow-hidden flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-1 mb-1.5">
-                  <span className="text-[10px] sm:text-xs font-extrabold text-[#5a7fa6] truncate">
-                    TOPLAM ZİYARET
-                  </span>
-                  <TrendingUp className="w-4 h-4 text-[#0dbbd8] shrink-0" />
-                </div>
-                <div className="font-display text-xl sm:text-3xl font-bold text-[#0d223b] truncate">
-                  {kpis.visits.toLocaleString('tr-TR')}
-                </div>
-                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1 truncate">
-                  Seçili tarih aralığı
-                </div>
+                <Radio className="w-5 h-5 text-[#1ad17c] shrink-0" />
+                <h2 className="font-display text-lg sm:text-xl font-bold text-white tracking-tight">
+                  Canlı Ziyaretçi
+                </h2>
               </div>
 
-              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg min-w-0 overflow-hidden flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-1 mb-1.5">
-                  <span className="text-[10px] sm:text-xs font-extrabold text-[#5a7fa6] truncate">
-                    OYUN OYNANMA
-                  </span>
-                  <Gamepad2 className="w-4 h-4 text-[#f59e0b] shrink-0" />
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <div className="bg-[#060c18] border border-[#14473d] rounded-2xl p-4 sm:p-5 min-w-0">
+                  <div className="text-xs sm:text-sm font-bold text-[#34d399] truncate">
+                    Şu An Sitede
+                  </div>
+                  <div className="font-display text-3xl sm:text-4xl font-bold text-white mt-2 leading-none">
+                    {liveSummary.total.toLocaleString('tr-TR')}
+                  </div>
                 </div>
-                <div className="font-display text-xl sm:text-3xl font-bold text-[#0d223b] truncate">
-                  {kpis.plays.toLocaleString('tr-TR')}
-                </div>
-                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1 truncate">
-                  Toplam favori: {favoritesCount}
-                </div>
-              </div>
 
-              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg min-w-0 overflow-hidden flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-1 mb-1.5">
-                  <span className="text-[10px] sm:text-xs font-extrabold text-[#5a7fa6] truncate">
-                    REKLAM &amp; GELİR
-                  </span>
-                  <Sparkles className="w-4 h-4 text-[#10b981] shrink-0" />
-                </div>
-                <div className="font-display text-xl sm:text-3xl font-bold text-[#059669] truncate">
-                  ${kpis.revenueUsd.toFixed(2)}
-                </div>
-                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1 truncate">
-                  {kpis.impressions.toLocaleString('tr-TR')} gösterim
-                </div>
-              </div>
-
-              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg min-w-0 overflow-hidden flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-1 mb-1.5">
-                  <span className="text-[10px] sm:text-xs font-extrabold text-[#5a7fa6] truncate">
-                    MOBİL / TÜRKİYE
-                  </span>
-                  <Smartphone className="w-4 h-4 text-[#6366f1] shrink-0" />
-                </div>
-                <div className="font-display text-xl sm:text-3xl font-bold text-[#0d223b] truncate">
-                  %{kpis.mobileRatio} / %{kpis.trRatio}
-                </div>
-                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1 truncate">
-                  Yurt dışı: %{Math.max(0, 100 - kpis.trRatio)}
+                <div className="bg-[#060c18] border border-[#1d2a3f] rounded-2xl p-4 sm:p-5 min-w-0">
+                  <div className="text-xs sm:text-sm font-bold text-[#94a3b8] truncate">
+                    Bugünkü Ziyaretçi
+                  </div>
+                  <div className="font-display text-3xl sm:text-4xl font-bold text-white mt-2 leading-none">
+                    {visitorData.today.toLocaleString('tr-TR')}
+                  </div>
                 </div>
               </div>
             </section>
 
-            {/* MAIN INTERACTIVE CHART */}
-            <section className="bg-white rounded-3xl p-4 sm:p-6 shadow-lg overflow-hidden">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+            {/* CARD 2: ZİYARETÇİ İSTATİSTİKLERİ (GÜNLÜK / HAFTALIK / AYLIK + BAR GRAFİK + TARİH SORGULA) */}
+            <section className="bg-[#0b1221] border border-[#1d2a3f] rounded-3xl p-5 sm:p-6 shadow-2xl overflow-hidden space-y-5">
+              {/* Header */}
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="font-display text-base sm:text-lg font-bold text-[#0d223b]">
-                    {granularity === 'daily'
-                      ? 'Günlük Performans Grafiği'
-                      : granularity === 'weekly'
-                        ? 'Haftalık Performans Grafiği'
-                        : 'Aylık Performans Grafiği'}
-                  </h2>
-                  <p className="text-xs font-semibold text-[#6082a5]">
+                  <div className="flex items-start gap-2.5">
+                    <BarChart3 className="w-5 h-5 text-[#38bdf8] shrink-0 mt-0.5" />
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
+                      Ziyaretçi İstatistikleri (Günlük / Haftalık / Aylık)
+                    </h2>
+                  </div>
+                  <p className="text-xs sm:text-sm font-semibold text-[#8b9cb5] mt-1.5">
                     {loadingData
                       ? 'Canlı veriler yükleniyor...'
-                      : 'Noktalara dokunarak veya üzerine gelerek detayları görebilirsin.'}
+                      : `24 saatte ${visitorData.unique24h.toLocaleString('tr-TR')} tekil cihaz`}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 sm:inline-flex w-full md:w-auto bg-[#eff8fb] rounded-2xl sm:rounded-full p-1 gap-1">
-                  {(
-                    [
-                      { id: 'traffic', label: 'Ziyaret & Oynanma', short: 'Trafik' },
-                      { id: 'impressions', label: 'Reklam Gösterimi', short: 'Reklam' },
-                      { id: 'revenue', label: 'Gelir ($)', short: 'Gelir ($)' },
-                    ] as { id: ChartMetric; label: string; short: string }[]
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setChartMetric(m.id)}
-                      className={`px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] font-extrabold cursor-pointer transition text-center ${
-                        chartMetric === m.id
-                          ? 'bg-[#0dbbd8] text-white shadow-sm'
-                          : 'text-[#3a5c7e] hover:bg-white'
-                      }`}
-                    >
-                      <span className="sm:hidden">{m.short}</span>
-                      <span className="hidden sm:inline">{m.label}</span>
-                    </button>
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#111c32] hover:bg-[#192844] border border-[#24344d] text-[#cbd5e1] text-xs font-bold cursor-pointer transition shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#38bdf8]" />
+                  <span>CSV İndir</span>
+                </button>
               </div>
 
-              <div className="relative w-full overflow-x-auto pb-1">
-                <svg
-                  viewBox={`0 0 ${chartW} ${chartH}`}
-                  className="w-full min-w-[520px] h-auto select-none block"
+              {/* 3 Interactive Summary Cards: Günlük / Haftalık / Aylık */}
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => selectViewMode('daily')}
+                  className={`text-left bg-[#060c18] rounded-2xl p-3.5 sm:p-5 border transition cursor-pointer min-w-0 ${
+                    granularity === 'daily' && !customRangeActive
+                      ? 'border-[#1ad17c]/70 ring-1 ring-[#1ad17c]/30'
+                      : 'border-[#1d2a3f] hover:border-[#2e405d]'
+                  }`}
+                >
+                  <div className="text-xs sm:text-sm font-bold text-[#22d37a] truncate">
+                    Günlük
+                  </div>
+                  <div className="font-display text-2xl sm:text-4xl font-bold text-white mt-1.5 leading-none truncate">
+                    {visitorData.today.toLocaleString('tr-TR')}
+                  </div>
+                  <div className="text-[11px] sm:text-xs font-semibold text-[#7b8fa8] mt-1.5 truncate">
+                    Bugün
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectViewMode('weekly')}
+                  className={`text-left bg-[#060c18] rounded-2xl p-3.5 sm:p-5 border transition cursor-pointer min-w-0 ${
+                    granularity === 'weekly' && !customRangeActive
+                      ? 'border-[#38bdf8]/70 ring-1 ring-[#38bdf8]/30'
+                      : 'border-[#1d2a3f] hover:border-[#2e405d]'
+                  }`}
+                >
+                  <div className="text-xs sm:text-sm font-bold text-[#38bdf8] truncate">
+                    Haftalık
+                  </div>
+                  <div className="font-display text-2xl sm:text-4xl font-bold text-white mt-1.5 leading-none truncate">
+                    {visitorData.weekly.toLocaleString('tr-TR')}
+                  </div>
+                  <div className="text-[11px] sm:text-xs font-semibold text-[#7b8fa8] mt-1.5 truncate">
+                    Son 7 gün
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectViewMode('monthly')}
+                  className={`text-left bg-[#060c18] rounded-2xl p-3.5 sm:p-5 border transition cursor-pointer min-w-0 ${
+                    granularity === 'monthly' && !customRangeActive
+                      ? 'border-[#c084fc]/70 ring-1 ring-[#c084fc]/30'
+                      : 'border-[#1d2a3f] hover:border-[#2e405d]'
+                  }`}
+                >
+                  <div className="text-xs sm:text-sm font-bold text-[#c084fc] truncate">
+                    Aylık
+                  </div>
+                  <div className="font-display text-2xl sm:text-4xl font-bold text-white mt-1.5 leading-none truncate">
+                    {visitorData.monthly.toLocaleString('tr-TR')}
+                  </div>
+                  <div className="text-[11px] sm:text-xs font-semibold text-[#7b8fa8] mt-1.5 truncate">
+                    Bu ay
+                  </div>
+                </button>
+              </div>
+
+              {/* Vertical Gradient Bar Chart */}
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <h3 className="text-sm sm:text-base font-bold text-[#9fb2c9]">
+                    {customRangeActive
+                      ? `${formatFullTrDate(safeStart)} – ${formatFullTrDate(safeEnd)} Ziyaretçi Grafiği`
+                      : granularity === 'daily'
+                        ? 'Son 7 Günlük Ziyaretçi Grafiği'
+                        : granularity === 'weekly'
+                          ? 'Son 8 Haftalık Ziyaretçi Grafiği'
+                          : 'Son 6 Aylık Ziyaretçi Grafiği'}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-bold text-[#7b8fa8]">
+                    <span>
+                      Ziyaret: <strong className="text-white">{kpis.visits.toLocaleString('tr-TR')}</strong>
+                    </span>
+                    <span>·</span>
+                    <span>
+                      Oynanma: <strong className="text-[#38bdf8]">{kpis.plays.toLocaleString('tr-TR')}</strong>
+                    </span>
+                    <span>·</span>
+                    <span>
+                      Gelir: <strong className="text-[#22d37a]">${kpis.revenueUsd.toFixed(2)}</strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  className={isScrollableBars ? 'w-full overflow-x-auto no-scrollbar pb-2' : 'w-full'}
                   onMouseLeave={() => setHoveredIdx(null)}
                 >
-                  <defs>
-                    <linearGradient id="jupkiAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop
-                        offset="0%"
-                        stopColor={chartMetric === 'revenue' ? '#10b981' : '#0dbbd8'}
-                        stopOpacity="0.34"
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor={chartMetric === 'revenue' ? '#10b981' : '#0dbbd8'}
-                        stopOpacity="0.02"
-                      />
-                    </linearGradient>
-                  </defs>
+                  <div
+                    className={`flex items-end justify-between gap-2 sm:gap-3 pt-2 ${
+                      isScrollableBars ? 'min-w-max' : 'w-full'
+                    }`}
+                  >
+                    {combinedBuckets.map((b, i) => {
+                      const isTodayBar = b.key === today || b.label === 'Bugün';
+                      const ratio = b.visits > 0 ? b.visits / maxBarVisits : 0;
+                      const barHeightPx =
+                        b.visits > 0 ? Math.max(16, Math.round(ratio * 144)) : 6;
+                      const isActive = hoveredIdx === i;
 
-                  {/* Horizontal gridlines */}
-                  {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                    const y = padT + plotH * (1 - ratio);
-                    const val = maxVal * ratio;
-                    const txt =
-                      chartMetric === 'revenue'
-                        ? `$${val.toFixed(val < 10 ? 1 : 0)}`
-                        : Math.round(val).toLocaleString('tr-TR');
-                    return (
-                      <g key={ratio}>
-                        <line
-                          x1={padL}
-                          y1={y}
-                          x2={chartW - padR}
-                          y2={y}
-                          stroke="#e6f1f7"
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={padL - 8}
-                          y={y + 4}
-                          textAnchor="end"
-                          fontSize="10"
-                          fontWeight="700"
-                          fill="#7395b8"
-                        >
-                          {txt}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  {/* Secondary Plays bars when in traffic mode */}
-                  {chartMetric === 'traffic' &&
-                    combinedBuckets.map((b, i) => {
-                      const h = (b.plays / maxVal) * plotH;
                       return (
-                        <rect
-                          key={`bar-${b.key}`}
-                          x={xAt(i) - barWidth / 2}
-                          y={padT + plotH - h}
-                          width={barWidth}
-                          height={Math.max(0, h)}
-                          rx="4"
-                          fill="#ffe03b"
-                          opacity={hoveredIdx === i ? 1 : 0.82}
-                        />
-                      );
-                    })}
-
-                  {/* Area + Line */}
-                  {areaPath && <path d={areaPath} fill="url(#jupkiAreaGrad)" />}
-                  {linePath && (
-                    <path
-                      d={linePath}
-                      fill="none"
-                      stroke={chartMetric === 'revenue' ? '#059669' : '#0dbbd8'}
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  )}
-
-                  {/* Data points + X axis labels + hit targets */}
-                  {combinedBuckets.map((b, i) => {
-                    const cx = xAt(i);
-                    const cy = yAt(getPrimaryVal(b));
-                    const isHover = hoveredIdx === i;
-                    return (
-                      <g
-                        key={b.key}
-                        onMouseEnter={() => setHoveredIdx(i)}
-                        onClick={() => setHoveredIdx(i)}
-                        className="cursor-pointer"
-                      >
-                        <rect
-                          x={cx - Math.max(12, stepX / 2)}
-                          y={padT}
-                          width={Math.max(24, stepX)}
-                          height={plotH + padB}
-                          fill="transparent"
-                        />
-                        {isHover && (
-                          <line
-                            x1={cx}
-                            y1={padT}
-                            x2={cx}
-                            y2={padT + plotH}
-                            stroke="#0d223b"
-                            strokeOpacity="0.2"
-                            strokeDasharray="4 4"
-                          />
-                        )}
-                        <circle
-                          cx={cx}
-                          cy={cy}
-                          r={isHover ? 6 : count <= 31 ? 3.5 : 2.5}
-                          fill={chartMetric === 'revenue' ? '#059669' : '#0dbbd8'}
-                          stroke="#ffffff"
-                          strokeWidth="2"
-                        />
-                        {(i % labelSkip === 0 || i === count - 1) && (
-                          <text
-                            x={cx}
-                            y={chartH - 12}
-                            textAnchor="middle"
-                            fontSize="10"
-                            fontWeight="700"
-                            fill="#5d7fa3"
+                        <button
+                          key={b.key}
+                          type="button"
+                          onMouseEnter={() => setHoveredIdx(i)}
+                          onClick={() => setHoveredIdx(i === hoveredIdx ? null : i)}
+                          className={`group flex flex-col items-center justify-end cursor-pointer focus:outline-none ${
+                            isScrollableBars ? 'w-12 sm:w-14 shrink-0' : 'flex-1 min-w-0'
+                          }`}
+                        >
+                          <span
+                            className={`text-xs sm:text-sm font-extrabold mb-2 transition ${
+                              isActive ? 'text-[#22d37a] scale-110' : 'text-white'
+                            }`}
+                          >
+                            {b.visits.toLocaleString('tr-TR')}
+                          </span>
+                          <div className="w-full flex items-end justify-center h-[148px]">
+                            <div
+                              className={`w-full max-w-[56px] rounded-t-xl transition-all duration-300 ${
+                                isActive ? 'brightness-115 scale-[1.03]' : ''
+                              }`}
+                              style={{
+                                height: `${barHeightPx}px`,
+                                background: isTodayBar
+                                  ? 'linear-gradient(180deg, #2ce58d 0%, #129f5e 100%)'
+                                  : 'linear-gradient(180deg, #32b6eb 0%, #0968a3 100%)',
+                                opacity: b.visits === 0 ? 0.28 : 1,
+                              }}
+                            />
+                          </div>
+                          <span
+                            className={`text-[11px] sm:text-xs font-semibold mt-2.5 truncate max-w-full ${
+                              isTodayBar ? 'text-[#cbd5e1]' : 'text-[#8b9cb5]'
+                            }`}
                           >
                             {b.label}
-                          </text>
-                        )}
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
-
-              {/* Hover Tooltip (kept outside horizontal scroll) */}
-              {hoveredIdx !== null && combinedBuckets[hoveredIdx] && (
-                <div className="mt-2 bg-[#0d223b] text-white rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold shadow-lg">
-                  <span className="text-[#ffe03b] font-extrabold">
-                    {combinedBuckets[hoveredIdx].label}
-                  </span>
-                  <span>Ziyaret: {combinedBuckets[hoveredIdx].visits.toLocaleString('tr-TR')}</span>
-                  <span>Oynanma: {combinedBuckets[hoveredIdx].plays.toLocaleString('tr-TR')}</span>
-                  <span>
-                    Gösterim: {combinedBuckets[hoveredIdx].impressions.toLocaleString('tr-TR')}
-                  </span>
-                  <span className="text-[#34d399]">
-                    Gelir: ${combinedBuckets[hoveredIdx].revenueUsd.toFixed(2)}
-                  </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
 
-              {/* Chart Legend */}
-              <div className="flex flex-wrap items-center gap-4 mt-3 text-xs font-bold text-[#537496]">
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className="w-3 h-3 rounded-full"
-                    style={{ background: chartMetric === 'revenue' ? '#059669' : '#0dbbd8' }}
-                  />
-                  {chartMetric === 'revenue'
-                    ? 'Gelir ($)'
-                    : chartMetric === 'impressions'
-                      ? 'Reklam Gösterimi'
-                      : 'Ziyaret'}
-                </span>
-                {chartMetric === 'traffic' && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded bg-[#ffe03b]" />
-                    Oyun Oynanma
-                  </span>
+                {/* Selected / Hovered Bar Detail Strip */}
+                {activeBar && (
+                  <div className="mt-4 bg-[#060c18] border border-[#1f324d] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#cbd5e1]">
+                    <span className="text-[#38bdf8] font-extrabold">{activeBar.label}</span>
+                    <span>Ziyaretçi: {activeBar.visits.toLocaleString('tr-TR')}</span>
+                    <span>Oyun Oynanma: {activeBar.plays.toLocaleString('tr-TR')}</span>
+                    <span>Gösterim: {activeBar.impressions.toLocaleString('tr-TR')}</span>
+                    <span className="text-[#22d37a]">Gelir: ${activeBar.revenueUsd.toFixed(2)}</span>
+                  </div>
                 )}
               </div>
+
+              {/* Divider + Tarih Aralığına Göre Ziyaretçi Sorgula */}
+              <form
+                onSubmit={handleQueryDateRange}
+                className="pt-5 border-t border-[#1c283d] space-y-3.5"
+              >
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-[#1ad17c] shrink-0" />
+                  <h3 className="font-display text-sm sm:text-base font-bold text-white">
+                    Tarih Aralığına Göre Ziyaretçi Sorgula
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5 min-w-0">
+                    <span className="block text-xs sm:text-sm font-semibold text-[#8b9cb5]">
+                      Başlangıç
+                    </span>
+                    <label className="relative flex items-center justify-center bg-[#060c18] border border-[#243248] hover:border-[#1ad17c]/60 rounded-2xl h-12 sm:h-[52px] px-4 cursor-pointer transition">
+                      <span className="text-sm sm:text-base font-bold text-white select-none">
+                        {formatFullTrDate(draftStart)}
+                      </span>
+                      <input
+                        type="date"
+                        aria-label="Başlangıç Tarihi"
+                        value={draftStart}
+                        max={today}
+                        onChange={(e) => e.target.value && setDraftStart(e.target.value)}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="space-y-1.5 min-w-0">
+                    <span className="block text-xs sm:text-sm font-semibold text-[#8b9cb5]">
+                      Bitiş
+                    </span>
+                    <label className="relative flex items-center justify-center bg-[#060c18] border border-[#243248] hover:border-[#1ad17c]/60 rounded-2xl h-12 sm:h-[52px] px-4 cursor-pointer transition">
+                      <span className="text-sm sm:text-base font-bold text-white select-none">
+                        {formatFullTrDate(draftEnd)}
+                      </span>
+                      <input
+                        type="date"
+                        aria-label="Bitiş Tarihi"
+                        value={draftEnd}
+                        max={today}
+                        onChange={(e) => e.target.value && setDraftEnd(e.target.value)}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-[#1ad17c] hover:bg-[#15be6f] active:scale-[0.99] text-[#041b12] font-extrabold text-sm sm:text-base rounded-2xl py-3.5 flex items-center justify-center gap-2 shadow-lg shadow-[#1ad17c]/15 cursor-pointer transition"
+                >
+                  <Search className="w-4 h-4 stroke-[2.5]" />
+                  <span>Tarihi Göster</span>
+                </button>
+              </form>
             </section>
 
             {/* TWO-COLUMN ROW: TOP GAMES + DAILY DATA ENTRY */}
