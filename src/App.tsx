@@ -290,9 +290,6 @@ export default function App() {
   const [brokenGameIds, setBrokenGameIds] = useState<Set<string>>(() => new Set());
   const [iframeNonce, setIframeNonce] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [viewportIsPortrait, setViewportIsPortrait] = useState(() =>
-    typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
-  );
   const [isMobileGrid, setIsMobileGrid] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
@@ -301,7 +298,6 @@ export default function App() {
   );
   const [mobileGameMenuOpen, setMobileGameMenuOpen] = useState(false);
   const [mobileLangOpen, setMobileLangOpen] = useState(false);
-  const [rotateHintDismissed, setRotateHintDismissed] = useState(false);
 
   const [legalTab, setLegalTab] = useState<LegalTab | null>(() => getLegalFromPath());
   const [recentSlugs, setRecentSlugs] = useState<string[]>(() => loadRecentSlugs());
@@ -667,7 +663,6 @@ export default function App() {
       }
     };
     const onResize = () => {
-      setViewportIsPortrait(window.innerHeight > window.innerWidth);
       setIsMobileGrid(window.innerWidth < 768);
       setIsPhoneShell(Math.min(window.innerWidth, window.innerHeight) < 600);
     };
@@ -776,7 +771,6 @@ export default function App() {
     setSearchDrawerOpen(false);
     setMobileGameMenuOpen(false);
     setMobileLangOpen(false);
-    setRotateHintDismissed(false);
     setShareCopied(false);
     setIframeNonce(0);
     setActiveGameSlug(g.slug);
@@ -1030,7 +1024,6 @@ export default function App() {
       return;
     }
 
-    setRotateHintDismissed(false);
     setIsFullscreen(true);
     try {
       if (typeof el.requestFullscreen === 'function') {
@@ -2351,50 +2344,6 @@ export default function App() {
                       </div>
                     )}
 
-                    {/* Smart Rotate Hint (auto-hides the instant phone matches game orientation) */}
-                    {(isFullscreen || isPhoneImmersiveGame) &&
-                      !mobileGameMenuOpen &&
-                      !rotateHintDismissed &&
-                      isPhoneShell &&
-                      ((activeGame.orientation !== 'portrait' && viewportIsPortrait) ||
-                        (activeGame.orientation === 'portrait' && !viewportIsPortrait)) && (
-                        <div
-                          className="fixed left-3 right-3 mx-auto max-w-[420px] z-50 flex items-center justify-between gap-2 bg-[#081424]/92 backdrop-blur-md border border-white/20 text-white rounded-full pl-3.5 pr-2 py-2 shadow-2xl"
-                          style={{ bottom: 'max(14px, env(safe-area-inset-bottom))' }}
-                        >
-                          <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <Smartphone
-                              className={`w-4 h-4 text-[#ffe03b] shrink-0 ${
-                                activeGame.orientation !== 'portrait' ? 'rotate-90' : ''
-                              }`}
-                            />
-                            <span className="text-[11px] font-extrabold leading-snug min-w-0">
-                              {activeGame.orientation === 'portrait'
-                                ? t.rotatePortrait
-                                : t.rotateLandscape}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {!isFullscreen && (
-                              <button
-                                type="button"
-                                onClick={() => void toggleFullscreen()}
-                                className="px-2.5 py-1 rounded-full bg-[#1488f5] text-white text-[10px] font-extrabold whitespace-nowrap cursor-pointer"
-                              >
-                                {t.fullscreen}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => setRotateHintDismissed(true)}
-                              className="w-6 h-6 rounded-full hover:bg-white/15 text-white/85 flex items-center justify-center cursor-pointer shrink-0"
-                              aria-label="Dismiss"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      )}
                   </div>
 
                   {/* Signature Poki Crisp White Bottom Bar (desktop/tablet non-fullscreen) */}
