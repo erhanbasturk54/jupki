@@ -53,6 +53,24 @@ import { LegalModal, type LegalTab } from './components/LegalModal';
 
 type FilterCat = 'all' | 'popular' | StudioCategory | 'favorites';
 
+const GA_MEASUREMENT_ID = 'G-MS96CK4PVM';
+
+function trackAnalytics(path: string, title: string, game?: { id: string; title: string; categories: string[] }) {
+  const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+  if (typeof gtag !== 'function') return;
+  gtag('config', GA_MEASUREMENT_ID, {
+    page_path: path,
+    page_title: title,
+  });
+  if (game) {
+    gtag('event', 'play_game', {
+      game_id: game.id,
+      game_title: game.title,
+      game_category: game.categories[0] || 'arcade',
+    });
+  }
+}
+
 function getSlugFromPath(): string | null {
   const m = window.location.pathname.match(/^\/game\/([a-z0-9-]+)\/?$/);
   return m ? m[1] : null;
@@ -335,7 +353,9 @@ export default function App() {
     setSearchDrawerOpen(false);
     setIframeNonce(0);
     setActiveGameSlug(g.slug);
-    window.history.pushState({}, '', `/game/${g.slug}/`);
+    const nextPath = `/game/${g.slug}/`;
+    window.history.pushState({}, '', nextPath);
+    trackAnalytics(nextPath, `${g.title} — Jupki`, g);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -348,6 +368,7 @@ export default function App() {
       setSearchQuery('');
     }
     window.history.pushState({}, '', '/');
+    trackAnalytics('/', t.pageTitle);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
