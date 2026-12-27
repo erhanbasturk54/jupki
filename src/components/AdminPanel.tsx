@@ -949,38 +949,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="space-y-4 sm:space-y-5">
             {/* CARD 1: CANLI ZİYARETÇİ (ONLY Şu An Sitede & Bugünkü Ziyaretçi) */}
             <section
-              className="rounded-3xl p-5 sm:p-6 shadow-2xl border border-[#163638] overflow-hidden relative"
+              className="rounded-3xl p-5 sm:p-6 shadow-lg border border-[#d6ecf5] overflow-hidden relative"
               style={{
                 background:
-                  'radial-gradient(circle at 0% 0%, rgba(20, 184, 128, 0.16) 0%, rgba(11, 18, 33, 0.98) 42%), #0b1221',
+                  'radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.11) 0%, rgba(255, 255, 255, 0) 44%), #ffffff',
               }}
             >
-              <div className="flex items-center gap-2.5 mb-5">
+              <div className="flex items-center gap-2.5 mb-4">
                 <span className="relative flex h-3.5 w-3.5 shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1ad17c] opacity-70" />
-                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#1ad17c] shadow-[0_0_12px_rgba(26,209,124,0.85)]" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10b981] opacity-70" />
+                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#10b981] shadow-[0_0_10px_rgba(16,185,129,0.55)]" />
                 </span>
-                <Radio className="w-5 h-5 text-[#1ad17c] shrink-0" />
-                <h2 className="font-display text-lg sm:text-xl font-bold text-white tracking-tight">
+                <Radio className="w-5 h-5 text-[#059669] shrink-0" />
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] tracking-tight">
                   Canlı Ziyaretçi
                 </h2>
               </div>
 
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                <div className="bg-[#060c18] border border-[#14473d] rounded-2xl p-4 sm:p-5 min-w-0">
-                  <div className="text-xs sm:text-sm font-bold text-[#34d399] truncate">
+                <div className="bg-[#ecfdf5] border border-[#a7f3d0] rounded-2xl p-4 sm:p-5 min-w-0">
+                  <div className="text-xs sm:text-sm font-extrabold text-[#059669] truncate">
                     Şu An Sitede
                   </div>
-                  <div className="font-display text-3xl sm:text-4xl font-bold text-white mt-2 leading-none">
+                  <div className="font-display text-3xl sm:text-4xl font-bold text-[#0d223b] mt-2 leading-none">
                     {liveSummary.total.toLocaleString('tr-TR')}
                   </div>
                 </div>
 
-                <div className="bg-[#060c18] border border-[#1d2a3f] rounded-2xl p-4 sm:p-5 min-w-0">
-                  <div className="text-xs sm:text-sm font-bold text-[#94a3b8] truncate">
+                <div className="bg-[#f4fafc] border border-[#d6ecf5] rounded-2xl p-4 sm:p-5 min-w-0">
+                  <div className="text-xs sm:text-sm font-extrabold text-[#5a7fa6] truncate">
                     Bugünkü Ziyaretçi
                   </div>
-                  <div className="font-display text-3xl sm:text-4xl font-bold text-white mt-2 leading-none">
+                  <div className="font-display text-3xl sm:text-4xl font-bold text-[#0d223b] mt-2 leading-none">
                     {visitorData.today.toLocaleString('tr-TR')}
                   </div>
                 </div>
@@ -988,17 +988,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </section>
 
             {/* CARD 2: ZİYARETÇİ İSTATİSTİKLERİ (GÜNLÜK / HAFTALIK / AYLIK + BAR GRAFİK + TARİH SORGULA) */}
-            <section className="bg-[#0b1221] border border-[#1d2a3f] rounded-3xl p-5 sm:p-6 shadow-2xl overflow-hidden space-y-5">
+            <section className="bg-white border border-[#d6ecf5] rounded-3xl p-5 sm:p-6 shadow-lg overflow-hidden space-y-5">
               {/* Header */}
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-start gap-2.5">
-                    <BarChart3 className="w-5 h-5 text-[#38bdf8] shrink-0 mt-0.5" />
-                    <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
+                    <BarChart3 className="w-5 h-5 text-[#0dbbd8] shrink-0 mt-0.5" />
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] leading-snug">
                       Ziyaretçi İstatistikleri (Günlük / Haftalık / Aylık)
                     </h2>
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-[#8b9cb5] mt-1.5">
+                  <p className="text-xs sm:text-sm font-semibold text-[#5a7fa6] mt-1">
                     {loadingData
                       ? 'Canlı veriler yükleniyor...'
                       : `24 saatte ${visitorData.unique24h.toLocaleString('tr-TR')} tekil cihaz`}
@@ -1008,9 +1008,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#111c32] hover:bg-[#192844] border border-[#24344d] text-[#cbd5e1] text-xs font-bold cursor-pointer transition shrink-0"
+                  className="btn-jupki bg-[#ffe03b] hover:bg-[#ffd60a] text-[#0d223b] px-3.5 py-2 text-xs shrink-0 shadow-sm"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#38bdf8]" />
+                  <Download className="w-3.5 h-3.5" />
                   <span>CSV İndir</span>
                 </button>
               </div>
@@ -1020,19 +1020,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => selectViewMode('daily')}
-                  className={`text-left bg-[#060c18] rounded-2xl p-3.5 sm:p-5 border transition cursor-pointer min-w-0 ${
+                  className={`text-left rounded-2xl p-3.5 sm:p-5 border transition cursor-pointer min-w-0 ${
                     granularity === 'daily' && !customRangeActive
-                      ? 'border-[#1ad17c]/70 ring-1 ring-[#1ad17c]/30'
-                      : 'border-[#1d2a3f] hover:border-[#2e405d]'
+                      ? 'bg-[#ecfdf5]/70 border-[#10b981] ring-1 ring-[#10b981]/25'
+                      : 'bg-[#f4fafc] border-[#dceef6] hover:border-[#b7dfef]'
                   }`}
                 >
-                  <div className="text-xs sm:text-sm font-bold text-[#22d37a] truncate">
+                  <div className="text-xs sm:text-sm font-extrabold text-[#059669] truncate">
                     Günlük
                   </div>
-                  <div className="font-display text-2xl sm:text-4xl font-bold text-white mt-1.5 leading-none truncate">
+                  <div className="font-display text-2xl sm:text-4xl font-bold text-[#0d223b] mt-1.5 leading-none truncate">
                     {visitorData.today.toLocaleString('tr-TR')}
                   </div>
-                  <div className="text-[11px] sm:text-xs font-semibold text-[#7b8fa8] mt-1.5 truncate">
+                  <div className="text-[11px] sm:text-xs font-bold text-[#6082a5] mt-1.5 truncate">
                     Bugün
                   </div>
                 </button>
@@ -1040,19 +1040,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => selectViewMode('weekly')}
-                  className={`text-left bg-[#060c18] rounded-2xl p-3.5 sm:p-5 border transition cursor-pointer min-w-0 ${
+                  className={`text-left rounded-2xl p-3.5 sm:p-5 border transition cursor-pointer min-w-0 ${
                     granularity === 'weekly' && !customRangeActive
-                      ? 'border-[#38bdf8]/70 ring-1 ring-[#38bdf8]/30'
-                      : 'border-[#1d2a3f] hover:border-[#2e405d]'
+                      ? 'bg-[#eff9fc] border-[#0dbbd8] ring-1 ring-[#0dbbd8]/25'
+                      : 'bg-[#f4fafc] border-[#dceef6] hover:border-[#b7dfef]'
                   }`}
                 >
-                  <div className="text-xs sm:text-sm font-bold text-[#38bdf8] truncate">
+                  <div className="text-xs sm:text-sm font-extrabold text-[#0284c7] truncate">
                     Haftalık
                   </div>
-                  <div className="font-display text-2xl sm:text-4xl font-bold text-white mt-1.5 leading-none truncate">
+                  <div className="font-display text-2xl sm:text-4xl font-bold text-[#0d223b] mt-1.5 leading-none truncate">
                     {visitorData.weekly.toLocaleString('tr-TR')}
                   </div>
-                  <div className="text-[11px] sm:text-xs font-semibold text-[#7b8fa8] mt-1.5 truncate">
+                  <div className="text-[11px] sm:text-xs font-bold text-[#6082a5] mt-1.5 truncate">
                     Son 7 gün
                   </div>
                 </button>
@@ -1060,28 +1060,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => selectViewMode('monthly')}
-                  className={`text-left bg-[#060c18] rounded-2xl p-3.5 sm:p-5 border transition cursor-pointer min-w-0 ${
+                  className={`text-left rounded-2xl p-3.5 sm:p-5 border transition cursor-pointer min-w-0 ${
                     granularity === 'monthly' && !customRangeActive
-                      ? 'border-[#c084fc]/70 ring-1 ring-[#c084fc]/30'
-                      : 'border-[#1d2a3f] hover:border-[#2e405d]'
+                      ? 'bg-[#f5f3ff]/80 border-[#8b5cf6] ring-1 ring-[#8b5cf6]/25'
+                      : 'bg-[#f4fafc] border-[#dceef6] hover:border-[#b7dfef]'
                   }`}
                 >
-                  <div className="text-xs sm:text-sm font-bold text-[#c084fc] truncate">
+                  <div className="text-xs sm:text-sm font-extrabold text-[#7c3aed] truncate">
                     Aylık
                   </div>
-                  <div className="font-display text-2xl sm:text-4xl font-bold text-white mt-1.5 leading-none truncate">
+                  <div className="font-display text-2xl sm:text-4xl font-bold text-[#0d223b] mt-1.5 leading-none truncate">
                     {visitorData.monthly.toLocaleString('tr-TR')}
                   </div>
-                  <div className="text-[11px] sm:text-xs font-semibold text-[#7b8fa8] mt-1.5 truncate">
+                  <div className="text-[11px] sm:text-xs font-bold text-[#6082a5] mt-1.5 truncate">
                     Bu ay
                   </div>
                 </button>
               </div>
 
               {/* Vertical Gradient Bar Chart */}
-              <div>
+              <div className="bg-[#f7fbfd] border border-[#e3f1f7] rounded-2xl p-3.5 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                  <h3 className="text-sm sm:text-base font-bold text-[#9fb2c9]">
+                  <h3 className="text-sm sm:text-base font-extrabold text-[#0d223b]">
                     {customRangeActive
                       ? `${formatFullTrDate(safeStart)} – ${formatFullTrDate(safeEnd)} Ziyaretçi Grafiği`
                       : granularity === 'daily'
@@ -1090,17 +1090,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           ? 'Son 8 Haftalık Ziyaretçi Grafiği'
                           : 'Son 6 Aylık Ziyaretçi Grafiği'}
                   </h3>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-bold text-[#7b8fa8]">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-bold text-[#5a7fa6]">
                     <span>
-                      Ziyaret: <strong className="text-white">{kpis.visits.toLocaleString('tr-TR')}</strong>
+                      Ziyaret: <strong className="text-[#0d223b]">{kpis.visits.toLocaleString('tr-TR')}</strong>
                     </span>
                     <span>·</span>
                     <span>
-                      Oynanma: <strong className="text-[#38bdf8]">{kpis.plays.toLocaleString('tr-TR')}</strong>
+                      Oynanma: <strong className="text-[#0284c7]">{kpis.plays.toLocaleString('tr-TR')}</strong>
                     </span>
                     <span>·</span>
                     <span>
-                      Gelir: <strong className="text-[#22d37a]">${kpis.revenueUsd.toFixed(2)}</strong>
+                      Gelir: <strong className="text-[#059669]">${kpis.revenueUsd.toFixed(2)}</strong>
                     </span>
                   </div>
                 </div>
@@ -1133,28 +1133,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         >
                           <span
                             className={`text-xs sm:text-sm font-extrabold mb-2 transition ${
-                              isActive ? 'text-[#22d37a] scale-110' : 'text-white'
+                              isActive ? 'text-[#059669] scale-110' : 'text-[#0d223b]'
                             }`}
                           >
                             {b.visits.toLocaleString('tr-TR')}
                           </span>
                           <div className="w-full flex items-end justify-center h-[148px]">
                             <div
-                              className={`w-full max-w-[56px] rounded-t-xl transition-all duration-300 ${
-                                isActive ? 'brightness-115 scale-[1.03]' : ''
+                              className={`w-full max-w-[56px] rounded-t-xl transition-all duration-300 shadow-sm ${
+                                isActive ? 'brightness-110 scale-[1.03]' : ''
                               }`}
                               style={{
                                 height: `${barHeightPx}px`,
                                 background: isTodayBar
-                                  ? 'linear-gradient(180deg, #2ce58d 0%, #129f5e 100%)'
-                                  : 'linear-gradient(180deg, #32b6eb 0%, #0968a3 100%)',
-                                opacity: b.visits === 0 ? 0.28 : 1,
+                                  ? 'linear-gradient(180deg, #34d399 0%, #059669 100%)'
+                                  : 'linear-gradient(180deg, #1fd1e8 0%, #0984c0 100%)',
+                                opacity: b.visits === 0 ? 0.25 : 1,
                               }}
                             />
                           </div>
                           <span
-                            className={`text-[11px] sm:text-xs font-semibold mt-2.5 truncate max-w-full ${
-                              isTodayBar ? 'text-[#cbd5e1]' : 'text-[#8b9cb5]'
+                            className={`text-[11px] sm:text-xs font-bold mt-2.5 truncate max-w-full ${
+                              isTodayBar ? 'text-[#0d223b] font-extrabold' : 'text-[#5a7fa6]'
                             }`}
                           >
                             {b.label}
@@ -1167,12 +1167,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                 {/* Selected / Hovered Bar Detail Strip */}
                 {activeBar && (
-                  <div className="mt-4 bg-[#060c18] border border-[#1f324d] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#cbd5e1]">
-                    <span className="text-[#38bdf8] font-extrabold">{activeBar.label}</span>
+                  <div className="mt-4 bg-[#0d223b] text-white rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold shadow-md">
+                    <span className="text-[#ffe03b] font-extrabold">{activeBar.label}</span>
                     <span>Ziyaretçi: {activeBar.visits.toLocaleString('tr-TR')}</span>
                     <span>Oyun Oynanma: {activeBar.plays.toLocaleString('tr-TR')}</span>
                     <span>Gösterim: {activeBar.impressions.toLocaleString('tr-TR')}</span>
-                    <span className="text-[#22d37a]">Gelir: ${activeBar.revenueUsd.toFixed(2)}</span>
+                    <span className="text-[#34d399]">Gelir: ${activeBar.revenueUsd.toFixed(2)}</span>
                   </div>
                 )}
               </div>
@@ -1180,22 +1180,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {/* Divider + Tarih Aralığına Göre Ziyaretçi Sorgula */}
               <form
                 onSubmit={handleQueryDateRange}
-                className="pt-5 border-t border-[#1c283d] space-y-3.5"
+                className="pt-4 border-t border-[#e6f2f7] space-y-3.5"
               >
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-[#1ad17c] shrink-0" />
-                  <h3 className="font-display text-sm sm:text-base font-bold text-white">
+                  <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-[#059669] shrink-0" />
+                  <h3 className="font-display text-sm sm:text-base font-bold text-[#0d223b]">
                     Tarih Aralığına Göre Ziyaretçi Sorgula
                   </h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5 min-w-0">
-                    <span className="block text-xs sm:text-sm font-semibold text-[#8b9cb5]">
+                    <span className="block text-xs sm:text-sm font-bold text-[#5a7fa6]">
                       Başlangıç
                     </span>
-                    <label className="relative flex items-center justify-center bg-[#060c18] border border-[#243248] hover:border-[#1ad17c]/60 rounded-2xl h-12 sm:h-[52px] px-4 cursor-pointer transition">
-                      <span className="text-sm sm:text-base font-bold text-white select-none">
+                    <label className="relative flex items-center justify-center bg-[#eff8fb] border border-[#cde8f3] hover:border-[#0dbbd8] rounded-2xl h-12 sm:h-[52px] px-4 cursor-pointer transition">
+                      <span className="text-sm sm:text-base font-extrabold text-[#0d223b] select-none">
                         {formatFullTrDate(draftStart)}
                       </span>
                       <input
@@ -1210,11 +1210,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
 
                   <div className="space-y-1.5 min-w-0">
-                    <span className="block text-xs sm:text-sm font-semibold text-[#8b9cb5]">
+                    <span className="block text-xs sm:text-sm font-bold text-[#5a7fa6]">
                       Bitiş
                     </span>
-                    <label className="relative flex items-center justify-center bg-[#060c18] border border-[#243248] hover:border-[#1ad17c]/60 rounded-2xl h-12 sm:h-[52px] px-4 cursor-pointer transition">
-                      <span className="text-sm sm:text-base font-bold text-white select-none">
+                    <label className="relative flex items-center justify-center bg-[#eff8fb] border border-[#cde8f3] hover:border-[#0dbbd8] rounded-2xl h-12 sm:h-[52px] px-4 cursor-pointer transition">
+                      <span className="text-sm sm:text-base font-extrabold text-[#0d223b] select-none">
                         {formatFullTrDate(draftEnd)}
                       </span>
                       <input
@@ -1231,7 +1231,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full bg-[#1ad17c] hover:bg-[#15be6f] active:scale-[0.99] text-[#041b12] font-extrabold text-sm sm:text-base rounded-2xl py-3.5 flex items-center justify-center gap-2 shadow-lg shadow-[#1ad17c]/15 cursor-pointer transition"
+                  className="w-full bg-[#10b981] hover:bg-[#059669] active:scale-[0.99] text-white font-extrabold text-sm sm:text-base rounded-2xl py-3.5 flex items-center justify-center gap-2 shadow-md shadow-[#10b981]/20 cursor-pointer transition"
                 >
                   <Search className="w-4 h-4 stroke-[2.5]" />
                   <span>Tarihi Göster</span>
