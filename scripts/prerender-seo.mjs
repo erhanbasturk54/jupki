@@ -153,6 +153,21 @@ const CATEGORIES = [
       'Anında arcade eğlencesine dal — bulutların üzerinde engelleri aş, şehri mekanik sürülerden koru ve her ekranda yeni rekorlar kır.',
     keywords: 'arcade games, endless runner games, html5 games, arcade oyunları, tarayıcı oyunları',
   },
+  {
+    id: 'two-player',
+    labelEn: '2 Player Games',
+    labelTr: '2 Kişilik Oyunlar',
+    titleEn: 'Free 2 Player & Multiplayer Games Online — Play With Friends | Jupki',
+    descEn:
+      'Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.',
+    headingEn: 'Free 2 Player & Multiplayer Games',
+    headingTr: 'Ücretsiz 2 Kişilik ve Çok Oyunculu Oyunlar',
+    introEn:
+      'Challenge your friends in 1v1 duels, split-screen racing, soccer shootouts, stickman battles and online multiplayer arenas — instant play with zero downloads.',
+    introTr:
+      'Arkadaşınla 1v1 düellolar, araba yarışları, futbol maçları, çöp adam savaşları ve çok oyunculu arenalarda hemen kapış — indirme gerektirmez.',
+    keywords: '2 player games, two player games, multiplayer games, 2 kişilik oyunlar, arkadaşla oynanan oyunlar',
+  },
 ];
 
 const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
@@ -167,6 +182,7 @@ function genreLabel(cat) {
     arcade: 'Arcade',
     puzzle: 'Puzzle',
     io: 'Multiplayer .IO',
+    'two-player': '2 Player Multiplayer',
   };
   return map[cat] || 'Browser Game';
 }
@@ -508,7 +524,10 @@ for (const g of games) {
     applicationCategory: 'Game',
     operatingSystem: 'Any (Web Browser)',
     gamePlatform: ['Web Browser', 'Desktop', 'Mobile'],
-    playMode: rawCats.includes('io') ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer',
+    playMode:
+      rawCats.includes('io') || rawCats.includes('two-player')
+        ? ['SinglePlayer', 'MultiPlayer']
+        : 'SinglePlayer',
     inLanguage: ['en', 'tr', 'es', 'pt', 'de', 'fr', 'it', 'ru'],
     isAccessibleForFree: true,
     offers: {
@@ -621,7 +640,118 @@ for (const g of games) {
   fs.writeFileSync(path.join(gameDir, 'index.html'), html, 'utf8');
 }
 
-// 4. Generate 49-URL Google Image-enhanced sitemap.xml (1 home + 8 categories + 40 games)
+// 4. Generate 4 pre-rendered HTTP 200 Legal & Trust pages (/about/, /privacy/, /terms/, /contact/)
+const LEGAL_PAGES = [
+  {
+    slug: 'about',
+    title: 'About Jupki.com — Free Online 3D & HTML5 Games',
+    desc: 'Learn about Jupki.com — our mission to deliver fast, curated, free-to-play 3D WebGL and HTML5 browser games on desktop, tablet, and mobile.',
+    headingEn: 'About Jupki.com',
+    headingTr: 'Jupki.com Hakkında',
+    bodyEn: [
+      'Jupki is a free online gaming playground designed for instant fun on desktop, tablet, and mobile browsers — with zero downloads or installations.',
+      'Play 100+ curated 3D WebGL and HTML5 racing, 2-player, action, shooter, sports, .io, arcade, and puzzle games, and sign in with Google to sync your favorite games across devices.',
+    ],
+    bodyTr: [
+      'Jupki; masaüstü, tablet ve mobil tarayıcılarda indirme veya kurulum gerektirmeden anında oynayabileceğin ücretsiz çevrimiçi oyun platformudur.',
+      'Özenle seçilmiş 100+ 3D WebGL ve HTML5 yarış, 2 kişilik, aksiyon, nişancı, spor, .io, arcade ve bulmaca oyunlarını hemen oyna.',
+    ],
+  },
+  {
+    slug: 'privacy',
+    title: 'Privacy Policy — Jupki.com',
+    desc: 'Read the Jupki.com Privacy Policy explaining how we handle cookies, advertising partners (GameMonetize & Google AdSense), and optional Google Sign-In.',
+    headingEn: 'Privacy Policy',
+    headingTr: 'Gizlilik Politikası',
+    bodyEn: [
+      'Jupki respects player privacy. Visitors can play games without creating an account. When you choose to sign in with Google, we store only your public display name and favorite game bookmarks.',
+      'Advertising partners (such as GameMonetize and Google AdSense) may use cookies to serve relevant ads in accordance with applicable privacy laws (GDPR / CCPA / KVKK). You can manage cookie preferences in your browser settings at any time.',
+    ],
+    bodyTr: [
+      'Jupki oyuncu gizliliğine saygı duyar. Hesap oluşturmadan tüm oyunları ücretsiz oynayabilirsin. Google ile giriş yaptığında yalnızca görünen adın ve favori oyun listen saklanır.',
+      'Reklam iş ortakları (GameMonetize ve Google AdSense gibi), geçerli gizlilik yasalarına (KVKK / GDPR / CCPA) uygun şekilde reklam sunmak için çerez kullanabilir.',
+    ],
+  },
+  {
+    slug: 'terms',
+    title: 'Terms of Use — Jupki.com',
+    desc: 'Review the Jupki.com Terms of Use governing free online gameplay, licensed HTML5 game distribution, and fair platform usage.',
+    headingEn: 'Terms of Use',
+    headingTr: 'Kullanım Koşulları',
+    bodyEn: [
+      'All games on Jupki.com are provided free of charge for personal, non-commercial entertainment via licensed HTML5 game distribution networks.',
+      'Abuse, automated traffic manipulation, or attempts to disrupt gameplay or ad delivery are prohibited.',
+    ],
+    bodyTr: [
+      'Jupki.com üzerindeki tüm oyunlar, lisanslı HTML5 oyun dağıtım ağları aracılığıyla kişisel ve ticari olmayan eğlence amaçlı olarak ücretsiz sunulur.',
+      'Kötüye kullanım, otomatik trafik manipülasyonu veya oyun ve reklam akışını bozmaya yönelik girişimler yasaktır.',
+    ],
+  },
+  {
+    slug: 'contact',
+    title: 'Contact Jupki.com — Support & Game Suggestions',
+    desc: 'Contact Jupki.com for bug reports, game suggestions, copyright inquiries, or partnership requests via hello@jupki.com.',
+    headingEn: 'Contact Jupki',
+    headingTr: 'Jupki İletişim',
+    bodyEn: [
+      'Have a bug report, game suggestion, or partnership inquiry?',
+      'Reach out anytime via hello@jupki.com — we review player feedback daily.',
+    ],
+    bodyTr: [
+      'Hata bildirimi, oyun önerisi veya iş birliği talebin mi var?',
+      'Dilediğin zaman hello@jupki.com adresinden bize ulaşabilirsin — oyuncu geri bildirimlerini her gün inceliyoruz.',
+    ],
+  },
+];
+
+for (const lp of LEGAL_PAGES) {
+  const canonical = `${SITE_URL}/${lp.slug}/`;
+  const webPageLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: lp.title,
+    url: canonical,
+    description: lp.desc,
+    inLanguage: ['en', 'tr'],
+    isPartOf: {
+      '@type': 'WebSite',
+      name: 'Jupki',
+      url: `${SITE_URL}/`,
+    },
+  };
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Jupki Games', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: lp.headingEn, item: canonical },
+    ],
+  };
+  const legalNoscript = `<noscript>
+  <main style="max-width:800px;margin:24px auto;padding:20px;background:#fff;border-radius:16px;font-family:sans-serif;color:#0d223b">
+    <nav aria-label="Breadcrumb"><a href="/">Jupki Home</a> &rsaquo; <span>${escapeHtml(lp.headingEn)}</span></nav>
+    <h1>${escapeHtml(lp.headingEn)}</h1>
+    ${lp.bodyEn.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n    ')}
+    <h2 lang="tr">${escapeHtml(lp.headingTr)}</h2>
+    ${lp.bodyTr.map((p) => `<p lang="tr">${escapeHtml(p)}</p>`).join('\n    ')}
+    <p><a href="/">Back to all free games on Jupki.com</a></p>
+  </main>
+</noscript>`;
+
+  const html = applyPageMeta(baseHtml, {
+    title: lp.title,
+    desc: lp.desc,
+    cover: `${SITE_URL}/icon-512.png`,
+    canonical,
+    ldBlocks: [webPageLd, breadcrumbLd],
+    noscriptHtml: legalNoscript,
+  });
+  const legalDir = path.join(distDir, lp.slug);
+  fs.mkdirSync(legalDir, { recursive: true });
+  fs.writeFileSync(path.join(legalDir, 'index.html'), html, 'utf8');
+}
+
+// 5. Generate Google Image-enhanced sitemap.xml (1 home + 9 categories + 100 games + 4 legal pages)
 const sitemapLines = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
@@ -634,6 +764,10 @@ const sitemapLines = [
     (g) =>
       `  <url><loc>${SITE_URL}/game/${escapeXml(g.slug)}/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>${escapeXml(g.coverUrl)}</image:loc><image:title>${escapeXml(g.title)}</image:title></image:image></url>`
   ),
+  ...LEGAL_PAGES.map(
+    (lp) =>
+      `  <url><loc>${SITE_URL}/${lp.slug}/</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>`
+  ),
   '</urlset>',
   '',
 ];
@@ -641,15 +775,15 @@ const sitemapXml = sitemapLines.join('\n');
 fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
 fs.writeFileSync(path.join(rootDir, 'public', 'sitemap.xml'), sitemapXml, 'utf8');
 
-// 5. Generate llms.txt for AI search engines (Google AI Overview, ChatGPT, Perplexity, Claude)
+// 6. Generate llms.txt for AI search engines (Google AI Overview, ChatGPT, Perplexity, Claude)
 const llmsLines = [
   '# Jupki.com',
   '',
-  '> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering racing, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.',
+  '> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 100+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.',
   '',
   '- Website: https://jupki.com/',
   '- Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)',
-  '- Platform: Web Browser (Desktop, Tablet, iOS & Android Mobile — HTML5 & 3D WebGL)',
+  '- Platform: Web Browser (Desktop, Tablet, iOS & Android Mobile — HTML5 & 3D WebGL, PWA installable)',
   '- Pricing: 100% Free to Play (ad-supported, no subscriptions or downloads)',
   '- Sitemap: https://jupki.com/sitemap.xml',
   '',
@@ -669,7 +803,7 @@ const llmsTxt = llmsLines.join('\n');
 fs.writeFileSync(path.join(distDir, 'llms.txt'), llmsTxt, 'utf8');
 fs.writeFileSync(path.join(rootDir, 'public', 'llms.txt'), llmsTxt, 'utf8');
 
-// 6. Generate HTTP 200 noindex shell for /admin/
+// 7. Generate HTTP 200 noindex shell for /admin/
 const adminDir = path.join(distDir, 'admin');
 fs.mkdirSync(adminDir, { recursive: true });
 const adminHtml = baseHtml
@@ -684,7 +818,7 @@ const adminHtml = baseHtml
   );
 fs.writeFileSync(path.join(adminDir, 'index.html'), adminHtml, 'utf8');
 
-const totalSitemapUrls = 1 + CATEGORIES.length + games.length;
+const totalSitemapUrls = 1 + CATEGORIES.length + games.length + LEGAL_PAGES.length;
 console.log(
-  `Elite SEO prerender complete: 1 homepage + ${CATEGORIES.length} category pages + ${games.length} game pages + /admin/ (noindex) + ${totalSitemapUrls}-URL image sitemap.xml + llms.txt`
+  `Elite SEO prerender complete: 1 homepage + ${CATEGORIES.length} category pages + ${games.length} game pages + ${LEGAL_PAGES.length} legal pages + /admin/ (noindex) + ${totalSitemapUrls}-URL image sitemap.xml + llms.txt`
 );

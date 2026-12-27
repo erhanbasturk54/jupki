@@ -1,10 +1,10 @@
 # Jupki.com
 
-> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering racing, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
+> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 100+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
 
 - Website: https://jupki.com/
 - Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)
-- Platform: Web Browser (Desktop, Tablet, iOS & Android Mobile — HTML5 & 3D WebGL)
+- Platform: Web Browser (Desktop, Tablet, iOS & Android Mobile — HTML5 & 3D WebGL, PWA installable)
 - Pricing: 100% Free to Play (ad-supported, no subscriptions or downloads)
 - Sitemap: https://jupki.com/sitemap.xml
 
@@ -17,6 +17,7 @@
 - [.IO Games](https://jupki.com/category/io/): Play fast-paced free .io snake battles, arena fighters and competitive browser games on Jupki.com with zero downloads on desktop and mobile.
 - [Puzzle & Brain Games](https://jupki.com/category/puzzle/): Play free online 3D Cube 2048, Match-3 candy puzzles and physics bankshot brain teasers instantly on Jupki.com — relaxing and sharp fun.
 - [Arcade Games](https://jupki.com/category/arcade/): Play free online arcade, endless runners, tank wave shooters, sandbox games and quick-reflex HTML5 classics on Jupki.com.
+- [2 Player Games](https://jupki.com/category/two-player/): Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.
 
 ## Featured Games
 - [Car Drift 3 Mod](https://jupki.com/game/car-drift-3-mod-101476/): Car Drift 3 Mod is a 3D arcade racing game with two modes. Race 4 rivals over 3 laps, or switch to Drift mode and slide through corners for big combo 
@@ -59,3 +60,63 @@
 - [Steel Swarm](https://jupki.com/game/steel-swarm-99154/): Take the wheel with Kip and protect the city from mechanical insects. Steer under falling green cases while dodging red shots. Catch the first case on
 - [REDLINE Port Azul Stories](https://jupki.com/game/redline-port-azul-stories-100852/): Experience the thrill of REDLINE - Port Azul Stories, an open-world driving adventure featuring 48 story missions, powerful sports cars, police pursui
 - [Rally in the Valley](https://jupki.com/game/rally-in-the-valley-101178/): A truck is coming around the bend. Casey is close enough to kick you off your bike. Do you brake, slip behind the truck or burn your nitro and try to 
+- [Relay Nine](https://jupki.com/game/relay-nine-101186/): Relay Nine is a fast 3D first person shooter you can play right in your browser. Jump into 6v6 team deathmatch against bots across five maps. First te
+- [Spokes: Wheelchair Derby](https://jupki.com/game/spokes-wheelchair-derby-101020/): Football where the wheels come off! Two teams of three charge around the arena in armored combat wheelchairs, ram each other apart and smash a giant b
+- [Backgammon Online 3D](https://jupki.com/game/backgammon-online-3d-38943/): Play Backgammon Online 3D, a classic board game of dice, tactics and calculated risk. Roll the dice, move your checkers around the board and bring the
+- [Gravepowder](https://jupki.com/game/gravepowder-38637/): GRAVEPOWDER is a dark-fantasy third-person action game. The dead have risen over a frozen parish, and you are the last Warden: an axe in one hand, a f
+- [Night Nabbers](https://jupki.com/game/night-nabbers-38614/): Night Nabbers is a free 3D heist game where you play a raccoon after dark. Sneak past dogs, guards and searchlights, steal eggs from nests, carry the 
+- [Embermarch](https://jupki.com/game/embermarch-38604/): Embermarch is a first-person dark-fantasy action RPG. The winter that never ends has raised the dead: lift the last Ember Banner, lead your warband of
+- [Obby Swim for Egg](https://jupki.com/game/obby-swim-for-egg-38569/): Walk up the highway into the flooded aquarium and swim: every biome holds a boss guarding a nest of eggs. Steal an egg, carry it home past the boss an
+- [+1 Wings Keyboard Speed](https://jupki.com/game/1-wings-keyboard-speed-38510/): Run down the giant keyboard highway: every key you step on trains your Speed. Jump, flap your wings and glide as far as you can, then land on a trophy
+- [Obby Sail for Egg](https://jupki.com/game/obby-sail-for-egg-38506/): Sail your boat from the harbour to ten islands: the further out, the rarer the eggs. Steal an egg from each island nest, outrun the hunter ship on the
+- [Obby Snow Shoveling](https://jupki.com/game/obby-snow-shoveling-38493/): Shovel snow to grow stronger and dig up treasures frozen in the drifts. Sell them for cash, buy better shovels and auras, and push into nine snowy bio
+- [Obby +1 Roll Ice Cream](https://jupki.com/game/obby-1-roll-ice-cream-38492/): Push your scoop over the ice cream fields: every fresh tile rolls onto your giant ice cream roll. Run down the Sweet Road where each biome has a buyer
+- [FPS Block Strike Dust2](https://jupki.com/game/fps-block-strike-dust2-38450/): Experience a classic team-based FPS battle in a block-style world with FPS Block Strike Dust2! Choose your team and fight in intense battles between T
+- [Highway Toofan](https://jupki.com/game/highway-toofan-101913/): Highway Toofan is a fast 3D-style car racing game. Weave through heavy traffic at top speed and survive as long as you can. One crash and its over! Pa
+- [Night Escape](https://jupki.com/game/night-escape-100840/): By day the desert is almost calm: race around the dunes, collect screws and trade them for parts at the roadside shop. When the sun goes down, the sho
+- [City Coach Bus Passenger Driving](https://jupki.com/game/city-coach-bus-passenger-driving-85494/): Experience City Coach Bus Passenger Driving, an engaging WebGL game designed for quick fun and satisfying challenges. Explore detailed environments, l
+- [Belly Bolt: Penguin Slide](https://jupki.com/game/belly-bolt-penguin-slide-101202/): Slide a chubby penguin belly-first down snowy mountains, leap giant ramps over icy crevasses, rocket through ice tunnels and outrun a very grumpy yeti
+- [Overcut GP](https://jupki.com/game/overcut-gp-101011/): Overcut GP is a 3D open-wheel racing simulator. Race a full grid of computer-controlled rivals in Grand Prix, take on a two-round championship, or set
+- [Drive Sim 3D](https://jupki.com/game/drive-sim-3d-97825/): Drive Sim 3D is a realistic 3D open-world driving simulator. Choose a car, SUV, pickup, truck, bus or coach and drive through a busy city, forest road
+- [City Car Wash 2](https://jupki.com/game/city-car-wash-2-85486/): Drive through the city, choose your favorite car, and complete a full set of car-wash challenges. Follow each checkpoint, clean every dirty surface, f
+- [City Coach Bus 2026](https://jupki.com/game/city-coach-bus-2026-85458/): Experience city coach bus 2.0, an engaging WebGL game designed for quick fun and satisfying challenges. Explore detailed environments, learn the contr
+- [Highway Rush 3D by shivam](https://jupki.com/game/highway-rush-3d-by-shivam-100570/): Highway Rush 3D is an exciting 3D arcade highway racing game. Drive through busy traffic, avoid collisions, collect coins, unlock new cars and upgrade
+- [City Driving Exam](https://jupki.com/game/city-driving-exam-100795/): City Driving Exam is a 3D driving school game. Earn your license by driving real city routes while an instructor grades every move: stop at red lights
+- [Pet Sniper Hunt](https://jupki.com/game/pet-sniper-hunt-101974/): Grab your sniper and start the hunt! Aim, shoot and hatch surprise eggs to collect cute and crazy 3D animals. Find rare Gold, Diamond and Rainbow pets
+- [Bridge Runner](https://jupki.com/game/bridge-runner-101769/): Lead your TV Head Spec Ops squad across the bridge and blast everything in your path! Weave through blue and golden multiplier gates to grow a massive
+- [Fort & Foe](https://jupki.com/game/fort-foe-99153/): Fort & Foe is a 3D real-time strategy game you can play in a few minutes. Build a hold, gather provisions, timber, stone and ore, train an army and ov
+- [Sky Squadron](https://jupki.com/game/sky-squadron-94375/): Sky Squadron is a big open-sky paint war. Pick a prop fighter, a wood-and-fabric biplane, a twin-engine heavy fighter or a modern jet, swoop low over 
+- [Scrap Protocol: Quota Zero](https://jupki.com/game/scrap-protocol-quota-zero-95900/): Deploy in full 3rd-Person Over-the-Shoulder POV into abandoned Sector 09! Scavenge valuable scrap & Golden Void Cores across 3 contract days, pulse yo
+- [Desert Sniper Strike 3D](https://jupki.com/game/desert-sniper-strike-3d-99419/): Precision 3D sniper game in the desert. Scope in, steady your aim and complete missions. Take careful shots, clear every target and prove your sharpsh
+- [Blackfern](https://jupki.com/game/blackfern-101963/): Six of you were sent to find out why the island went quiet. You are the only one still walking, and everything out there is hunting you. Blackfern is 
+- [Smolossus](https://jupki.com/game/smolossus-101368/): Lead a crowd of tiny toy soldiers and snap them together into one towering giant! Run through number gates to grow your army, split up to slip through
+- [Shoot A Cube](https://jupki.com/game/shoot-a-cube-90707/): Shoot A Cube is a relaxing 3D color puzzle. A voxel figure made of colored cubes floats above your shooters, and your job is to blast it away cube by 
+- [Flipper Fu](https://jupki.com/game/flipper-fu-100575/): You are a kung fu stickman, and you are also the pinball! Flip yourself up an endless tower and kick ninjas out of the air. Every hit gives you anothe
+- [Stickman Battle Arena 3D](https://jupki.com/game/stickman-battle-arena-3d-99660/): Step into the ultimate combat zone in Stickman Battle Arena 3D! Experience fast-paced, adrenaline-pumping stickman action brought to life in vibrant 3
+- [Bunny Dash](https://jupki.com/game/bunny-dash-101748/): Dash across bottle caps, dodge swinging hammers and face King Puffer in a colorful 3D river adventure. Guide a little rabbit over eight rivers of spin
+- [Noob School Escape: 5 Days 3D](https://jupki.com/game/noob-school-escape-5-days-3d-100544/): Help Noob escape from school right during class across 5 unique school days (Monday to Friday)! Ask your classmate Bro to distract the teacher with a 
+- [Obby Feed the Giant](https://jupki.com/game/obby-feed-the-giant-99529/): Chop fruit trees, fill your basket and run the food home to a hungry little giant before the guardian catches you. Every meal helps your giant grow an
+- [Humbug Havoc: Smash Christmas](https://jupki.com/game/humbug-havoc-smash-christmas-101207/): Grumbo the yeti has had enough of Christmas. Swing a giant mallet, smash every tree, snowman, gift pile and gingerbread house, and survive the carol-s
+- [DOWNHILL](https://jupki.com/game/downhill-98887/): Carve down 10 thrilling alpine peaks in DOWNHILL, a fast-paced 3D arcade snowboarding game. Master responsive carving physics, chain aerial spins and 
+- [Snapblade](https://jupki.com/game/snapblade-100942/): The whole world was built from one box of bricks, and someone is taking it apart. Play as Pip, grab a sword and snap it back together! Run, jump and f
+- [Rolling Balls Sky Run](https://jupki.com/game/rolling-balls-sky-run-97827/): Guide your ball along twisting sky tracks in this fast 3D rolling game. Avoid gaps and obstacles, collect gems and reach the finish line. Easy to lear
+- [Football Merge Champions](https://jupki.com/game/football-merge-champions-99528/): Merge matching footballers into stronger players, then take your team onto the pitch and play the match yourself. Recruit strikers, midfielders, defen
+- [Bat Rush](https://jupki.com/game/bat-rush-95255/): Time your shots and win the chase in Bat Rush, a neon-night cricket arcade. Read the ball, pick your shot on the wheel, swing when the marker hits the
+- [Boxing Fight 3D](https://jupki.com/game/boxing-fight-3d-99420/): Hard-hitting 3D boxing. Jab, hook and dodge your way to a knockout and earn coins. Step into the ring, time your combos and beat every opponent standi
+- [Penalty Kick 3D Game](https://jupki.com/game/penalty-kick-3d-game-99638/): Score past a smart diving goalkeeper in Penalty Kick 3D! Aim carefully, control your power, and score 6 of 10 penalties to win the trophy. AI disclosu
+- [Cannonball Crew](https://jupki.com/game/cannonball-crew-100085/): Cannonball Crew is a funny 3D cliff diving game. Hold to load your jump, tuck to spin, then open up at the right moment and slip into the water like a
+- [Ducky Loop Rescue](https://jupki.com/game/ducky-loop-rescue-99535/): Can you rescue three ducklings with one loop? Draw a rope around the flock and lift to close it. Watch the dotted line before you let go. A purple puf
+- [Tornado.io](https://jupki.com/game/tornado-io-24112/): A powerful tornado can destroy everything! Especially the water tornado formed from the sea. In Super Tornado.io this multiplayer online game, you wil
+- [Animal.io 3D](https://jupki.com/game/animal-io-3d-23539/): Animal.io is an interesting multiplayer online game. Control your animal to push others off the platform by swinging your tail. Meat can increase your
+- [SnowFight.io](https://jupki.com/game/snowfight-io-2619/): Snowfight.io is a massive snow fight. Join the massive multiplayer snow fight! Increase the size of the snowball and hit them on the opponents to shak
+- [Dummy Speed Bridger](https://jupki.com/game/dummy-speed-bridger-35962/): Dummy Speed Bridge is a fast-paced reflex game where timing is everything. Dash forward as bridges snap into place beneath your feet, then vanish just
+- [Cube Puzzle Bashir](https://jupki.com/game/cube-puzzle-bashir-97837/): Rotate and slide the cube pieces to match the pattern and solve each level. Think ahead, plan your moves and unlock harder 3D puzzles. A relaxing brai
+- [Frankenstein: Ward 1818](https://jupki.com/game/frankenstein-ward-1818-100924/): Escape a storm-struck laboratory in Frankenstein: Ward 1818, a first-person 3D horror puzzle game inspired by the 1818 novel by Mary Shelley. Recover 
+- [Color Mix Game](https://jupki.com/game/color-mix-game-83118/): Color Mix is a relaxing yet addictive color puzzle game that challenges your creativity and logic. Mix vibrant colors, solve exciting puzzles, and cre
+- [Dogdoku](https://jupki.com/game/dogdoku-90698/): Dogdoku is a relaxing sudoku-style logic puzzle with cute dogs. Place one dog in every row, every column and every colored pen, but no two dogs may to
+- [Find The Difference: Spot It](https://jupki.com/game/find-the-difference-spot-it-90719/): Find The Difference is a relaxing observation puzzle. Two pictures look the same, but they are not: spot every difference between the top and bottom i
+- [Eat the Desert](https://jupki.com/game/eat-the-desert-101646/): There is a giant toad in the desert and he is very hungry. Lucky for him, there is a lot of sand! Scoop it up, one grain at a time at first, fill your
+- [+1 TNT Ore Rush](https://jupki.com/game/1-tnt-ore-rush-95351/): Grow a small TNT collection into a powerful ring of dynamite in this colorful 3D mining simulator. Your TNT breaks nearby ore blocks automatically. Co
+- [Star Defender 3D: Orbit Siege](https://jupki.com/game/star-defender-3d-orbit-siege-95767/): Defend the Aegis Orbital Bastion in Star Defender 3D: Orbit Siege! Pilot an armored twin-wing interceptor with plasma autocannons and lock-on Swarm Mi
+- [Santa Wood Cutter 3](https://jupki.com/game/santa-wood-cutter-3-83398/): Help Santa chop wood and dodge the falling branches! Sounds easy, right? Think again! Easy to play but hard to master, Forest Man delivers simple, add
+- [Gym Bros: Plate Slam](https://jupki.com/game/gym-bros-plate-slam-101115/): Swole bros are charging. Hurl 10, 25 and 45 lb plates to drop them before they reach your bench. Hold the line wave after wave. Plays on phone and des

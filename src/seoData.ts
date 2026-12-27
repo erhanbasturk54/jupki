@@ -104,6 +104,17 @@ export const CATEGORY_SEO: Record<SeoCategoryId, CategorySeoInfo> = {
     introEn: 'Jump straight into instant arcade action — dodge obstacles above the clouds, defend cities from robot swarms and chase high scores on any screen.',
     introTr: 'Anında arcade eğlencesine dal — bulutların üzerinde engelleri aş, şehri mekanik sürülerden koru ve her ekranda yeni rekorlar kır.',
   },
+  'two-player': {
+    id: 'two-player',
+    titleEn: 'Free 2 Player & Multiplayer Games Online — Play With Friends | Jupki',
+    titleTr: '2 Kişilik Oyunlar — Arkadaşınla Ücretsiz Online Oyun Oyna | Jupki',
+    descEn: 'Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.',
+    descTr: 'Arkadaşınla aynı klavyeden veya online oynayabileceğin ücretsiz 2 kişilik yarış, dövüş, futbol ve çok oyunculu oyunları Jupki.com’da hemen oyna.',
+    headingEn: 'Free 2 Player & Multiplayer Games',
+    headingTr: 'Ücretsiz 2 Kişilik ve Çok Oyunculu Oyunlar',
+    introEn: 'Challenge your friends in 1v1 duels, split-screen racing, soccer shootouts, stickman battles and online multiplayer arenas — instant play with zero downloads.',
+    introTr: 'Arkadaşınla 1v1 düellolar, araba yarışları, futbol maçları, çöp adam savaşları ve çok oyunculu arenalarda hemen kapış — indirme gerektirmez.',
+  },
 };
 
 export interface FaqItem {

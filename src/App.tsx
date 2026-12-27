@@ -11,8 +11,11 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  Check,
   ChevronRight,
+  Clock,
   Dices,
+  Download,
   Gamepad2,
   Globe,
   Heart,
@@ -23,6 +26,7 @@ import {
   Maximize2,
   RotateCcw,
   Search,
+  Share2,
   ShieldCheck,
   Sparkles,
   X,
@@ -99,8 +103,45 @@ function getSlugFromPath(): string | null {
 }
 
 function getCategoryFromPath(): FilterCat {
-  const m = window.location.pathname.match(/^\/category\/(popular|racing|shooter|action|sports|io|puzzle|arcade)\/?$/);
+  const m = window.location.pathname.match(
+    /^\/category\/(popular|racing|shooter|action|sports|io|puzzle|arcade|two-player)\/?$/
+  );
   return m ? (m[1] as FilterCat) : 'all';
+}
+
+function getLegalFromPath(): LegalTab | null {
+  const m = window.location.pathname.match(/^\/(about|privacy|terms|contact)\/?$/);
+  return m ? (m[1] as LegalTab) : null;
+}
+
+const RECENT_STORAGE_KEY = 'jupki_recent_slugs';
+
+function loadRecentSlugs(): string[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((s): s is string => typeof s === 'string').slice(0, 10)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentSlug(slug: string, prev: string[]): string[] {
+  const next = [slug, ...prev.filter((s) => s !== slug)].slice(0, 10);
+  try {
+    window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore storage quota */
+  }
+  return next;
+}
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
 function isAdminPath(): boolean {
@@ -177,7 +218,10 @@ export default function App() {
   const [iframeNonce, setIframeNonce] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(() => getLegalFromPath());
+  const [recentSlugs, setRecentSlugs] = useState<string[]>(() => loadRecentSlugs());
+  const [shareCopied, setShareCopied] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   const stageShellRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -203,6 +247,14 @@ export default function App() {
     }
     return list;
   }, [customGames, extraStudioGames, portalConfig.hiddenIds, brokenGameIds]);
+
+  const recentGames: StudioGame[] = useMemo(() => {
+    if (!recentSlugs.length) return [];
+    const bySlug = new Map(allGames.map((g) => [g.slug, g]));
+    return recentSlugs
+      .map((s) => bySlug.get(s))
+      .filter((g): g is StudioGame => Boolean(g));
+  }, [recentSlugs, allGames]);
 
   const activeGame: StudioGame | null = useMemo(() => {
     if (!activeGameSlug) return null;
@@ -444,15 +496,24 @@ export default function App() {
     };
   }, []);
 
-  // 3. Browser history popstate
+  // 3. Browser history popstate + PWA install prompt listener
   useEffect(() => {
     const onPop = () => {
       setAdminMode(isAdminPath());
       setActiveGameSlug(getSlugFromPath());
       setActiveCategory(getCategoryFromPath());
+      setLegalTab(getLegalFromPath());
+    };
+    const onInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
     };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    window.addEventListener('beforeinstallprompt', onInstallPrompt);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('beforeinstallprompt', onInstallPrompt);
+    };
   }, []);
 
   useEffect(() => {
@@ -525,9 +586,12 @@ export default function App() {
   function openGame(g: StudioGame) {
     SFX.play('click');
     setAdminMode(false);
+    setLegalTab(null);
     setSearchDrawerOpen(false);
+    setShareCopied(false);
     setIframeNonce(0);
     setActiveGameSlug(g.slug);
+    setRecentSlugs((prev) => saveRecentSlug(g.slug, prev));
     const nextPath = `/game/${g.slug}/`;
     window.history.pushState({}, '', nextPath);
     trackAnalytics(nextPath, `${g.title} — Jupki`, g);
@@ -547,8 +611,54 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function openLegal(tab: LegalTab) {
+    SFX.play('click');
+    setLegalTab(tab);
+    window.history.pushState({}, '', `/${tab}/`);
+  }
+
+  function closeLegal() {
+    setLegalTab(null);
+    if (getLegalFromPath()) {
+      window.history.pushState({}, '', '/');
+    }
+  }
+
+  async function handleShareGame(g: StudioGame) {
+    SFX.play('click');
+    const url = `https://jupki.com/game/${g.slug}/`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${g.title} — Jupki`, url });
+        return;
+      }
+    } catch {
+      /* user cancelled or unsupported — fall back to clipboard */
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2200);
+    } catch {
+      /* ignore clipboard restrictions */
+    }
+  }
+
+  async function handleInstallPwa() {
+    if (!installPrompt) return;
+    SFX.play('click');
+    try {
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+    } catch {
+      /* ignore */
+    }
+    setInstallPrompt(null);
+  }
+
   function openAdmin() {
     SFX.play('click');
+    setLegalTab(null);
     setActiveGameSlug(null);
     setAdminMode(true);
     window.history.pushState({}, '', '/admin/');
@@ -559,6 +669,7 @@ export default function App() {
     SFX.play('click');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     setAdminMode(false);
+    setLegalTab(null);
     setActiveGameSlug(null);
     if (resetFilters) {
       setActiveCategory('all');
@@ -573,6 +684,7 @@ export default function App() {
     SFX.play('click');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     setAdminMode(false);
+    setLegalTab(null);
     setActiveGameSlug(null);
     setSearchQuery('');
     const nextCat: FilterCat = activeCategory === cat && !activeGameSlug ? 'all' : cat;
@@ -651,12 +763,14 @@ export default function App() {
 
   const pokiCategories: { id: FilterCat; label: string; thumb: string }[] = [
     { id: 'popular', label: t.popular, thumb: FEATURED_STUDIO_GAMES[0]?.coverUrl || '/logo.webp' },
+    { id: 'two-player', label: t['two-player'], thumb: catThumb('two-player', 20) },
     { id: 'racing', label: t.racing, thumb: FEATURED_STUDIO_GAMES[4]?.coverUrl || catThumb('racing', 0) },
     { id: 'shooter', label: t.shooter, thumb: catThumb('shooter', 1) },
     { id: 'action', label: t.action, thumb: FEATURED_STUDIO_GAMES[5]?.coverUrl || catThumb('action', 5) },
     { id: 'sports', label: t.sports, thumb: catThumb('sports', 6) },
     { id: 'io', label: t.io, thumb: catThumb('io', 2) },
     { id: 'puzzle', label: t.puzzle, thumb: catThumb('puzzle', 3) },
+    { id: 'arcade', label: t.arcade, thumb: catThumb('arcade', 7) },
     { id: 'favorites', label: t.favorites, thumb: FEATURED_STUDIO_GAMES[7]?.coverUrl || '/logo.webp' },
   ];
 
@@ -901,6 +1015,38 @@ export default function App() {
         {!activeGame ? (
           /* ==================== POKI HOMEPAGE BENTO GRID ==================== */
           <main>
+            {isDefaultBento && recentGames.length > 0 && (
+              <section
+                aria-label={t.recentlyPlayed}
+                className="mb-4 bg-white/95 rounded-2xl px-3.5 py-3 shadow-md"
+              >
+                <div className="flex items-center gap-1.5 mb-2 text-xs font-extrabold uppercase tracking-wide text-[#0d223b]">
+                  <Clock className="w-3.5 h-3.5 text-[#0dbbd8]" />
+                  <span>{t.recentlyPlayed}</span>
+                </div>
+                <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {recentGames.map((g) => (
+                    <a
+                      key={`recent-${g.id}`}
+                      href={`/game/${g.slug}/`}
+                      onClick={(e) => {
+                        if (isPlainLeftClick(e)) {
+                          e.preventDefault();
+                          openGame(g);
+                        }
+                      }}
+                      title={g.title}
+                      className="game-tile w-16 h-16 sm:w-20 sm:h-20 shrink-0"
+                    >
+                      {renderGameTileArtwork(g, true)}
+                      <div className="tile-overlay">
+                        <div className="tile-title">{g.title}</div>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
             {(activeCategory !== 'all' || searchQuery.trim()) && (
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 bg-white/95 rounded-2xl px-4 py-2.5 shadow-md">
                 <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#0d223b]">
@@ -1042,7 +1188,7 @@ export default function App() {
 
             {/* SIGNATURE POKI CATEGORY CARDS STRIP (CRAWLABLE LINKS) */}
             <section aria-label="Game Categories" className="mt-7">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 {pokiCategories.map((cat) =>
                   cat.id === 'favorites' ? (
                     <button
@@ -1314,6 +1460,27 @@ export default function App() {
 
                       <button
                         type="button"
+                        onClick={() => void handleShareGame(activeGame)}
+                        className={`poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1.5 ${
+                          shareCopied
+                            ? 'bg-[#e6f5ee] text-[#059669]'
+                            : 'bg-[#eff7fa] text-[#3c6082] hover:bg-[#e0f2f7]'
+                        }`}
+                        title={shareCopied ? t.copied : t.share}
+                        aria-label={t.share}
+                      >
+                        {shareCopied ? (
+                          <Check className="w-4 h-4" />
+                        ) : (
+                          <Share2 className="w-4 h-4" />
+                        )}
+                        <span className="hidden sm:inline">
+                          {shareCopied ? t.copied : t.share}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => {
                           SFX.play('click');
                           setIframeNonce((n) => n + 1);
@@ -1449,16 +1616,31 @@ export default function App() {
             <p className="text-xs font-semibold text-[#4f7296] max-w-md">{t.footerTag}</p>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-5 text-xs font-extrabold text-[#163a63]">
-            {(['about', 'privacy', 'terms', 'contact'] as LegalTab[]).map((tab) => (
+          <nav className="flex flex-wrap items-center gap-4 sm:gap-5 text-xs font-extrabold text-[#163a63]">
+            {installPrompt && (
               <button
-                key={tab}
                 type="button"
-                onClick={() => setLegalTab(tab)}
-                className="hover:text-[#0dbbd8] cursor-pointer transition"
+                onClick={() => void handleInstallPwa()}
+                className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-3 py-1.5 text-xs shadow-sm"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{t.installApp}</span>
+              </button>
+            )}
+            {(['about', 'privacy', 'terms', 'contact'] as LegalTab[]).map((tab) => (
+              <a
+                key={tab}
+                href={`/${tab}/`}
+                onClick={(e) => {
+                  if (isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    openLegal(tab);
+                  }
+                }}
+                className="hover:text-[#0dbbd8] no-underline text-[#163a63] cursor-pointer transition"
               >
                 {t[tab]}
-              </button>
+              </a>
             ))}
           </nav>
         </div>
@@ -1526,7 +1708,7 @@ export default function App() {
         </div>
       )}
 
-      {legalTab && <LegalModal tab={legalTab} lang={lang} onClose={() => setLegalTab(null)} />}
+      {legalTab && <LegalModal tab={legalTab} lang={lang} onClose={closeLegal} />}
     </div>
   );
 }
