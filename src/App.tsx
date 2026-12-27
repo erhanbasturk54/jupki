@@ -38,8 +38,6 @@ import {
   auth,
   db,
   ensureAnonymousSession,
-  handleFirestoreError,
-  OperationType,
   signInWithGoogle,
   signOutUser,
 } from './firebase';
@@ -116,6 +114,7 @@ function getSlugFromPath(): string | null {
 }
 
 function getCategoryFromPath(): FilterCat {
+  if (window.location.hash === '#favorites') return 'favorites';
   const m = window.location.pathname.match(
     /^(?:\/(?:tr|de|es))?\/category\/(popular|racing|shooter|action|sports|io|puzzle|arcade|two-player)\/?$/
   );
@@ -129,6 +128,28 @@ function getLegalFromPath(): LegalTab | null {
 
 const RECENT_STORAGE_KEY = 'jupki_recent_slugs';
 const VOTES_STORAGE_KEY = 'jupki_my_votes';
+const FAVORITES_STORAGE_KEY = 'jupki_favorite_ids';
+
+function loadLocalFavorites(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((id): id is string => typeof id === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveLocalFavorites(ids: Set<string>): void {
+  try {
+    window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(Array.from(ids)));
+  } catch {
+    /* ignore storage quota */
+  }
+}
 
 function loadMyLocalVotes(): Record<string, 1 | -1> {
   try {
@@ -230,7 +251,7 @@ export default function App() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMoreFeed, setHasMoreFeed] = useState(true);
 
-  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => loadLocalFavorites());
 
   const [activeCategory, setActiveCategory] = useState<FilterCat>(() => getCategoryFromPath());
   const [searchQuery, setSearchQuery] = useState(() => {
@@ -403,7 +424,7 @@ export default function App() {
         : translatedInstr || activeGame.instructions || ''
     : '';
 
-  // 1. Firebase Auth + Private Cloud Favorites + Silent Anonymous Presence
+  // 1. Firebase Auth + Local-First & Silent Cloud Favorites + Anonymous Presence
   useEffect(() => {
     let unsubFavs: (() => void) | null = null;
     const unsubAuth = onAuthStateChanged(auth, (u) => {
@@ -411,33 +432,43 @@ export default function App() {
       unsubFavs?.();
       unsubFavs = null;
       if (!u) {
-        setFavoriteIds(new Set());
         if (!isAdminPath()) {
           void ensureAnonymousSession();
         }
         return;
       }
-      if (u.isAnonymous) {
-        setFavoriteIds(new Set());
-        return;
-      }
+      let syncedInitial = false;
       const favQ = query(collection(db, 'favorites'), where('ownerId', '==', u.uid));
       unsubFavs = onSnapshot(
         favQ,
         (snap) => {
-          const next = new Set<string>();
+          const cloudIds = new Set<string>();
           snap.forEach((d) => {
             const data = d.data();
-            if (typeof data.gameId === 'string') next.add(data.gameId);
+            if (typeof data.gameId === 'string') cloudIds.add(data.gameId);
           });
-          setFavoriteIds(next);
-        },
-        (err) => {
-          try {
-            handleFirestoreError(err, OperationType.LIST, 'favorites');
-          } catch {
-            /* logged */
+          if (!syncedInitial) {
+            syncedInitial = true;
+            const localIds = loadLocalFavorites();
+            const merged = new Set<string>([...localIds, ...cloudIds]);
+            saveLocalFavorites(merged);
+            setFavoriteIds(merged);
+            for (const gid of localIds) {
+              if (!cloudIds.has(gid) && /^[a-zA-Z0-9_-]{1,80}$/.test(gid)) {
+                void setDoc(doc(db, 'favorites', `${u.uid}_${gid}`), {
+                  gameId: gid,
+                  ownerId: u.uid,
+                  createdAt: Date.now(),
+                }).catch(() => { /* non-blocking cloud backfill */ });
+              }
+            }
+          } else {
+            saveLocalFavorites(cloudIds);
+            setFavoriteIds(cloudIds);
           }
+        },
+        () => {
+          /* keep local favorites seamlessly if cloud sync is unavailable */
         }
       );
     });
@@ -622,23 +653,29 @@ export default function App() {
   }
 
   async function handleToggleFavorite(gameId: string) {
-    const u = await ensureSignedIn();
-    if (!u) return;
-    const docId = `${u.uid}_${gameId}`;
     const isFav = favoriteIds.has(gameId);
+    const next = new Set(favoriteIds);
+    if (isFav) next.delete(gameId);
+    else next.add(gameId);
+    setFavoriteIds(next);
+    saveLocalFavorites(next);
+    SFX.play('pop');
+
     try {
+      const activeAuthUser = auth.currentUser || (await ensureAnonymousSession());
+      if (!activeAuthUser) return;
+      const docId = `${activeAuthUser.uid}_${gameId}`;
       if (isFav) {
         await deleteDoc(doc(db, 'favorites', docId));
-      } else {
+      } else if (/^[a-zA-Z0-9_-]{1,80}$/.test(gameId)) {
         await setDoc(doc(db, 'favorites', docId), {
           gameId,
-          ownerId: u.uid,
+          ownerId: activeAuthUser.uid,
           createdAt: Date.now(),
         });
       }
-      SFX.play('pop');
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `favorites/${docId}`);
+    } catch {
+      /* local favorites already saved; cloud sync is non-blocking */
     }
   }
 
@@ -817,7 +854,11 @@ export default function App() {
     setActiveCategory(nextCat);
     const homePath = langUrlPrefix ? `${langUrlPrefix}/` : '/';
     const nextPath =
-      nextCat !== 'all' && nextCat !== 'favorites' ? getCategoryHref(nextCat) : homePath;
+      nextCat === 'favorites'
+        ? `${homePath}#favorites`
+        : nextCat !== 'all'
+          ? getCategoryHref(nextCat)
+          : homePath;
     window.history.pushState({}, '', nextPath);
     const seoInfo =
       nextCat !== 'all' && nextCat !== 'favorites'
@@ -825,7 +866,11 @@ export default function App() {
         : null;
     trackAnalytics(
       nextPath,
-      seoInfo ? getCategorySeoCopy(seoInfo, lang).title : t.pageTitle
+      nextCat === 'favorites'
+        ? `${t.favorites} — Jupki`
+        : seoInfo
+          ? getCategorySeoCopy(seoInfo, lang).title
+          : t.pageTitle
     );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1044,6 +1089,35 @@ export default function App() {
               <span className="hidden sm:inline">{t.random}</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => selectCategory('favorites')}
+              className={`hidden sm:inline-flex poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1.5 shadow-sm ${
+                !activeGame && activeCategory === 'favorites'
+                  ? 'bg-[#d61c5c] text-white'
+                  : 'bg-[#fff0f5] hover:bg-[#ffe4ee] text-[#d61c5c]'
+              }`}
+              title={t.favorites}
+              aria-label={t.favorites}
+            >
+              <Heart
+                className="w-4 h-4"
+                fill={favoriteIds.size > 0 || (!activeGame && activeCategory === 'favorites') ? 'currentColor' : 'none'}
+              />
+              <span className="hidden lg:inline">{t.favorites}</span>
+              {favoriteIds.size > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-black ${
+                    !activeGame && activeCategory === 'favorites'
+                      ? 'bg-white/25 text-white'
+                      : 'bg-[#d61c5c] text-white'
+                  }`}
+                >
+                  {favoriteIds.size}
+                </span>
+              )}
+            </button>
+
             {isAdminUser(user) && (
               <button
                 type="button"
@@ -1187,13 +1261,28 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => selectCategory('favorites')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition shadow-sm shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition shadow-sm shrink-0 cursor-pointer ${
                   activeCategory === 'favorites'
                     ? 'bg-[#d61c5c] text-white'
-                    : 'bg-white/95 text-[#0d223b] hover:bg-white'
+                    : 'bg-white/95 text-[#d61c5c] hover:bg-white'
                 }`}
               >
-                {t.favorites}
+                <Heart
+                  className="w-3.5 h-3.5"
+                  fill={activeCategory === 'favorites' || favoriteIds.size > 0 ? 'currentColor' : 'none'}
+                />
+                <span>{t.favorites}</span>
+                {favoriteIds.size > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-black ${
+                      activeCategory === 'favorites'
+                        ? 'bg-white/25 text-white'
+                        : 'bg-[#ffe8ef] text-[#d61c5c]'
+                    }`}
+                  >
+                    {favoriteIds.size}
+                  </span>
+                )}
               </button>
             </nav>
 
@@ -1306,7 +1395,25 @@ export default function App() {
                       )}
 
                       {isFav && (
-                        <span className="absolute top-2.5 right-2.5 bg-white/95 w-6 h-6 rounded-full shadow-md flex items-center justify-center text-[#e11d48]">
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            void handleToggleFavorite(g.id);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              void handleToggleFavorite(g.id);
+                            }
+                          }}
+                          title={t.favorited}
+                          aria-label={t.favorited}
+                          className="absolute top-2.5 right-2.5 z-20 bg-white/95 hover:scale-110 transition w-7 h-7 rounded-full shadow-md flex items-center justify-center text-[#e11d48] cursor-pointer"
+                        >
                           <Heart className="w-3.5 h-3.5" fill="currentColor" />
                         </span>
                       )}
@@ -1321,22 +1428,18 @@ export default function App() {
 
               {filteredGames.length === 0 && !loadingMore && (
                 <div className="mt-8 bg-white rounded-3xl p-8 text-center shadow-xl max-w-md mx-auto">
+                  {activeCategory === 'favorites' && (
+                    <div className="w-12 h-12 rounded-2xl bg-[#fff0f5] text-[#d61c5c] mx-auto mb-3 flex items-center justify-center">
+                      <Heart className="w-6 h-6" />
+                    </div>
+                  )}
                   <h2 className="font-display text-xl font-bold text-[#0d223b] mb-1.5">
-                    {t.emptyTitle}
+                    {activeCategory === 'favorites' ? t.favEmptyTitle || t.emptyTitle : t.emptyTitle}
                   </h2>
-                  <p className="text-xs font-semibold text-[#5a7fa6] mb-5">
-                    {activeCategory === 'favorites' && !user ? t.favSignInHint : t.emptyDesc}
+                  <p className="text-xs font-semibold text-[#5a7fa6] mb-5 leading-relaxed">
+                    {activeCategory === 'favorites' ? t.favSignInHint : t.emptyDesc}
                   </p>
-                  <div className="flex items-center justify-center gap-2">
-                    {activeCategory === 'favorites' && !user && (
-                      <button
-                        type="button"
-                        onClick={() => void ensureSignedIn()}
-                        className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-4 py-2 text-xs"
-                      >
-                        {t.signIn}
-                      </button>
-                    )}
+                  <div className="flex flex-wrap items-center justify-center gap-2">
                     <button
                       type="button"
                       onClick={() => goHome(true)}
@@ -1344,6 +1447,16 @@ export default function App() {
                     >
                       {t.showAll}
                     </button>
+                    {activeCategory === 'favorites' && (
+                      <button
+                        type="button"
+                        onClick={openRandomGame}
+                        className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-4 py-2 text-xs"
+                      >
+                        <Dices className="w-3.5 h-3.5" />
+                        <span>{t.random}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -1394,6 +1507,7 @@ export default function App() {
                       />
                       <span className="font-display font-bold text-[12px] sm:text-[15px] leading-tight uppercase tracking-wide text-[#0d223b] line-clamp-2 break-words min-w-0">
                         {cat.label}
+                        {favoriteIds.size > 0 ? ` (${favoriteIds.size})` : ''}
                       </span>
                     </button>
                   ) : (
