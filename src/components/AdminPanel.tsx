@@ -1782,13 +1782,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
                   <h2 className="font-display text-base font-bold text-[#0d223b]">
-                    Mevcut Vitrin Oyunları ({allPortalGames.length})
+                    Sitedeki Tüm Oyunlar ({allPortalGames.length})
                   </h2>
-                  {portalConfig.hiddenIds.length > 0 && (
-                    <p className="text-[11px] font-bold text-[#6082a5]">
-                      Aktif: {Math.max(0, allPortalGames.length - portalConfig.hiddenIds.length)} · Gizli: {portalConfig.hiddenIds.length}
-                    </p>
-                  )}
+                  <p className="text-[11px] font-bold text-[#6082a5]">
+                    Ana sayfada her gece 00:00’da değişen 100 oyun gösterilir; yeni eklenen tüm oyunlar kendi kategorilerinde otomatik listelenir.
+                    {portalConfig.hiddenIds.length > 0
+                      ? ` · Aktif: ${Math.max(0, allPortalGames.length - portalConfig.hiddenIds.length)} · Gizli: ${portalConfig.hiddenIds.length}`
+                      : ''}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 bg-[#eff8fb] rounded-full px-3.5 py-2 w-full sm:w-64">
                   <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />

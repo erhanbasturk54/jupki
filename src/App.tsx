@@ -222,6 +222,46 @@ const JupkiLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
   />
 );
 
+const HOME_DAILY_LIMIT = 100;
+const DESKTOP_BENTO_2X2_INDICES = new Set([
+  0, 1, 4, 5, 10, 11, 12, 13, 16, 17, 18, 19, 26, 27, 28, 29, 32, 33, 34, 35,
+]);
+
+function getIstanbulDayKey(now = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Istanbul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+  } catch {
+    return todayYMD();
+  }
+}
+
+function seededShuffle<T>(items: readonly T[], seedKey: string): T[] {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedKey.length; i++) {
+    h ^= seedKey.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  const nextRand = () => {
+    h = (h + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const arr = items.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRand() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
 function getMobileBentoSize(idx: number): 'tile-2x2' | 'tile-1x1' | 'tile-2x1' {
   if (idx >= 88) {
     return idx === 88 ? 'tile-2x2' : 'tile-1x1';
@@ -296,8 +336,16 @@ export default function App() {
   const [isPhoneShell, setIsPhoneShell] = useState(() =>
     typeof window !== 'undefined' ? Math.min(window.innerWidth, window.innerHeight) < 600 : false
   );
-  const [mobileGameMenuOpen, setMobileGameMenuOpen] = useState(false);
+  const [stageViewportSize, setStageViewportSize] = useState<{ w: number; h: number }>(() => {
+    if (typeof window === 'undefined') return { w: 0, h: 0 };
+    const vv = window.visualViewport;
+    return {
+      w: Math.round(vv?.width || window.innerWidth),
+      h: Math.round(vv?.height || window.innerHeight),
+    };
+  });
   const [mobileLangOpen, setMobileLangOpen] = useState(false);
+  const [dailySeedKey, setDailySeedKey] = useState<string>(() => getIstanbulDayKey());
 
   const [legalTab, setLegalTab] = useState<LegalTab | null>(() => getLegalFromPath());
   const [recentSlugs, setRecentSlugs] = useState<string[]>(() => loadRecentSlugs());
@@ -308,6 +356,7 @@ export default function App() {
   const [reportedIds, setReportedIds] = useState<Set<string>>(() => new Set());
 
   const stageShellRef = useRef<HTMLDivElement | null>(null);
+  const gameIframeRef = useRef<HTMLIFrameElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   function markGameImageBroken(gameId: string) {
@@ -625,7 +674,6 @@ export default function App() {
   useEffect(() => {
     const onPop = () => {
       setIsFullscreen(false);
-      setMobileGameMenuOpen(false);
       setMobileLangOpen(false);
       const prefix = getLangPrefixFromPath();
       if (prefix) setLangSetting(prefix);
@@ -646,11 +694,70 @@ export default function App() {
     };
   }, []);
 
+  // 3b. Automatic 00:00 (Europe/Istanbul) daily homepage rotation watcher
+  useEffect(() => {
+    const tick = () => {
+      const nextKey = getIstanbulDayKey();
+      setDailySeedKey((prev) => (prev === nextKey ? prev : nextKey));
+    };
+    const timer = window.setInterval(tick, 30000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
   useEffect(() => {
     if (searchDrawerOpen) setTimeout(() => searchInputRef.current?.focus(), 60);
   }, [searchDrawerOpen]);
 
   useEffect(() => {
+    const pulseTimers: number[] = [];
+    const clearPulseTimers = () => {
+      while (pulseTimers.length) {
+        window.clearTimeout(pulseTimers.pop());
+      }
+    };
+
+    const pulseIframeResize = () => {
+      const el = gameIframeRef.current;
+      if (!el) return;
+      el.style.width = 'calc(100% - 1px)';
+      window.requestAnimationFrame(() => {
+        if (gameIframeRef.current) {
+          gameIframeRef.current.style.width = '100%';
+        }
+      });
+    };
+
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      const w = Math.round(vv?.width || window.innerWidth);
+      const h = Math.round(vv?.height || window.innerHeight);
+      setStageViewportSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+      setIsMobileGrid(w < 768);
+      setIsPhoneShell(Math.min(w, h) < 600);
+    };
+
+    const onResizeOrRotate = () => {
+      syncViewport();
+      clearPulseTimers();
+      // iOS Safari & Android Chrome fire orientationchange before visualViewport settles;
+      // re-sync dimensions and nudge the cross-origin game iframe so WebGL canvases fill 100% width.
+      for (const delay of [80, 280, 620]) {
+        pulseTimers.push(
+          window.setTimeout(() => {
+            syncViewport();
+            pulseIframeResize();
+          }, delay)
+        );
+      }
+    };
+
     const onFs = () => {
       const docAny = document as Document & { webkitFullscreenElement?: Element | null };
       if (!document.fullscreenElement && !docAny.webkitFullscreenElement) {
@@ -661,28 +768,39 @@ export default function App() {
         }
         setIsFullscreen(false);
       }
-    };
-    const onResize = () => {
-      setIsMobileGrid(window.innerWidth < 768);
-      setIsPhoneShell(Math.min(window.innerWidth, window.innerHeight) < 600);
+      onResizeOrRotate();
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsFullscreen(false);
-        setMobileGameMenuOpen(false);
         setMobileLangOpen(false);
       }
     };
+
+    syncViewport();
     document.addEventListener('fullscreenchange', onFs);
     document.addEventListener('webkitfullscreenchange', onFs);
-    window.addEventListener('resize', onResize);
-    window.addEventListener('orientationchange', onResize);
+    window.addEventListener('resize', onResizeOrRotate);
+    window.addEventListener('orientationchange', onResizeOrRotate);
+    window.visualViewport?.addEventListener('resize', onResizeOrRotate);
+    try {
+      screen.orientation?.addEventListener?.('change', onResizeOrRotate);
+    } catch {
+      /* ignore */
+    }
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      clearPulseTimers();
       document.removeEventListener('fullscreenchange', onFs);
       document.removeEventListener('webkitfullscreenchange', onFs);
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('orientationchange', onResize);
+      window.removeEventListener('resize', onResizeOrRotate);
+      window.removeEventListener('orientationchange', onResizeOrRotate);
+      window.visualViewport?.removeEventListener('resize', onResizeOrRotate);
+      try {
+        screen.orientation?.removeEventListener?.('change', onResizeOrRotate);
+      } catch {
+        /* ignore */
+      }
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
@@ -769,7 +887,6 @@ export default function App() {
     setAdminMode(false);
     setLegalTab(null);
     setSearchDrawerOpen(false);
-    setMobileGameMenuOpen(false);
     setMobileLangOpen(false);
     setShareCopied(false);
     setIframeNonce(0);
@@ -957,7 +1074,6 @@ export default function App() {
   function goHome(resetFilters = false) {
     SFX.play('click');
     if (isFullscreen || document.fullscreenElement) void exitFullscreenMode();
-    setMobileGameMenuOpen(false);
     setMobileLangOpen(false);
     setAdminMode(false);
     setLegalTab(null);
@@ -975,7 +1091,6 @@ export default function App() {
   function selectCategory(cat: FilterCat) {
     SFX.play('click');
     if (isFullscreen || document.fullscreenElement) void exitFullscreenMode();
-    setMobileGameMenuOpen(false);
     setMobileLangOpen(false);
     setAdminMode(false);
     setLegalTab(null);
@@ -1037,11 +1152,20 @@ export default function App() {
     await lockOrientationForGame(activeGame?.orientation);
   }
 
-  const isDefaultBento =
-    activeCategory === 'all' && !searchQuery.trim() && extraStudioGames.length === 0;
+  const isDefaultBento = activeCategory === 'all' && !searchQuery.trim();
+
+  // Strictly 100 daily-rotating games on homepage (rotates automatically at 00:00 Europe/Istanbul)
+  const dailyHomeGames = useMemo(() => {
+    const extraIdSet = new Set(extraStudioGames.map((ex) => ex.id));
+    const portalPool = allGames.filter((g) => !extraIdSet.has(g.id));
+    return seededShuffle(portalPool, `jupki-${dailySeedKey}`).slice(0, HOME_DAILY_LIMIT);
+  }, [allGames, extraStudioGames, dailySeedKey]);
 
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    if (activeCategory === 'all' && !q) {
+      return dailyHomeGames;
+    }
     return allGames.filter((g) => {
       if (activeCategory === 'favorites' && !favoriteIds.has(g.id)) return false;
       if (activeCategory !== 'all' && activeCategory !== 'favorites') {
@@ -1055,7 +1179,7 @@ export default function App() {
         (g.descriptionTr || '').toLowerCase().includes(q)
       );
     });
-  }, [allGames, activeCategory, searchQuery, favoriteIds]);
+  }, [allGames, dailyHomeGames, activeCategory, searchQuery, favoriteIds]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1140,7 +1264,7 @@ export default function App() {
     );
   }
 
-  const mobileHeroGame = recentGames[0] || allGames[0] || null;
+  const mobileHeroGame = recentGames[0] || dailyHomeGames[0] || allGames[0] || null;
   const mobileHeroIsRecent = recentGames.length > 0;
 
   return (
@@ -1703,7 +1827,9 @@ export default function App() {
                   const sizeClass = isBentoMode
                     ? isMobileGrid
                       ? getMobileBentoSize(idx)
-                      : g.size
+                      : DESKTOP_BENTO_2X2_INDICES.has(idx)
+                        ? 'tile-2x2'
+                        : 'tile-1x1'
                     : 'aspect-square';
                   const showRecentReplayBadge =
                     isMobileGrid && idx === 0 && recentSlugs.includes(g.slug);
@@ -1805,8 +1931,8 @@ export default function App() {
                 </div>
               )}
 
-              {/* LOAD MORE REAL GAMEMONETIZE GAMES BUTTON */}
-              {hasMoreFeed && activeCategory !== 'favorites' && !searchQuery.trim() && (
+              {/* LOAD MORE REAL GAMEMONETIZE GAMES BUTTON (category views only; homepage is strictly 100 daily games) */}
+              {hasMoreFeed && activeCategory !== 'all' && activeCategory !== 'favorites' && !searchQuery.trim() && (
                 <div className="mt-6 flex justify-center">
                   <button
                     type="button"
@@ -2034,6 +2160,11 @@ export default function App() {
                   className={`stage-shell ${
                     isFullscreen || isPhoneImmersiveGame ? 'stage-fullscreen' : ''
                   }`}
+                  style={
+                    isPhoneImmersiveGame && stageViewportSize.w > 0 && stageViewportSize.h > 0
+                      ? { width: stageViewportSize.w, height: stageViewportSize.h }
+                      : undefined
+                  }
                 >
                   <div
                     className={`stage-canvas-wrap ${
@@ -2052,6 +2183,7 @@ export default function App() {
                       <Loader2 className="relative z-10 w-9 h-9 text-white animate-spin drop-shadow" />
                     </div>
                     <iframe
+                      ref={gameIframeRef}
                       key={`${activeGame.id}-${iframeNonce}`}
                       src={activeGame.embedUrl}
                       title={activeGame.title}
@@ -2060,254 +2192,25 @@ export default function App() {
                       allowFullScreen
                     />
 
-                    {/* ICONIC POKI FLOATING LEFT-EDGE TAB (< [Jupki Icon]) ON MOBILE (photo-2.png) */}
+                    {/* ICONIC POKI FLOATING LEFT-EDGE HOME BUTTON (< [Jupki Logo] -> direct home) */}
                     {isPhoneImmersiveGame && (
-                      <div
-                        className="fixed left-0 z-[60] flex items-center bg-white rounded-r-[18px] shadow-[0_6px_22px_rgba(4,30,54,0.3)] pl-1 pr-2 py-1.5 gap-0.5"
-                        style={{ top: 'max(14px, env(safe-area-inset-top))' }}
+                      <button
+                        type="button"
+                        onClick={() => goHome(false)}
+                        className="fixed left-0 z-[60] flex items-center bg-white rounded-r-[18px] shadow-[0_6px_22px_rgba(4,30,54,0.3)] pl-1.5 pr-2 py-1.5 gap-1 active:scale-95 transition cursor-pointer"
+                        style={{ top: 'max(12px, env(safe-area-inset-top))' }}
+                        title={t.backToAll}
+                        aria-label={t.backToAll}
                       >
-                        <button
-                          type="button"
-                          onClick={() => goHome(false)}
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-[#1488f5] active:scale-90 transition cursor-pointer"
-                          title={t.backToAll}
-                          aria-label={t.backToAll}
-                        >
-                          <ChevronLeft className="w-5 h-5 stroke-[2.8]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            SFX.play('click');
-                            setMobileGameMenuOpen((v) => !v);
-                          }}
-                          className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center ring-2 ring-[#0d223b]/10 active:scale-95 transition cursor-pointer bg-[#0dbbd8]"
-                          title={t.gameMenu}
-                          aria-label={t.gameMenu}
-                        >
+                        <ChevronLeft className="w-5 h-5 text-[#1488f5] stroke-[2.8] shrink-0" />
+                        <span className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center ring-2 ring-[#0d223b]/10 bg-[#0dbbd8] shrink-0">
                           <img
                             src="/favicon.png"
                             alt="Jupki"
                             className="w-full h-full object-cover"
                           />
-                        </button>
-                      </div>
-                    )}
-
-                    {/* MOBILE POKI SLIDE-OVER GAME MENU DRAWER (opened by tapping Jupki icon on left pill) */}
-                    {isPhoneImmersiveGame && mobileGameMenuOpen && (
-                      <div
-                        className="fixed inset-0 z-[70] bg-[#061426]/65 backdrop-blur-sm flex"
-                        onClick={(e) => {
-                          if (e.target === e.currentTarget) setMobileGameMenuOpen(false);
-                        }}
-                      >
-                        <div
-                          className="bg-white w-[84vw] max-w-[330px] h-full overflow-y-auto shadow-2xl rounded-r-3xl p-4 space-y-4"
-                          style={{
-                            paddingTop: 'max(16px, env(safe-area-inset-top))',
-                            paddingBottom: 'max(20px, env(safe-area-inset-bottom))',
-                          }}
-                        >
-                          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#eaf4f8]">
-                            <img src="/logo.webp" alt="Jupki" className="h-7 w-auto object-contain" />
-                            <button
-                              type="button"
-                              onClick={() => setMobileGameMenuOpen(false)}
-                              className="w-8 h-8 rounded-full bg-[#eff8fb] text-[#0d223b] flex items-center justify-center cursor-pointer"
-                              aria-label="Close menu"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-
-                          {/* Current Game Info */}
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-2xl overflow-hidden shrink-0 shadow-sm bg-[#0c233c]">
-                              {renderGameTileArtwork(activeGame, true, true)}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="font-display text-base font-bold text-[#0d223b] leading-tight truncate">
-                                {activeGame.title}
-                              </div>
-                              <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eff7fa] text-[#0b8da3] text-[10px] font-extrabold">
-                                <Smartphone
-                                  className={`w-3 h-3 ${
-                                    activeGame.orientation !== 'portrait' ? 'rotate-90' : ''
-                                  }`}
-                                />
-                                <span>
-                                  {activeGame.orientation === 'portrait'
-                                    ? t.portraitLabel
-                                    : t.landscapeLabel}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Primary Controls: Fullscreen Orientation Lock + Reload */}
-                          <div className="grid grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setMobileGameMenuOpen(false);
-                                void toggleFullscreen();
-                              }}
-                              className="btn-jupki bg-[#0d223b] text-white py-2.5 px-3 text-xs shadow-sm"
-                            >
-                              {isFullscreen ? (
-                                <Minimize2 className="w-4 h-4" />
-                              ) : (
-                                <Maximize2 className="w-4 h-4" />
-                              )}
-                              <span>{isFullscreen ? t.exitFullscreen : t.fullscreen}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                SFX.play('click');
-                                setIframeNonce((n) => n + 1);
-                                setMobileGameMenuOpen(false);
-                              }}
-                              className="btn-jupki bg-[#0dbbd8] text-white py-2.5 px-3 text-xs shadow-sm"
-                            >
-                              <RotateCcw className="w-4 h-4" />
-                              <span>{t.restart}</span>
-                            </button>
-                          </div>
-
-                          {/* Like / Dislike, Favorite, Share, Report */}
-                          {(() => {
-                            const st = voteStats[activeGame.id] || { likes: 0, dislikes: 0 };
-                            const totalVotes = st.likes + st.dislikes;
-                            const pct = totalVotes > 0 ? Math.round((st.likes / totalVotes) * 100) : null;
-                            const myV = myVotes[activeGame.id];
-                            return (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <div className="inline-flex items-center bg-[#eff7fa] rounded-full p-0.5 gap-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleVoteGame(activeGame.id, 1)}
-                                    title={t.like}
-                                    aria-label={t.like}
-                                    className={`poki-icon-btn h-8 px-2.5 text-xs font-extrabold gap-1 ${
-                                      myV === 1
-                                        ? 'bg-[#10b981] text-white'
-                                        : 'text-[#3c6082] hover:bg-white'
-                                    }`}
-                                  >
-                                    <ThumbsUp className="w-3.5 h-3.5" />
-                                    {pct !== null && <span className="text-[11px]">%{pct}</span>}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleVoteGame(activeGame.id, -1)}
-                                    title={t.dislike}
-                                    aria-label={t.dislike}
-                                    className={`poki-icon-btn w-8 h-8 ${
-                                      myV === -1
-                                        ? 'bg-[#f43f5e] text-white'
-                                        : 'text-[#5a7fa6] hover:bg-white'
-                                    }`}
-                                  >
-                                    <ThumbsDown className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-
-                                <button
-                                  type="button"
-                                  onClick={() => void handleToggleFavorite(activeGame.id)}
-                                  className={`poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1.5 ${
-                                    favoriteIds.has(activeGame.id)
-                                      ? 'bg-[#ffe8ef] text-[#d61c5c]'
-                                      : 'bg-[#eff7fa] text-[#3c6082]'
-                                  }`}
-                                >
-                                  <Heart
-                                    className="w-4 h-4"
-                                    fill={favoriteIds.has(activeGame.id) ? 'currentColor' : 'none'}
-                                  />
-                                  <span>{favoriteIds.has(activeGame.id) ? t.favorited : t.favorite}</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => void handleShareGame(activeGame)}
-                                  className={`poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1.5 ${
-                                    shareCopied
-                                      ? 'bg-[#e6f5ee] text-[#059669]'
-                                      : 'bg-[#eff7fa] text-[#3c6082]'
-                                  }`}
-                                >
-                                  {shareCopied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-                                  <span>{shareCopied ? t.copied : t.share}</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => void handleReportGame(activeGame)}
-                                  disabled={reportedIds.has(activeGame.id)}
-                                  className={`poki-icon-btn px-3 h-9 text-xs font-extrabold gap-1 ${
-                                    reportedIds.has(activeGame.id)
-                                      ? 'bg-[#fef3c7] text-[#b45309]'
-                                      : 'bg-[#eff7fa] text-[#5a7fa6]'
-                                  }`}
-                                >
-                                  <Flag className="w-3.5 h-3.5" />
-                                  <span>{reportedIds.has(activeGame.id) ? t.reportedThanks : t.reportGame}</span>
-                                </button>
-                              </div>
-                            );
-                          })()}
-
-                          {/* Related Games Quick Switcher */}
-                          <div>
-                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#5a7fa6] mb-2">
-                              {t.nextGames}
-                            </div>
-                            <div className="grid grid-cols-3 gap-2">
-                              {relatedGames.slice(0, 6).map((g) => (
-                                <a
-                                  key={`mob-rel-${g.id}`}
-                                  href={`/game/${g.slug}/`}
-                                  onClick={(e) => {
-                                    if (isPlainLeftClick(e)) {
-                                      e.preventDefault();
-                                      openGame(g);
-                                    }
-                                  }}
-                                  className="game-tile aspect-square rounded-xl"
-                                  aria-label={`Play ${g.title}`}
-                                >
-                                  {renderGameTileArtwork(g, true)}
-                                </a>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Short Description / Instructions */}
-                          {(displayDescription || displayInstructions) && (
-                            <div className="bg-[#f5fafc] rounded-2xl p-3 space-y-2 text-xs font-semibold text-[#426285] leading-relaxed">
-                              {displayDescription && <p className="m-0">{displayDescription}</p>}
-                              {displayInstructions && (
-                                <p className="m-0 pt-2 border-t border-[#e1f0f6] text-[#0d223b]">
-                                  <strong className="text-[#0b8da3]">{t.howToPlay}: </strong>
-                                  {displayInstructions}
-                                </p>
-                              )}
-                            </div>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => goHome(false)}
-                            className="btn-jupki w-full bg-[#1488f5] text-white py-2.5 text-xs shadow-md"
-                          >
-                            <Home className="w-4 h-4" />
-                            <span>{t.backToAll}</span>
-                          </button>
-                        </div>
-                      </div>
+                        </span>
+                      </button>
                     )}
 
                     {/* DESKTOP / TABLET FLOATING FULLSCREEN CONTROLS */}

@@ -347,9 +347,8 @@ body.jupki-fs-lock {
 .stage-shell.stage-fullscreen {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+  width: 100%;
+  height: 100%;
   z-index: 9999;
   border-radius: 0;
   background: #000000;
@@ -367,6 +366,12 @@ body.jupki-fs-lock {
   max-height: none;
   aspect-ratio: auto;
   background: #000000;
+}
+
+.stage-fullscreen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .stage-canvas-wrap canvas {
