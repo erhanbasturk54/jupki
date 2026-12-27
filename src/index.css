@@ -271,33 +271,33 @@ html, body {
 .stage-canvas-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 640 / 420;
-  max-height: 74vh;
+  aspect-ratio: 16 / 9;
+  min-height: 240px;
+  max-height: 78vh;
   background: #06101d;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   user-select: none;
-  container-type: size;
 }
 
-.stage-canvas-wrap.stage-dom {
-  aspect-ratio: auto;
-  height: min(440px, 70vh);
-  min-height: 390px;
+.stage-canvas-wrap.stage-portrait {
+  aspect-ratio: 9 / 14;
+  max-height: 76vh;
 }
 
 @media (min-width: 640px) {
-  .stage-canvas-wrap.stage-dom {
-    aspect-ratio: 640 / 420;
-    height: auto;
-    min-height: 420px;
+  .stage-canvas-wrap,
+  .stage-canvas-wrap.stage-portrait {
+    aspect-ratio: 16 / 9;
+    min-height: 460px;
+    max-height: 78vh;
   }
 }
 
 .stage-fullscreen .stage-canvas-wrap,
-.stage-fullscreen .stage-canvas-wrap.stage-dom {
+.stage-fullscreen .stage-canvas-wrap.stage-portrait {
   max-height: calc(100vh - 68px);
   height: calc(100vh - 68px);
   aspect-ratio: auto;

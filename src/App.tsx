@@ -15,16 +15,15 @@ import {
   Globe,
   Heart,
   Home,
+  Loader2,
   LogIn,
   LogOut,
   Maximize2,
   Plus,
   RotateCcw,
   Search,
+  Sparkles,
   Trash2,
-  Trophy,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -36,7 +35,6 @@ import {
   signOutUser,
 } from './firebase';
 import {
-  CONTROLS_TR,
   COPY,
   detectSystemLang,
   LANGUAGES,
@@ -45,19 +43,20 @@ import {
   type LangCode,
   type LangSetting,
 } from './i18n';
+import type { CommunityGameDoc, GameCategory } from './games/catalog';
 import {
-  BUILTIN_GAMES,
-  type CommunityGameDoc,
-  type GameCategory,
-  type GameScoreDoc,
-  type PortalGame,
-} from './games/catalog';
-import { GAME_ENGINES, type GameInstance } from './games/engines';
+  FEATURED_STUDIO_GAMES,
+  fetchMoreStudioGames,
+  GAMEPIX_SID,
+  type StudioCategory,
+  type StudioGame,
+} from './games/realCatalog';
 import { SFX } from './games/sfx';
 import { AddGameModal } from './components/AddGameModal';
 import { LegalModal, type LegalTab } from './components/LegalModal';
 
-type FilterCat = 'all' | 'popular' | GameCategory | 'community' | 'favorites';
+type AnyGame = StudioGame | CommunityGameDoc;
+type FilterCat = 'all' | 'popular' | StudioCategory | 'community' | 'favorites';
 
 function slugify(str: string): string {
   return (
@@ -69,10 +68,9 @@ function slugify(str: string): string {
   );
 }
 
-function getGameFromUrl(allGames: PortalGame[]): PortalGame | null {
+function getSlugFromPath(): string | null {
   const m = window.location.pathname.match(/^\/game\/([a-z0-9-]+)\/?$/);
-  if (!m) return null;
-  return allGames.find((g) => g.slug === m[1]) || null;
+  return m ? m[1] : null;
 }
 
 const JupkiLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
@@ -110,67 +108,81 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authBanner, setAuthBanner] = useState<{ msg: string; fallbackUrl?: string } | null>(null);
 
+  const [extraStudioGames, setExtraStudioGames] = useState<StudioGame[]>([]);
+  const [feedPage, setFeedPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMoreFeed, setHasMoreFeed] = useState(true);
+  const fetchedCatsRef = useRef<Set<string>>(new Set());
+
   const [communityGames, setCommunityGames] = useState<CommunityGameDoc[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
-  const [leaderboard, setLeaderboard] = useState<GameScoreDoc[]>([]);
-  const [myBestScores, setMyBestScores] = useState<Record<string, number>>({});
 
   const [activeCategory, setActiveCategory] = useState<FilterCat>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchDrawerOpen, setSearchDrawerOpen] = useState(false);
 
-  const [activeGameSlug, setActiveGameSlug] = useState<string | null>(() => {
-    const m = window.location.pathname.match(/^\/game\/([a-z0-9-]+)\/?$/);
-    return m ? m[1] : null;
-  });
-
-  const [liveScore, setLiveScore] = useState(0);
-  const [scoreStatus, setScoreStatus] = useState<string | null>(null);
-  const [muted, setMuted] = useState(SFX.isMuted());
+  const [activeGameSlug, setActiveGameSlug] = useState<string | null>(() => getSlugFromPath());
+  const [iframeNonce, setIframeNonce] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
-  const stageRef = useRef<HTMLDivElement | null>(null);
   const stageShellRef = useRef<HTMLDivElement | null>(null);
-  const engineRef = useRef<GameInstance | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const myBestRef = useRef<Record<string, number>>({});
-  myBestRef.current = myBestScores;
 
-  const allGames: PortalGame[] = useMemo(
-    () => [...BUILTIN_GAMES, ...communityGames],
-    [communityGames]
-  );
+  const allGames: AnyGame[] = useMemo(() => {
+    const seen = new Set<string>();
+    const list: AnyGame[] = [];
+    for (const g of [...FEATURED_STUDIO_GAMES, ...extraStudioGames, ...communityGames]) {
+      if (seen.has(g.slug)) continue;
+      seen.add(g.slug);
+      list.push(g);
+    }
+    return list;
+  }, [extraStudioGames, communityGames]);
 
-  const activeGame: PortalGame | null = useMemo(() => {
+  const activeGame: AnyGame | null = useMemo(() => {
     if (!activeGameSlug) return null;
-    return allGames.find((g) => g.slug === activeGameSlug) || null;
-  }, [activeGameSlug, allGames]);
+    const found = allGames.find((g) => g.slug === activeGameSlug);
+    if (found) return found;
+    // Allow direct deep-links to any valid GamePix namespace
+    const clean = activeGameSlug.replace(/[^a-z0-9-]/g, '');
+    if (!clean) return null;
+    const title = clean
+      .split('-')
+      .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+      .join(' ');
+    return {
+      id: `gp-${clean}`,
+      slug: clean,
+      title,
+      categories: ['arcade'],
+      size: 'tile-1x1',
+      description: t.studioTag,
+      coverUrl: `https://img.gamepix.com/games/${clean}/icon/${clean}.png?w=320`,
+      embedUrl: `https://play.gamepix.com/${clean}/embed?sid=${GAMEPIX_SID}`,
+      orientation: 'all',
+      provider: 'GamePix',
+      kind: 'studio',
+    };
+  }, [activeGameSlug, allGames, t.studioTag]);
 
   useEffect(() => {
     document.title = activeGame ? `${activeGame.title} — Jupki` : t.pageTitle;
   }, [activeGame?.title, t.pageTitle]);
 
-  // 1. Auth + private favorites + personal best scores
+  // 1. Firebase Auth + Private Cloud Favorites
   useEffect(() => {
     let unsubFavs: (() => void) | null = null;
-    let unsubMyScores: (() => void) | null = null;
-
     const unsubAuth = onAuthStateChanged(auth, (u) => {
       setUser(u);
       unsubFavs?.();
       unsubFavs = null;
-      unsubMyScores?.();
-      unsubMyScores = null;
-
       if (!u) {
         setFavoriteIds(new Set());
-        setMyBestScores({});
         return;
       }
-
       const favQ = query(collection(db, 'favorites'), where('ownerId', '==', u.uid));
       unsubFavs = onSnapshot(
         favQ,
@@ -186,34 +198,14 @@ export default function App() {
           try { handleFirestoreError(err, OperationType.LIST, 'favorites'); } catch { /* logged */ }
         }
       );
-
-      const myScoreQ = query(collection(db, 'scores'), where('ownerId', '==', u.uid));
-      unsubMyScores = onSnapshot(
-        myScoreQ,
-        (snap) => {
-          const map: Record<string, number> = {};
-          snap.forEach((d) => {
-            const data = d.data();
-            if (typeof data.gameId === 'string' && typeof data.score === 'number') {
-              map[data.gameId] = Math.max(map[data.gameId] || 0, data.score);
-            }
-          });
-          setMyBestScores(map);
-        },
-        (err) => {
-          try { handleFirestoreError(err, OperationType.LIST, 'scores'); } catch { /* logged */ }
-        }
-      );
     });
-
     return () => {
       unsubAuth();
       unsubFavs?.();
-      unsubMyScores?.();
     };
   }, []);
 
-  // 2. Public community games catalog
+  // 2. Public Community Games
   useEffect(() => {
     const unsub = onSnapshot(
       collection(db, 'games'),
@@ -248,80 +240,16 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // 3. Global leaderboard for active game
+  // 3. Browser history popstate
   useEffect(() => {
-    if (!activeGame) {
-      setLeaderboard([]);
-      return;
-    }
-    const q = query(collection(db, 'scores'), where('gameId', '==', activeGame.id));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const rows: GameScoreDoc[] = [];
-        snap.forEach((d) => {
-          const data = d.data();
-          if (typeof data.score === 'number') {
-            rows.push({
-              id: d.id,
-              gameId: String(data.gameId || activeGame.id),
-              ownerId: String(data.ownerId || ''),
-              playerName: String(data.playerName || 'Player'),
-              score: data.score,
-              updatedAt: Number(data.updatedAt || 0),
-            });
-          }
-        });
-        rows.sort((a, b) => b.score - a.score || a.updatedAt - b.updatedAt);
-        setLeaderboard(rows.slice(0, 10));
-      },
-      (err) => {
-        try { handleFirestoreError(err, OperationType.LIST, 'scores'); } catch { /* logged */ }
-      }
-    );
-    return () => unsub();
-  }, [activeGame?.id]);
-
-  useEffect(() => {
-    const onPop = () => {
-      const found = getGameFromUrl(allGames);
-      setActiveGameSlug(found ? found.slug : null);
-    };
+    const onPop = () => setActiveGameSlug(getSlugFromPath());
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [allGames]);
+  }, []);
 
   useEffect(() => {
     if (searchDrawerOpen) setTimeout(() => searchInputRef.current?.focus(), 60);
   }, [searchDrawerOpen]);
-
-  // Mount built-in HTML5 game engine
-  useEffect(() => {
-    engineRef.current?.unmount();
-    engineRef.current = null;
-    setLiveScore(0);
-    setScoreStatus(null);
-
-    if (!activeGame || activeGame.kind !== 'builtin' || !stageRef.current) return;
-    const factory = GAME_ENGINES[activeGame.id];
-    if (!factory) return;
-
-    const inst = factory(stageRef.current, {
-      onScore: (sc) => setLiveScore(sc),
-      onGameOver: (finalSc) => {
-        if (finalSc > 0 && auth.currentUser && finalSc > (myBestRef.current[activeGame.id] || 0)) {
-          void saveHighScore(activeGame.id, finalSc, true);
-        }
-      },
-      getBest: () => myBestRef.current[activeGame.id] || 0,
-    });
-    engineRef.current = inst;
-
-    return () => {
-      inst.unmount();
-      if (engineRef.current === inst) engineRef.current = null;
-    };
-  }, [activeGame?.id, activeGame?.kind]);
 
   useEffect(() => {
     const onFs = () => {
@@ -330,6 +258,53 @@ export default function App() {
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
+
+  // Auto-enrich selected category with live real games from GamePix API
+  useEffect(() => {
+    const cat = activeCategory;
+    if (
+      cat === 'all' ||
+      cat === 'popular' ||
+      cat === 'favorites' ||
+      cat === 'community' ||
+      fetchedCatsRef.current.has(cat)
+    ) {
+      return;
+    }
+    fetchedCatsRef.current.add(cat);
+    setLoadingMore(true);
+    fetchMoreStudioGames(1, cat)
+      .then(({ games }) => {
+        if (games.length > 0) {
+          setExtraStudioGames((prev) => [...prev, ...games]);
+        }
+      })
+      .catch(() => { /* fallback to curated games */ })
+      .finally(() => setLoadingMore(false));
+  }, [activeCategory]);
+
+  async function handleLoadMoreGames() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    SFX.play('click');
+    try {
+      const targetCat =
+        activeCategory === 'favorites' || activeCategory === 'community'
+          ? 'all'
+          : activeCategory;
+      const nextPage = feedPage + 1;
+      const { games, hasMore } = await fetchMoreStudioGames(nextPage, targetCat);
+      setFeedPage(nextPage);
+      setHasMoreFeed(hasMore);
+      if (games.length > 0) {
+        setExtraStudioGames((prev) => [...prev, ...games]);
+      }
+    } catch {
+      /* ignore transient network errors */
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function ensureSignedIn(): Promise<User | null> {
     if (auth.currentUser) return auth.currentUser;
@@ -342,35 +317,6 @@ export default function App() {
       setAuthBanner({ msg: res.errorMessage, fallbackUrl: res.popupFallbackUrl });
     }
     return null;
-  }
-
-  async function saveHighScore(gameId: string, scoreVal: number, silent = false) {
-    if (scoreVal <= 0) return;
-    const u = silent ? auth.currentUser : await ensureSignedIn();
-    if (!u) return;
-
-    const cleanScore = Math.min(1000000, Math.max(0, Math.floor(scoreVal)));
-    const prev = myBestRef.current[gameId] || 0;
-    if (cleanScore <= prev) {
-      if (!silent) setScoreStatus(`${t.best}: ${prev}`);
-      return;
-    }
-
-    const docId = `${gameId}_${u.uid}`;
-    const playerName = (u.displayName || u.email?.split('@')[0] || 'Player').slice(0, 50);
-    try {
-      await setDoc(doc(db, 'scores', docId), {
-        gameId,
-        ownerId: u.uid,
-        playerName,
-        score: cleanScore,
-        updatedAt: Date.now(),
-      });
-      setScoreStatus(t.scoreSaved);
-      SFX.play('win');
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `scores/${docId}`);
-    }
   }
 
   async function handleToggleFavorite(gameId: string) {
@@ -404,52 +350,51 @@ export default function App() {
   }) {
     const u = await ensureSignedIn();
     if (!u) throw new Error('Please sign in with Google first to publish a game.');
-
-    const slug = `${slugify(payload.title)}-${Math.floor(100 + Math.random() * 899)}`;
-    const authorName = (u.displayName || u.email?.split('@')[0] || 'Creator').slice(0, 60);
-    try {
-      await addDoc(collection(db, 'games'), {
-        title: payload.title,
-        slug,
-        embedUrl: payload.embedUrl,
-        category: payload.category,
-        description: payload.description,
-        accentColor: payload.accentColor,
-        icon: payload.icon,
-        ownerId: u.uid,
-        authorName,
-        createdAt: Date.now(),
-      });
-      SFX.play('win');
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, 'games');
-    }
+    const slug = `${slugify(payload.title)}-${Math.random().toString(36).slice(2, 6)}`;
+    const authorName = (u.displayName || u.email?.split('@')[0] || 'Creator').slice(0, 50);
+    await addDoc(collection(db, 'games'), {
+      title: payload.title,
+      slug,
+      embedUrl: payload.embedUrl,
+      category: payload.category,
+      description: payload.description,
+      accentColor: payload.accentColor,
+      icon: payload.icon,
+      ownerId: u.uid,
+      authorName,
+      createdAt: Date.now(),
+    });
+    SFX.play('win');
+    setActiveCategory('community');
+    setActiveGameSlug(null);
+    window.history.pushState({}, '', '/');
   }
 
-  async function handleDeleteCommunityGame(game: CommunityGameDoc) {
-    if (!user || user.uid !== game.ownerId) return;
+  async function handleDeleteCommunityGame(g: CommunityGameDoc) {
+    if (!user || user.uid !== g.ownerId) return;
     try {
-      await deleteDoc(doc(db, 'games', game.id));
+      await deleteDoc(doc(db, 'games', g.id));
+      SFX.play('click');
       goHome();
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `games/${game.id}`);
+      handleFirestoreError(err, OperationType.DELETE, `games/${g.id}`);
     }
   }
 
-  function openGame(game: PortalGame) {
+  function openGame(g: AnyGame) {
     SFX.play('click');
     setSearchDrawerOpen(false);
-    setActiveGameSlug(game.slug);
-    window.history.pushState({}, '', `/game/${game.slug}`);
+    setIframeNonce(0);
+    setActiveGameSlug(g.slug);
+    window.history.pushState({}, '', `/game/${g.slug}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function goHome(resetCat = false) {
+  function goHome(resetFilters = false) {
     SFX.play('click');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    setIsFullscreen(false);
     setActiveGameSlug(null);
-    if (resetCat) {
+    if (resetFilters) {
       setActiveCategory('all');
       setSearchQuery('');
     }
@@ -467,18 +412,14 @@ export default function App() {
     SFX.play('click');
     const el = stageShellRef.current;
     if (!el) return;
-    if (!document.fullscreenElement && el.requestFullscreen) {
-      el.requestFullscreen()
-        .then(() => setIsFullscreen(true))
-        .catch(() => setIsFullscreen((v) => !v));
-    } else if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
+    if (!document.fullscreenElement) {
+      el.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => setIsFullscreen((v) => !v));
     } else {
-      setIsFullscreen((v) => !v);
+      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => setIsFullscreen(false));
     }
   }
 
-  const isFilteredView = activeCategory !== 'all' || searchQuery.trim() !== '';
+  const isDefaultBento = activeCategory === 'all' && !searchQuery.trim() && extraStudioGames.length === 0 && communityGames.length === 0;
 
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -490,38 +431,40 @@ export default function App() {
         activeCategory !== 'favorites' &&
         activeCategory !== 'community'
       ) {
-        if (g.kind === 'builtin') {
-          if (!g.categories.includes(activeCategory)) return false;
+        if (g.kind === 'studio') {
+          if (!g.categories.includes(activeCategory as StudioCategory | 'popular')) return false;
         } else {
-          if (g.category !== activeCategory) return false;
+          if (activeCategory === 'popular' || g.category !== activeCategory) return false;
         }
       }
-      if (q) {
-        const cats = g.kind === 'builtin' ? g.categories.join(' ') : g.category;
-        if (!g.title.toLowerCase().includes(q) && !cats.includes(q)) return false;
-      }
-      return true;
+      if (!q) return true;
+      const cats = g.kind === 'studio' ? g.categories.join(' ') : g.category;
+      return (
+        g.title.toLowerCase().includes(q) ||
+        cats.toLowerCase().includes(q) ||
+        g.description.toLowerCase().includes(q)
+      );
     });
   }, [allGames, activeCategory, searchQuery, favoriteIds]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return allGames;
+    if (!q) return allGames.slice(0, 15);
     return allGames.filter((g) => {
-      const cats = g.kind === 'builtin' ? g.categories.join(' ') : g.category;
-      return g.title.toLowerCase().includes(q) || cats.includes(q);
+      const cats = g.kind === 'studio' ? g.categories.join(' ') : g.category;
+      return g.title.toLowerCase().includes(q) || cats.toLowerCase().includes(q);
     });
   }, [allGames, searchQuery]);
 
   const pokiCategories: { id: FilterCat; label: string; thumb: string }[] = [
-    { id: 'popular', label: t.popular, thumb: '/covers/subway.webp' },
-    { id: 'arcade', label: t.arcade, thumb: '/covers/drivemad.webp' },
-    { id: 'action', label: t.action, thumb: '/covers/moto.webp' },
-    { id: 'puzzle', label: t.puzzle, thumb: '/covers/bubbles.webp' },
-    { id: 'reflex', label: t.reflex, thumb: '/covers/geodash.webp' },
-    { id: 'classic', label: t.classic, thumb: '/covers/pacmaze.webp' },
-    { id: 'community', label: t.community, thumb: '/covers/hole.webp' },
-    { id: 'favorites', label: t.favorites, thumb: '/covers/slither.webp' },
+    { id: 'popular', label: t.popular, thumb: 'https://img.gamepix.com/games/moto-x3m-spooky-land/icon/moto-x3m-spooky-land.png?w=160' },
+    { id: 'racing', label: t.racing, thumb: 'https://img.gamepix.com/games/jump-rally/icon/jump-rally.png?w=160' },
+    { id: 'shooter', label: t.shooter, thumb: 'https://img.gamepix.com/games/funny-shooter-2/icon/funny-shooter-2.png?w=160' },
+    { id: 'action', label: t.action, thumb: 'https://img.gamepix.com/games/bomber-friends/icon/bomber-friends.png?w=160' },
+    { id: 'sports', label: t.sports, thumb: 'https://img.gamepix.com/games/curve-kick/icon/curve-kick.png?w=160' },
+    { id: 'io', label: t.io, thumb: 'https://img.gamepix.com/games/worm-hunt-snake-game-io-zone/icon/worm-hunt-snake-game-io-zone.png?w=160' },
+    { id: 'puzzle', label: t.puzzle, thumb: 'https://img.gamepix.com/games/prism-match-3d/icon/prism-match-3d.png?w=160' },
+    { id: 'favorites', label: t.favorites, thumb: 'https://img.gamepix.com/games/drop-planets/icon/drop-planets.png?w=160' },
   ];
 
   const relatedGames = useMemo(
@@ -531,13 +474,13 @@ export default function App() {
   const leftRailGames = relatedGames.slice(0, 4);
   const rightRailGames = relatedGames.slice(4, 8);
 
-  function renderGameTileArtwork(g: PortalGame) {
-    if (g.kind === 'builtin') {
+  function renderGameTileArtwork(g: AnyGame) {
+    if (g.kind === 'studio') {
       return (
         <img
           src={g.coverUrl}
           alt={g.title}
-          loading="eager"
+          loading="lazy"
           decoding="async"
           className="tile-art w-full h-full object-cover"
         />
@@ -555,11 +498,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Main Container */}
       <div className="flex-1 w-full max-w-[1320px] mx-auto px-3 sm:px-5 pt-3.5 sm:pt-5 pb-12">
-        {/* UNIFIED CLEAN TOP HEADER BAR (Perfect Alignment on Every Screen!) */}
+        {/* UNIFIED CLEAN TOP HEADER BAR */}
         <header className="poki-topbar px-3 sm:px-4 py-2.5 mb-4 flex items-center justify-between gap-2.5">
-          {/* Left: Brand Logo + Home (on game view) */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
@@ -582,7 +523,6 @@ export default function App() {
             )}
           </div>
 
-          {/* Center: Clean Search Bar (Desktop) */}
           <div className="hidden md:flex items-center gap-2 bg-[#eff8fb] border border-[#dceef5] rounded-full px-3.5 py-2 flex-1 max-w-sm">
             <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />
             <input
@@ -607,9 +547,7 @@ export default function App() {
             )}
           </div>
 
-          {/* Right: Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Mobile Search Button */}
             <button
               type="button"
               onClick={() => {
@@ -639,15 +577,6 @@ export default function App() {
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={2.8} />
               <span className="hidden sm:inline">{t.addGame}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMuted(SFX.toggle())}
-              className="hidden sm:inline-flex poki-icon-btn w-9 h-9 bg-[#eff8fb] hover:bg-[#dff2f8] text-[#0d223b]"
-              aria-label="Toggle Sound"
-            >
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
 
             <div className="inline-flex items-center bg-[#eff8fb] rounded-full px-2.5 h-9">
@@ -694,7 +623,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => void ensureSignedIn()}
-                className="btn-jupki bg-[#0dbbd8] text-white px-3 sm:px-3.5 h-9 text-xs shadow-sm"
+                className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-3 sm:px-3.5 py-2 text-xs shadow-sm"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t.signIn}</span>
@@ -703,13 +632,9 @@ export default function App() {
           </div>
         </header>
 
-        {/* Auth Fallback Banner */}
         {authBanner && (
-          <div
-            role="alert"
-            className="mb-4 bg-white rounded-2xl px-4 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0d223b]"
-          >
-            <span>{authBanner.msg}</span>
+          <div className="mb-4 bg-white rounded-2xl px-4 py-3 shadow-lg flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#0d223b]">{authBanner.msg}</span>
             <div className="flex items-center gap-2">
               {authBanner.fallbackUrl && (
                 <a
@@ -724,7 +649,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAuthBanner(null)}
-                className="text-[#5a7fa6] hover:text-[#0d223b] p-1 cursor-pointer"
+                className="text-xs font-bold text-[#5a7fa6] hover:text-[#0d223b] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -732,48 +657,43 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== HOME VIEW ==================== */}
         {!activeGame ? (
+          /* ==================== POKI HOMEPAGE BENTO GRID ==================== */
           <main>
-            {/* Active Category Reset Pill */}
-            {isFilteredView && (
-              <div className="flex items-center justify-between gap-2 mb-3.5">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      SFX.play('click');
-                      setActiveCategory('all');
-                      setSearchQuery('');
-                    }}
-                    className="btn-jupki bg-white text-[#0d223b] px-3.5 py-1.5 text-xs shadow-md"
-                  >
-                    <Home className="w-3.5 h-3.5 text-[#0dbbd8]" />
-                    <span>{t.all}</span>
-                  </button>
-                  {activeCategory !== 'all' && (
-                    <span className="bg-[#ffe03b] text-[#0d223b] px-3 py-1 rounded-full text-xs font-black uppercase shadow-sm">
-                      {pokiCategories.find((c) => c.id === activeCategory)?.label}
-                    </span>
-                  )}
+            {(activeCategory !== 'all' || searchQuery.trim()) && (
+              <div className="mb-4 flex items-center justify-between bg-white/95 rounded-2xl px-4 py-2.5 shadow-md">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#0d223b]">
+                  <span className="capitalize">
+                    {searchQuery.trim()
+                      ? `"${searchQuery.trim()}"`
+                      : t[activeCategory] || activeCategory}
+                  </span>
+                  <span className="text-xs font-bold text-[#5a7fa6]">({filteredGames.length})</span>
                 </div>
-                <span className="text-xs font-extrabold text-white/95 drop-shadow">
-                  {filteredGames.length} games
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory('all');
+                    setSearchQuery('');
+                  }}
+                  className="btn-jupki bg-[#eff8fb] text-[#0b8da3] px-3 py-1 text-xs"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>{t.showAll}</span>
+                </button>
               </div>
             )}
 
-            {/* SYMMETRICAL ZERO-GAP POKI BENTO GRID */}
-            <section aria-label="Jupki Game Playground">
-              <div className={isFilteredView ? 'poki-filtered-grid' : 'poki-grid'}>
+            <section aria-label="Featured Games">
+              <div className={isDefaultBento || (activeCategory === 'all' && !searchQuery.trim()) ? 'poki-grid' : 'poki-filtered-grid'}>
                 {filteredGames.map((g) => {
-                  const sizeClass = isFilteredView
-                    ? 'aspect-square'
-                    : g.kind === 'builtin'
-                    ? g.size
-                    : 'tile-1x1';
-                  const best = myBestScores[g.id] || 0;
                   const isFav = favoriteIds.has(g.id);
+                  const sizeClass =
+                    activeCategory === 'all' && !searchQuery.trim()
+                      ? g.kind === 'studio'
+                        ? g.size
+                        : 'tile-1x1'
+                      : 'aspect-square';
 
                   return (
                     <button
@@ -785,7 +705,7 @@ export default function App() {
                     >
                       {renderGameTileArtwork(g)}
 
-                      {g.kind === 'builtin' && g.badge && (
+                      {g.kind === 'studio' && g.badge && (
                         <span
                           className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-white shadow-md uppercase"
                           style={{ background: g.badgeColor }}
@@ -799,16 +719,11 @@ export default function App() {
                         </span>
                       )}
 
-                      {best > 0 ? (
-                        <span className="absolute top-2.5 right-2.5 bg-white/95 text-[#0d223b] px-2 py-0.5 rounded-full text-[10px] font-extrabold shadow-md inline-flex items-center gap-1">
-                          <Trophy className="w-3 h-3 text-[#f59e0b]" />
-                          {best}
-                        </span>
-                      ) : isFav ? (
+                      {isFav && (
                         <span className="absolute top-2.5 right-2.5 bg-white/95 w-6 h-6 rounded-full shadow-md flex items-center justify-center text-[#e11d48]">
                           <Heart className="w-3.5 h-3.5" fill="currentColor" />
                         </span>
-                      ) : null}
+                      )}
 
                       <div className="tile-overlay">
                         <div className="tile-title">{g.title}</div>
@@ -818,7 +733,7 @@ export default function App() {
                 })}
               </div>
 
-              {filteredGames.length === 0 && (
+              {filteredGames.length === 0 && !loadingMore && (
                 <div className="mt-8 bg-white rounded-3xl p-8 text-center shadow-xl max-w-md mx-auto">
                   <h2 className="font-display text-xl font-bold text-[#0d223b] mb-1.5">
                     {t.emptyTitle}
@@ -847,6 +762,25 @@ export default function App() {
                       {t.showAll}
                     </button>
                   </div>
+                </div>
+              )}
+
+              {/* LOAD MORE REAL STUDIO GAMES BUTTON */}
+              {hasMoreFeed && activeCategory !== 'favorites' && activeCategory !== 'community' && !searchQuery.trim() && (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={() => void handleLoadMoreGames()}
+                    className="btn-jupki bg-white hover:bg-[#fffdf0] text-[#0d223b] px-6 py-3 text-sm shadow-xl border-2 border-white/80 disabled:opacity-70"
+                  >
+                    {loadingMore ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-[#0ca6c2]" />
+                    ) : (
+                      <Sparkles className="w-4 h-4 text-[#f59e0b]" />
+                    )}
+                    <span>{loadingMore ? t.loadingMore : t.loadMore}</span>
+                  </button>
                 </div>
               )}
             </section>
@@ -879,7 +813,7 @@ export default function App() {
             </section>
           </main>
         ) : (
-          /* ==================== POKI GAME PLAY PAGE ==================== */
+          /* ==================== POKI REAL GAME PLAY PAGE ==================== */
           <section aria-label="Game Stage">
             <div className="grid grid-cols-1 xl:grid-cols-[118px_1fr_118px] gap-4 items-start">
               {/* Left Thumbnail Rail */}
@@ -900,28 +834,37 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Center Stage + Info + Global Leaderboard */}
+              {/* Center Real Game Stage */}
               <div className="min-w-0 space-y-4">
                 <div ref={stageShellRef} className={`stage-shell ${isFullscreen ? 'stage-fullscreen' : ''}`}>
                   <div
                     className={`stage-canvas-wrap ${
-                      activeGame.kind === 'builtin' &&
-                      ['game2048', 'memory', 'xox', 'mole', 'mines', 'colorpop'].includes(activeGame.id)
-                        ? 'stage-dom'
+                      activeGame.kind === 'studio' && activeGame.orientation === 'portrait'
+                        ? 'stage-portrait'
                         : ''
                     }`}
                   >
-                    {activeGame.kind === 'builtin' ? (
-                      <div ref={stageRef} className="w-full h-full flex items-center justify-center" />
-                    ) : (
-                      <iframe
-                        src={activeGame.embedUrl}
-                        title={activeGame.title}
-                        className="w-full h-full border-0 bg-black"
-                        allow="fullscreen; autoplay; gamepad"
-                        sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"
-                      />
+                    {activeGame.kind === 'studio' && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <img
+                          src={activeGame.bannerUrl || activeGame.coverUrl}
+                          alt=""
+                          className="absolute inset-0 w-full h-full object-cover opacity-30 blur-md scale-110"
+                        />
+                        <Loader2 className="relative z-10 w-9 h-9 text-white animate-spin drop-shadow" />
+                      </div>
                     )}
+                    <iframe
+                      key={`${activeGame.id}-${iframeNonce}`}
+                      src={activeGame.embedUrl}
+                      title={activeGame.title}
+                      className="relative z-20 w-full h-full border-0 bg-transparent"
+                      allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope; clipboard-write; web-share"
+                      allowFullScreen
+                      {...(activeGame.kind === 'community'
+                        ? { sandbox: 'allow-scripts allow-same-origin allow-pointer-lock allow-popups' }
+                        : {})}
+                    />
                   </div>
 
                   {/* Signature Poki Crisp White Bottom Bar */}
@@ -936,34 +879,15 @@ export default function App() {
                         </h1>
                         <div className="flex items-center gap-2 text-xs font-bold text-[#5a7fa6]">
                           <span>
-                            {activeGame.kind === 'builtin'
-                              ? t.byOriginals
+                            {activeGame.kind === 'studio'
+                              ? t.studioTag
                               : `by ${activeGame.authorName}`}
                           </span>
-                          {activeGame.kind === 'builtin' && (
-                            <>
-                              <span>·</span>
-                              <span className="text-[#0b94ad] font-extrabold">
-                                {t.score}: {liveScore}
-                              </span>
-                            </>
-                          )}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                      {activeGame.kind === 'builtin' && liveScore > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => void saveHighScore(activeGame.id, liveScore, false)}
-                          className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-3.5 py-2 text-xs shadow-sm"
-                        >
-                          <Trophy className="w-3.5 h-3.5" />
-                          <span>{t.saveScore}</span>
-                        </button>
-                      )}
-
                       <button
                         type="button"
                         onClick={() => void handleToggleFavorite(activeGame.id)}
@@ -984,28 +908,15 @@ export default function App() {
 
                       <button
                         type="button"
-                        onClick={() => setMuted(SFX.toggle())}
-                        className="poki-icon-btn w-9 h-9 bg-[#eff7fa] hover:bg-[#e0f2f7] text-[#0d223b]"
-                        aria-label="Toggle Sound"
+                        onClick={() => {
+                          SFX.play('click');
+                          setIframeNonce((n) => n + 1);
+                        }}
+                        className="poki-icon-btn w-9 h-9 bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white"
+                        title={t.restart}
                       >
-                        {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                        <RotateCcw className="w-4 h-4" />
                       </button>
-
-                      {activeGame.kind === 'builtin' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            SFX.play('click');
-                            setLiveScore(0);
-                            setScoreStatus(null);
-                            engineRef.current?.restart();
-                          }}
-                          className="poki-icon-btn w-9 h-9 bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white"
-                          title={t.restart}
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                        </button>
-                      )}
 
                       {activeGame.kind === 'community' && user && user.uid === activeGame.ownerId && (
                         <button
@@ -1021,83 +932,43 @@ export default function App() {
                       <button
                         type="button"
                         onClick={toggleFullscreen}
-                        className="poki-icon-btn w-9 h-9 bg-[#0d223b] hover:bg-[#173c66] text-white"
-                        aria-label="Fullscreen"
+                        className="poki-icon-btn px-3 h-9 bg-[#0d223b] hover:bg-[#173c66] text-white text-xs font-extrabold gap-1.5"
+                        aria-label={t.fullscreen}
+                        title={t.fullscreen}
                       >
                         <Maximize2 className="w-4 h-4" />
+                        <span className="hidden sm:inline">{t.fullscreen}</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Below Stage: Controls + Global Leaderboard */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Game Info Card */}
+                {activeGame.description && (
                   <div className="bg-white rounded-2xl p-5 shadow-lg">
-                    <div className="flex items-center justify-between mb-2.5">
+                    <div className="flex items-center justify-between mb-2">
                       <span className="bg-[#e3f8fb] text-[#0b8da3] px-3 py-0.5 rounded-full text-[11px] font-extrabold tracking-wider">
-                        {t.controls}
+                        {t.aboutGame}
                       </span>
-                      {scoreStatus && (
-                        <span className="text-xs font-extrabold text-[#15803d]">{scoreStatus}</span>
+                      {activeGame.kind === 'studio' && (
+                        <span className="text-xs font-extrabold text-[#5a7fa6]">
+                          {activeGame.categories.map((c) => t[c] || c).join(' · ')}
+                        </span>
                       )}
                     </div>
                     <p className="text-sm font-semibold text-[#2b4d70] leading-relaxed">
-                      {activeGame.kind === 'builtin'
-                        ? lang === 'tr' && CONTROLS_TR[activeGame.id]
-                          ? CONTROLS_TR[activeGame.id]
-                          : activeGame.controls
-                        : activeGame.description}
+                      {activeGame.description}
                     </p>
-                    {activeGame.kind === 'builtin' && (
-                      <div className="mt-3.5 pt-3 border-t border-[#edf5fa] flex items-center justify-between text-xs font-extrabold text-[#4c6f91]">
-                        <span>{t.best}: {myBestScores[activeGame.id] || 0}</span>
-                        <span>{activeGame.categories.map((c) => t[c] || c).join(' · ')}</span>
-                      </div>
-                    )}
                   </div>
+                )}
 
-                  {activeGame.kind === 'builtin' && (
-                    <div className="bg-white rounded-2xl p-5 shadow-lg">
-                      <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#0d223b] flex items-center gap-1.5 mb-3">
-                        <Trophy className="w-4 h-4 text-[#f59e0b]" />
-                        {t.leaderboard}
-                      </h2>
-                      {leaderboard.length === 0 ? (
-                        <p className="text-xs font-semibold text-[#6084a8] py-3.5 text-center bg-[#f4fbfd] rounded-xl">
-                          {t.noScoresYet}
-                        </p>
-                      ) : (
-                        <ol className="space-y-1.5">
-                          {leaderboard.slice(0, 5).map((row, idx) => (
-                            <li
-                              key={row.id}
-                              className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-extrabold ${
-                                idx === 0
-                                  ? 'bg-[#fff6c7] text-[#5e3a00]'
-                                  : row.ownerId === user?.uid
-                                  ? 'bg-[#e3f8fb] text-[#096b7d]'
-                                  : 'bg-[#f6fafc] text-[#1e4269]'
-                              }`}
-                            >
-                              <span className="truncate pr-2">
-                                {idx + 1}. {row.playerName}
-                              </span>
-                              <span className="font-black tabular-nums">{row.score}</span>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Mobile/Tablet Related Games Grid */}
-                <div className="xl:hidden">
+                {/* Related Games Grid */}
+                <div>
                   <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white drop-shadow mb-2.5 px-1">
                     {t.nextGames}
                   </h2>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                    {relatedGames.slice(0, 10).map((g) => (
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                    {relatedGames.slice(0, 12).map((g) => (
                       <button
                         key={g.id}
                         type="button"
