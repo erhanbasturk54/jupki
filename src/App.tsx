@@ -173,6 +173,7 @@ export default function App() {
     updatedAt: 0,
   });
   const [customGames, setCustomGames] = useState<StudioGame[]>([]);
+  const [brokenGameIds, setBrokenGameIds] = useState<Set<string>>(() => new Set());
   const [iframeNonce, setIframeNonce] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -181,17 +182,27 @@ export default function App() {
   const stageShellRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  function markGameImageBroken(gameId: string) {
+    setBrokenGameIds((prev) => {
+      if (prev.has(gameId)) return prev;
+      const next = new Set(prev);
+      next.add(gameId);
+      return next;
+    });
+  }
+
   const allGames: StudioGame[] = useMemo(() => {
     const hidden = new Set(portalConfig.hiddenIds);
     const seen = new Set<string>();
     const list: StudioGame[] = [];
     for (const g of [...customGames, ...FEATURED_STUDIO_GAMES, ...extraStudioGames]) {
-      if (hidden.has(g.id) || seen.has(g.slug)) continue;
+      const hasCover = Boolean(g.coverUrl && g.coverUrl.trim());
+      if (!hasCover || brokenGameIds.has(g.id) || hidden.has(g.id) || seen.has(g.slug)) continue;
       seen.add(g.slug);
       list.push(g);
     }
     return list;
-  }, [customGames, extraStudioGames, portalConfig.hiddenIds]);
+  }, [customGames, extraStudioGames, portalConfig.hiddenIds, brokenGameIds]);
 
   const activeGame: StudioGame | null = useMemo(() => {
     if (!activeGameSlug) return null;
@@ -666,9 +677,16 @@ export default function App() {
         loading={eager ? 'eager' : 'lazy'}
         fetchPriority={highPriority ? 'high' : undefined}
         decoding="async"
+        onLoad={(e) => {
+          if (e.currentTarget.naturalWidth < 32 || e.currentTarget.naturalHeight < 32) {
+            markGameImageBroken(g.id);
+          }
+        }}
         onError={(e) => {
           if (g.bannerUrl && e.currentTarget.src !== g.bannerUrl) {
             e.currentTarget.src = g.bannerUrl;
+          } else {
+            markGameImageBroken(g.id);
           }
         }}
         className="tile-art w-full h-full object-cover"
@@ -1039,6 +1057,11 @@ export default function App() {
                         width={48}
                         height={48}
                         loading="lazy"
+                        onError={(e) => {
+                          if (!e.currentTarget.src.endsWith('/icon-512.png')) {
+                            e.currentTarget.src = '/icon-512.png';
+                          }
+                        }}
                         className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-sm"
                       />
                       <span className="font-display font-bold text-sm sm:text-[15px] uppercase tracking-wide text-[#0d223b] truncate">
@@ -1063,6 +1086,11 @@ export default function App() {
                         width={48}
                         height={48}
                         loading="lazy"
+                        onError={(e) => {
+                          if (!e.currentTarget.src.endsWith('/icon-512.png')) {
+                            e.currentTarget.src = '/icon-512.png';
+                          }
+                        }}
                         className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-sm"
                       />
                       <span className="font-display font-bold text-sm sm:text-[15px] uppercase tracking-wide text-[#0d223b] truncate">
@@ -1232,6 +1260,9 @@ export default function App() {
                       <img
                         src={activeGame.bannerUrl || activeGame.coverUrl}
                         alt=""
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
                         className="absolute inset-0 w-full h-full object-cover opacity-30 blur-md scale-110"
                       />
                       <Loader2 className="relative z-10 w-9 h-9 text-white animate-spin drop-shadow" />

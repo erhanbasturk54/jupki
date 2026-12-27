@@ -192,6 +192,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   // Game Manager state
   const [gmFeed, setGmFeed] = useState<StudioGame[]>([]);
+  const [brokenFeedIds, setBrokenFeedIds] = useState<Set<string>>(() => new Set());
   const [gmPage, setGmPage] = useState(2);
   const [gmLoading, setGmLoading] = useState(false);
   const [gmSearch, setGmSearch] = useState('');
@@ -805,6 +806,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   });
 
   const filteredGmFeed = gmFeed.filter((g) => {
+    if (!g.coverUrl || brokenFeedIds.has(g.id)) return false;
     const q = gmSearch.trim().toLowerCase();
     if (!q) return true;
     return g.title.toLowerCase().includes(q) || g.categories.join(' ').toLowerCase().includes(q);
@@ -1648,7 +1650,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             alt={g.title}
                             className="w-12 h-12 rounded-xl object-cover shrink-0"
                             onError={(e) => {
-                              if (g.bannerUrl) e.currentTarget.src = g.bannerUrl;
+                              if (g.bannerUrl && e.currentTarget.src !== g.bannerUrl) {
+                                e.currentTarget.src = g.bannerUrl;
+                              } else {
+                                setBrokenFeedIds((prev) => {
+                                  if (prev.has(g.id)) return prev;
+                                  const next = new Set(prev);
+                                  next.add(g.id);
+                                  return next;
+                                });
+                              }
                             }}
                           />
                           <div className="min-w-0 flex-1">
@@ -1717,6 +1728,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <img
                         src={g.coverUrl}
                         alt={g.title}
+                        onError={(e) => {
+                          if (g.bannerUrl && e.currentTarget.src !== g.bannerUrl) {
+                            e.currentTarget.src = g.bannerUrl;
+                          } else if (!e.currentTarget.src.endsWith('/icon-512.png')) {
+                            e.currentTarget.src = '/icon-512.png';
+                          }
+                        }}
                         className="w-12 h-12 rounded-xl object-cover shrink-0"
                       />
                       <div className="min-w-0 flex-1">

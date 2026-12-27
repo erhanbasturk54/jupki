@@ -534,7 +534,7 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "size": "tile-1x1",
     "description": "Unleash your inner warrior in Stick Legends: Saiya Clash, an action-packed fighting game! Command fierce stickman heroes, master explosive energy blasts, and conquer epic martial arts tournaments. Experience lightning-fast combat, transform into legendary fighters, and battle your way to ultimate supremacy in this thrilling adventure.",
     "instructions": "WASD or Arrow Keys to move M to dash N to kamehameha T to taunt U to block I to punch and O to shoot energy blasts",
-    "coverUrl": "https://img.gamemonetize.com/ne2l5d556o67a9f4gebz5g2ocsaeoq35/512x512.jpg",
+    "coverUrl": "https://img.gamemonetize.com/ne2l5d556o67a9f4gebz5g2ocsaeoq35/512x384.jpg",
     "bannerUrl": "https://img.gamemonetize.com/ne2l5d556o67a9f4gebz5g2ocsaeoq35/512x384.jpg",
     "embedUrl": "https://html5.gamemonetize.co/ne2l5d556o67a9f4gebz5g2ocsaeoq35/",
     "orientation": "landscape",
@@ -709,7 +709,7 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "size": "tile-2x2",
     "description": "Experience the pinnacle of motorsport engineering and elite driving skill. The Ultimate Velocity Series pushes professional racers to their absolute limits across legendary tracks. Feel the intense competition, master high-speed cornering, and battle for ultimate championship glory where every fraction of a second decides victory.",
     "instructions": "WASD or Arrow keys to drive Space to brake C to change camera view Tap to interact",
-    "coverUrl": "https://img.gamemonetize.com/p40tbr7jlearpcyjtnicxkxn1tf266ev/512x512.jpg",
+    "coverUrl": "https://img.gamemonetize.com/p40tbr7jlearpcyjtnicxkxn1tf266ev/512x384.jpg",
     "bannerUrl": "https://img.gamemonetize.com/p40tbr7jlearpcyjtnicxkxn1tf266ev/512x384.jpg",
     "embedUrl": "https://html5.gamemonetize.co/p40tbr7jlearpcyjtnicxkxn1tf266ev/",
     "orientation": "landscape",
@@ -927,12 +927,17 @@ export async function fetchMoreStudioGames(
   const items = Array.isArray(data) ? data : [];
 
   const games: StudioGame[] = items
-    .filter((it) => it && it.id && it.title && it.url && it.thumb)
+    .filter((it) => {
+      if (!it || !it.id || !it.title || !it.url || typeof it.thumb !== 'string') return false;
+      const thumb = it.thumb.trim();
+      return /^https?:\/\/.+\.(jpg|jpeg|png|webp)(\?.*)?$/i.test(thumb);
+    })
     .map((it) => {
       const title = decodeEntities(it.title);
       const cat = mapRawCategory(it.category, it.tags);
       const w = Number(it.width) || 1280;
       const h = Number(it.height) || 720;
+      const thumb = it.thumb.trim();
       return {
         id: `gm-${it.id}`,
         slug: makeSlug(title, it.id),
@@ -941,8 +946,9 @@ export async function fetchMoreStudioGames(
         size: 'tile-1x1',
         description: trimClean(it.description || '', 420),
         instructions: trimClean(it.instructions || '', 260),
-        coverUrl: it.thumb.replace('/512x384.jpg', '/512x512.jpg'),
-        bannerUrl: it.thumb,
+        // Use GameMonetize's official guaranteed thumb directly (many games have no 512x512.jpg variant)
+        coverUrl: thumb,
+        bannerUrl: thumb,
         embedUrl: it.url,
         orientation: h > w ? 'portrait' : 'landscape',
         provider: 'GameMonetize',
