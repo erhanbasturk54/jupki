@@ -271,9 +271,7 @@ html, body {
 .stage-canvas-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  min-height: 240px;
-  max-height: 78vh;
+  height: clamp(380px, 60svh, 520px);
   background: #06101d;
   display: flex;
   align-items: center;
@@ -283,13 +281,13 @@ html, body {
 }
 
 .stage-canvas-wrap.stage-portrait {
-  aspect-ratio: 9 / 14;
-  max-height: 76vh;
+  height: clamp(460px, 68svh, 620px);
 }
 
 @media (min-width: 640px) {
   .stage-canvas-wrap,
   .stage-canvas-wrap.stage-portrait {
+    height: auto;
     aspect-ratio: 16 / 9;
     min-height: 460px;
     max-height: 78vh;

@@ -108,6 +108,74 @@ export function saveLangSetting(setting: LangSetting): void {
   }
 }
 
+const memTranslateCache = new Map<string, string>();
+
+function readCachedTranslation(key: string): string | null {
+  if (memTranslateCache.has(key)) return memTranslateCache.get(key)!;
+  try {
+    const val = window.localStorage.getItem(key);
+    if (val) {
+      memTranslateCache.set(key, val);
+      return val;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function writeCachedTranslation(key: string, val: string): void {
+  memTranslateCache.set(key, val);
+  try {
+    window.localStorage.setItem(key, val);
+  } catch {
+    /* ignore quota errors */
+  }
+}
+
+/**
+ * Translates English game descriptions / instructions into the visitor's active language
+ * using a free CORS-enabled public endpoint and caches results in localStorage.
+ */
+export async function translateGameText(
+  cacheId: string,
+  text: string,
+  targetLang: LangCode,
+  signal?: AbortSignal
+): Promise<string> {
+  const clean = (text || '').trim();
+  if (!clean || targetLang === 'en') return clean;
+
+  const cacheKey = `jupki_tr_${targetLang}_${cacheId}`;
+  const cached = readCachedTranslation(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const snippet = clean.slice(0, 480);
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(snippet)}&langpair=en|${targetLang}`;
+    const res = await fetch(url, { signal });
+    if (!res.ok) return clean;
+    const data = (await res.json()) as {
+      responseStatus?: number;
+      quotaFinished?: boolean;
+      responseData?: { translatedText?: string };
+    };
+    const translated = data?.responseData?.translatedText?.trim();
+    if (
+      data?.responseStatus === 200 &&
+      !data?.quotaFinished &&
+      translated &&
+      !translated.toUpperCase().includes('MYMEMORY WARNING')
+    ) {
+      writeCachedTranslation(cacheKey, translated);
+      return translated;
+    }
+  } catch {
+    /* keep original text if aborted or offline */
+  }
+  return clean;
+}
+
 export const COPY: Record<LangCode, Record<string, string>> = {
   en: {
     autoLabel: 'Auto',

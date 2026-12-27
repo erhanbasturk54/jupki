@@ -9,7 +9,9 @@ export interface StudioGame {
   badge?: string;
   badgeColor?: string;
   description: string;
+  descriptionTr?: string;
   instructions?: string;
+  instructionsTr?: string;
   coverUrl: string;
   bannerUrl?: string;
   embedUrl: string;
@@ -39,7 +41,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "provider": "GameMonetize",
     "kind": "studio",
     "badge": "HOT",
-    "badgeColor": "#ef4444"
+    "badgeColor": "#ef4444",
+    "descriptionTr": "Car Drift 3 Mod, iki farklı moda sahip hızlı bir 3D arcade yarış oyunudur. 3 tur boyunca 4 rakibe karşı yarış veya Drift moduna geçerek virajlardan kayıp yüksek kombo puanları topla. Asfalt, buz ya da çamur zeminleri seçip yol tutuş farkını hisset. 8 farklı arabadan dilediğini seç, boyasını ve jantlarını değiştir, egzoz ve neon alt aydınlatma tak.",
+    "instructionsTr": "Bilgisayar: WASD veya Ok tuşları ile sür, Boşluk ile el freni/drift, R ile piste dön, P ile duraklat, C ile kamera değiştir. Mobil: Soldan yönlendir, sağdaki GAZ, FREN ve DRIFT butonlarını kullan."
   },
   {
     "id": "gm-98753",
@@ -60,7 +64,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "provider": "GameMonetize",
     "kind": "studio",
     "badge": "HOT",
-    "badgeColor": "#ff385c"
+    "badgeColor": "#ff385c",
+    "descriptionTr": "ROTA 5v5: Tactical Street FPS, yüksek tempolu 5'e 5 taktiksel 3D nişancı oyunudur! Street Syndicate veya SWAT SpecOps ekibini seç; 12 farklı 4K operatör kostümü, Molotof kokteyli, çift tabanca, balistik kalkan, araçlı baskınlar ve FPV dronlarla sokak çatışmalarında takımını zafere taşı.",
+    "instructionsTr": "Bilgisayar: WASD hareket, Shift koşu, Boşluk zıplama, C kayma, Sol Tık ateş, Sağ Tık nişan, R şarjör, E etkileşim, 1-3/Q silah değiştir, G el bombası, H ilk yardım. Mobil: Tam dokunmatik kontroller ve otomatik nişan."
   },
   {
     "id": "gm-96132",
@@ -81,7 +87,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "provider": "GameMonetize",
     "kind": "studio",
     "badge": "HOT",
-    "badgeColor": "#06b6d4"
+    "badgeColor": "#06b6d4",
+    "descriptionTr": "Snake Rush 3D, arenadaki yemleri toplayarak büyüdüğün eğlenceli bir 3D yılan kapışması oyunudur. Küçük başla, etraftaki yemleri toplayıp uzadıkça kendinden küçük rakipleri avla ve daha büyük yılanlardan ustaca kaçarak liderliğe yüksel.",
+    "instructionsTr": "Bilgisayar ve Mobil: Oynamak ve yılanı yönlendirmek için ekrana tıklayıp/dokunup sürükle."
   },
   {
     "id": "gm-101852",
@@ -101,7 +109,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "provider": "GameMonetize",
     "kind": "studio",
     "badge": "NEW",
-    "badgeColor": "#8b5cf6"
+    "badgeColor": "#8b5cf6",
+    "descriptionTr": "Cube 2048, gerçekçi fizik motoruna sahip sürükleyici bir sayı birleştirme bulmacasıdır. Parkur boyunca nişan alıp küpünü fırlat, aynı sayıdaki küpleri çarpıştırarak iki katına çıkar. Üst üste hızlı birleştirmelerle kombo puanı kazan ve 2048 küpüne ulaş!",
+    "instructionsTr": "Bilgisayar ve Mobil: Nişan almak için sola/sağa sürükle, küpü fırlatmak için bırak."
   },
   {
     "id": "gm-92388",
@@ -122,7 +132,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "provider": "GameMonetize",
     "kind": "studio",
     "badge": "HOT",
-    "badgeColor": "#f97316"
+    "badgeColor": "#f97316",
+    "descriptionTr": "RampVortex X: Mega Bike Stunts, devasa rampalarda ve zorlu parkurlarda güçlü motosikletlerle akrobasi yaptığın heyecan verici bir 3D motor oyunudur. İnanılmaz sıçrayışlar gerçekleştir, havada dengeni koru, tehlikeli engelleri aş ve akrobasi ustası ol!",
+    "instructionsTr": "W / Yukarı Ok: Gaz · S / Aşağı Ok: Fren ve Geri · A / Sol Ok: Sola Dön · D / Sağ Ok: Sağa Dön."
   },
   {
     "id": "gm-101716",
@@ -143,7 +155,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "provider": "GameMonetize",
     "kind": "studio",
     "badge": "NEW",
-    "badgeColor": "#ef4444"
+    "badgeColor": "#ef4444",
+    "descriptionTr": "DOOR BLOX 50 Doors Hotel Horror oyununda perili otelden 50 kapıyı geçerek kaç! Tek başına, bot arkadaşınla veya 4 kişiye kadar çevrimiçi oyna. Işıklar titrediğinde dolaplara saklan, anahtarları bul, altın topla, eğlenceli kostümler aç ve her kapının ardındaki canavarlardan sağ kurtul.",
+    "instructionsTr": "Bilgisayar: WASD veya Ok tuşları ile hareket et, fare ile etrafa bak ve tıkla. Mobil: Ekrandaki dokunmatik joystick ve aksiyon butonlarını kullan."
   },
   {
     "id": "gm-99887",
@@ -161,7 +175,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/oeq629zkjc0j67ct12hrfp64wg0g1wvp/",
     "orientation": "portrait",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Penalty Blitz: Soccer Cup'ta kritik penaltıyı gole çevir ve kalede devleş! Kaleciyi ters köşeye yatırmak için kavisli şutlar çek, ardından rakip şutlara zamanında dokunarak kurtarış yap. Üç eleme turunu kazanıp kupayı kaldır veya Günlük 8 modunda hareketli hedefleri vur.",
+    "instructionsTr": "Şut çekmek için toptan kaleye doğru kaydır (kavis için yay çiz). Kaleciyken parlayan hedefe zamanında dokun. Bilgisayarda Ok tuşları + Boşluk, duraklatmak için Esc."
   },
   {
     "id": "gm-95815",
@@ -180,7 +196,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/b3vfzl7dfuss4gwo4t1ky1tklel2uaju/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Zippy Obby: Stage Sprint, lav denizinin üzerinde 8 farklı dünya ve 64 bölümden oluşan renkli bir 3D parkur (obby) oyunudur. Uçan adalardan atla, dönen çubuklar ve sallanan çekiçlerden kaç, yıldız topla, evcil hayvan çıkar ve sonsuz Gökyüzü Kulesi'ne tırman.",
+    "instructionsTr": "Bilgisayar: WASD / Ok tuşları hareket, Boşluk zıplama (havada çift zıplama), Shift atılma, Q/E veya fare kamera, P duraklat. Mobil: Sol joystick ile yürü, ZIPLA ve ATIL butonlarını kullan."
   },
   {
     "id": "gm-99913",
@@ -198,7 +216,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/3tuut7si7yrkuirc2za9ns2nwihfhqqq/",
     "orientation": "portrait",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Rooftop Hoops, şehrin çatılarında oynanan keyifli bir basketbol atış oyunudur. Nişan almak için sürükleyip bırak, panyadan sektir veya deliksiz basketlerle seri yakala. Hareketli potalar ve rüzgârla dolu 36 görevi tamamla, Günlük 10 veya Hayatta Kalma modunda rekor kır.",
+    "instructionsTr": "Atışı ayarlamak için ekrana basılı tutup sürükle ve bırak. Hareketli potalarda ve rüzgârda ön alarak nişan al. Bilgisayarda fare veya Ok tuşları + Boşluk, duraklatmak için Esc."
   },
   {
     "id": "gm-101212",
@@ -215,7 +235,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/6oc43yrowcvraoyd6a690xvh5gbuxko0/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Stickman Conquest'te çöp adam ordunu kur ve kaleleri fethet! Altın ve kristal çıkar; kılıçlı, okçu, mızraklı, kalkanlı, şifacı ve koçbaşı birlikleri eğitip düşman kalesine yürü. Ok Yağmuru ve Savaş Çığlığı yeteneklerini kullan veya dilediğin askerin kontrolünü doğrudan eline al!",
+    "instructionsTr": "Bilgisayar: Birlik butonlarıyla asker eğit; Geri Çekil, Savun, Saldır komutlarını ver. Bir askere tıklayarak A/D ile yürüt, Boşluk ile saldır, Esc ile bırak. Mobil: Dokunmatik butonlar ve kaydırma."
   },
   {
     "id": "gm-100776",
@@ -236,7 +258,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "provider": "GameMonetize",
     "kind": "studio",
     "badge": "HOT",
-    "badgeColor": "#ff385c"
+    "badgeColor": "#ff385c",
+    "descriptionTr": "Zombie Frontier 3D'de bitmeyen mutant zombi dalgalarına karşı hayatta kal! 6 elit özel kuvvet askerinden birini seç, patlayan araçların arasından sıyrıl, paraşütle inen ikmal kutularını kap ve Zincirleme Yıldırım, Dönen Testere, Buz Mermisi ve Lazer Dron gibi güçlü yetenek kombinasyonları kur.",
+    "instructionsTr": "Bilgisayar: WASD / Ok tuşları hareket, Boşluk takla, G bomba, T taret, 1-8 / Q / E silah değiştir, C kamera, Sol Tık ateş. Mobil: Sanal joystick ve sağdaki yetenek butonları."
   },
   {
     "id": "gm-100485",
@@ -254,7 +278,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/t6gi99jid6uc995x9tzicwh1sjpyuuip/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "APEX RUSH 3D, telefon, tablet ve bilgisayar için yüksek hızlı bir otoyol yarış oyunudur. Trafikten makas atarak geç, araçlara yakın geçip kombo ve nitro doldur, altın topla ve rekorunu geliştir. 21 özgün arabayı açıp boyasını, jantlarını ve neonlarını özelleştir.",
+    "instructionsTr": "Mobil: Sol/sağ butonları, kaydırma, direksiyon veya telefonu eğerek yönlendir; NITRO ile hızlan, FREN ile yavaşla. Bilgisayar: A/D veya Ok tuşları yön, W/Yukarı/Boşluk nitro, S/Aşağı fren."
   },
   {
     "id": "gm-95509",
@@ -267,7 +293,7 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     ],
     "size": "tile-2x2",
     "description": "Special Strike JS is a fast-paced 3D first-person shooter featuring 4v4 Team Deathmatch battles against intelligent bots. Choose your team, customize your soldier, and select from six weapons. Explore 10 unique maps, including urban streets, desert markets, industrial complexes, a luxury mansion, and an airport terminal. Each round lasts three minutes, and the team with the most kills wins.",
-    "instructions": "WASD move middot Mouse aim middot Click fire middot R reload middot 1 ndash 6 weapons middot Space jump middot C toggle crouch middot Shift walk middot RMB scope light middot Tab scores middot Esc menu middot M sound",
+    "instructions": "WASD move · Mouse aim · Click fire · R reload · 1 – 6 weapons · Space jump · C toggle crouch · Shift walk · RMB scope light · Tab scores · Esc menu · M sound",
     "coverUrl": "https://img.gamemonetize.com/shfn30uwvq4esv60j8hijegxiubj6rzn/512x512.jpg",
     "bannerUrl": "https://img.gamemonetize.com/shfn30uwvq4esv60j8hijegxiubj6rzn/512x384.jpg",
     "embedUrl": "https://html5.gamemonetize.co/shfn30uwvq4esv60j8hijegxiubj6rzn/",
@@ -275,7 +301,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "provider": "GameMonetize",
     "kind": "studio",
     "badge": "HOT",
-    "badgeColor": "#0ea5e9"
+    "badgeColor": "#0ea5e9",
+    "descriptionTr": "Special Strike JS, akıllı botlara karşı 4v4 Takım Ölüm Maçı oynanan hızlı bir 3D FPS oyunudur. Takımını seç, askerini özelleştir ve 6 farklı silahla şehir sokaklarından çöl pazarına, lüks malikâneden havalimanı terminaline kadar 10 benzersiz haritada 3 dakikalık turları kazan.",
+    "instructionsTr": "WASD hareket · Fare nişan · Sol Tık ateş · R şarjör · 1-6 silahlar · Boşluk zıplama · C çömelme · Shift yürüme · Sağ Tık dürbün · Tab skor · Esc menü · M ses."
   },
   {
     "id": "gm-101096",
@@ -294,7 +322,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/y6ylb7hogxmh8vuplmgsqjjhkly3twhb/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Wheels & Wanted, liman şehri Saltmere'de geçen 3D açık dünya aksiyon oyunudur. Nico'nun çalınan garajını geri almak için ekibinle araba kovalamacaları, köprü atlayışları ve soygunlarla dolu 20 hikâye görevini tamamla veya serbest sürüş modunda tüm şehri keşfet.",
+    "instructionsTr": "WASD yürü/sür · Fare bak · Shift koş · Boşluk zıpla/el freni · F araca bin/in · E etkileşim · Sağ Tık nişan · Sol Tık ateş/yumruk · C çömel · Q siper · Tab silah seç · B iyileş · M harita."
   },
   {
     "id": "gm-100836",
@@ -306,13 +336,15 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     ],
     "size": "tile-1x1",
     "description": "Volley Blitz is a fast-paced 6v6 arcade volleyball game built for instant browser play! Pick from 6 national teams (IND, BRA, JPN, USA, ITA, POL) and battle through Best-of-3 sets with authentic 3-touch plays (Pass, Set, Spike), clockwise rotation on side-out, monster blocks, and automatic court swaps between sets.",
-    "instructions": "Desktop bull WASD Arrow Keys ndash Move player & aim serves spikes bull Space J or Left Click ndash Hold & release to Serve Pass Set in rally bull K Shift or Right Click ndash 1-Tap Jump & Spike Net Block bull E",
+    "instructions": "Desktop • WASD Arrow Keys – Move player & aim serves spikes • Space J or Left Click – Hold & release to Serve Pass Set in rally • K Shift or Right Click – 1-Tap Jump & Spike Net Block • E",
     "coverUrl": "https://img.gamemonetize.com/g8lktiek8rqv3ltk4ocd1ii5f1y4a4e2/512x512.jpg",
     "bannerUrl": "https://img.gamemonetize.com/g8lktiek8rqv3ltk4ocd1ii5f1y4a4e2/512x384.jpg",
     "embedUrl": "https://html5.gamemonetize.co/g8lktiek8rqv3ltk4ocd1ii5f1y4a4e2/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Volley Blitz, tarayıcıda anında oynanan yüksek tempolu bir 6v6 arcade voleybol oyunudur! 6 milli takımdan (Brezilya, Japonya, ABD, İtalya, Polonya, Hindistan) birini seç; gerçekçi 3 pas kuralı (Karşılama, Pas, Smaç), bloklar ve 3 setlik maçlarla şampiyonluğa ulaş.",
+    "instructionsTr": "Bilgisayar: WASD / Ok tuşları hareket ve nişan · Boşluk / J / Sol Tık basılı tutup bırakarak servis/pas · K / Shift / Sağ Tık zıplama, smaç ve blok."
   },
   {
     "id": "gm-101703",
@@ -330,7 +362,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/38way62h4ifysn6fyand4e1ztdv0m0a7/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Puffer Bankshot'ta iyi zamanlanmış tek bir şişme hamlesiyle üç ahtapotu kurtarabilirsin! 15 mercan resifinde balon balığını nişan al, çizgili tamburlardan sektir ve köşelerdeki baloncuklara ulaş. Havadayken tekrar dokunarak şişip etrafındaki baloncukları patlat.",
+    "instructionsTr": "Fare / Dokunmatik: Suya doğru nişan alıp fırlatmak için bırak; hareket halindeyken şişip durmak için tekrar tıkla/dokun. Klavye: Ok tuşları nişan, Boşluk fırlat/şiş, P duraklat, R yeniden başlat."
   },
   {
     "id": "gm-100803",
@@ -348,7 +382,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/9eradns227ngnqey4e15g0netgg5ia4h/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Truck Rush: City & Offroad, yoğun şehir trafiğinde ve zorlu dağ yollarında ağır yük taşıdığın 3D kamyon sürme oyunudur. Kamyonuna bin, dorseyi bağla ve süre dolmadan yükü teslim et. Şehir ve Offroad olmak üzere 2 haritada 40 bölüm, 6 kamyon ve 4 sürücü seni bekliyor.",
+    "instructionsTr": "W / Yukarı Ok gaz · S / Aşağı Ok fren ve geri · A/D veya Ok tuşları direksiyon · Boşluk el freni · F dorse bağla · E kamyona bin/in · C kamera · H korna · Z/X sinyal · V dörtlüler · R sıfırla."
   },
   {
     "id": "gm-101591",
@@ -366,7 +402,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/3qsjy9lcyhksc6mt6f60rm5wtx9mpxxh/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Echo Squad, zaman döngüsüne sahip benzersiz bir 3D boss savaş oyunudur! Tek başına yenemeyeceğin dev boss'a karşı 15 saniyen var. Süre dolduğunda zaman başa sarılır ve önceki denemelerin senin yanında 'yankı' olarak savaşmaya devam eder. Tek başına tam bir takım kur!",
+    "instructionsTr": "Bilgisayar: WASD hareket, fare nişan, sol tık basılı tut ateş, Boşluk zıpla, E veya sağ tık özel yetenek, 1-5 sınıf seç, P duraklat. Mobil: Sol başparmak hareket, sağ başparmak nişan ve otomatik ateş."
   },
   {
     "id": "gm-99125",
@@ -383,7 +421,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/rwl3ndcbkzx4kwgegwllhprjh2uxaabi/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "REAL RALLY 3D'de yoldan çıksan bile kronometre işlemeye devam eder! Turbo hatchback ralli aracınla üç orman etabında ağaçlardan sıyrıl, gece etabında farlarını sağlam tut ve altın süreyi geç. İster kokpit kamerasından ister takip kamerasından virajları yanlayarak dön.",
+    "instructionsTr": "Bilgisayar: WASD veya Ok tuşları sürüş, Boşluk el freni, C kamera, E/Q manuel vites, R yola dön, P duraklat. Mobil: Oklarla yönlendir, GAZ, FREN ve EL FRENİ pedallarını kullan."
   },
   {
     "id": "gm-92091",
@@ -401,7 +441,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/fjvzho7j240k9b9fhza2lr0kjv4a4ln0/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "TNT Boom: Nuke & Bomb Sandbox, tüm binaları parçalayabileceğin blok tarzı bir yıkım simülatörüdür. TNT, C4, napalm, misket bombası, nükleer bomba, dev Çar Bombası ve enkazı yutan kara delik bombası yerleştir; fünyeye bas ve kulelerin binlerce fizik bloğuna dağılışını izle!",
+    "instructionsTr": "WASD yürü · Fare bak · Sol Tık yerleştir/ateş · Sağ Tık ikincil aksiyon · Boşluk zıpla · Ctrl koş · T patlat · E/Tab envanter · F uç · Q ağır çekim · V tekrar izle · R sıfırla. Mobil: Dokunmatik joystick ve butonlar."
   },
   {
     "id": "gm-101847",
@@ -419,7 +461,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/hkpmlgftx3dz3332huum19bvjd95j6ye/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Rooftop Rivals'ta çatı arenalarında nefes kesen 2D arcade dövüşlere katıl! Dövüşçünü seç, tek oyunculu modda yapay zekâya karşı savaş veya 2 oyunculu modda aynı cihazda arkadaşına meydan oku. Maçları kazan, altın topla, yeni dövüşçüler ve geliştirmeler aç.",
+    "instructionsTr": "1. Oyuncu ve 2. Oyuncu: Ekranda gösterilen klavye tuşlarını kullan. Mobil: Ekrandaki dokunmatik dövüş kontrolleriyle rakibini yen."
   },
   {
     "id": "gm-99530",
@@ -437,7 +481,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/ugfu739wcw45ubufklzj091y6e97bfwx/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Obby Swing for Egg'de uçan adalar arasında ağ atarak sallan, her biyomun sonundaki yuvadan yumurtayı kap ve peşindeki uçan muhafızdan kaçarak çiftliğine dön! Yumurtaları çatlatıp altın kazan, yeniden doğuş (Rebirth) yaparak daha fazla ağ hakkı aç ve yeni gökyüzü adalarına ulaş.",
+    "instructionsTr": "WASD hareket · Fare bak · Boşluk zıpla · Sol Tık veya F basılı tutup ağ fırlat, bırakarak uç · E yumurta al/mağaza · R Rebirth · I yumurtalar · H çiftlik."
   },
   {
     "id": "gm-101662",
@@ -449,13 +495,15 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     ],
     "size": "tile-1x1",
     "description": "Chase your distance record across 15 off-road locations, from Sunrise Mesa to Twilight Gorge. Keep the car upright on steep hills, chain flips for stunt coins, and grab fuel before the tank runs out. Spend your earnings on eight vehicles, four upgrade paths per vehicle, and new locations. Try a timed route if you want a shorter challenge.",
-    "instructions": "Keyboard Hold D W or Up to drive and A S or Down to brake In the air use Drive and Brake to control the car rsquo s pitch Press Esc or P to pause Touch Hold the on-screen Drive or Brake pedal Use the pedals to adjust your landing and tap Pause",
+    "instructions": "Keyboard Hold D W or Up to drive and A S or Down to brake In the air use Drive and Brake to control the car ' s pitch Press Esc or P to pause Touch Hold the on-screen Drive or Brake pedal Use the pedals to adjust your landing and tap Pause",
     "coverUrl": "https://img.gamemonetize.com/p3v5xts00qn5e6eb5q5zz6cjuif23wtv/512x512.jpg",
     "bannerUrl": "https://img.gamemonetize.com/p3v5xts00qn5e6eb5q5zz6cjuif23wtv/512x384.jpg",
     "embedUrl": "https://html5.gamemonetize.co/p3v5xts00qn5e6eb5q5zz6cjuif23wtv/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Duststamp Rally'de 15 zorlu off-road parkurunda mesafe rekorunun peşine düş! Dik tepelerde aracını devirmeden ilerle, havada taklalar atarak akrobasi altını kazan ve yakıtın bitmeden bidonları topla. Kazandıklarınla 8 araç, 4 geliştirme yolu ve yeni haritalar aç.",
+    "instructionsTr": "Klavye: D / W / Yukarı Ok gaz, A / S / Aşağı Ok fren; havadayken aracın açısını dengelemek için gaz ve freni kullan, Esc/P duraklat. Mobil: Ekrandaki Gaz ve Fren pedallarına basılı tut."
   },
   {
     "id": "gm-101447",
@@ -472,7 +520,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/zgal5pzn9w2z81e08ss0d4nq12dkci6u/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Sugar Fiesta Match 3, el yapımı 100 bölümden oluşan renkli bir 3'lü eşleştirme bulmacasıdır. Şekerleri değiştirerek çizgili, paketli ve gökkuşağı bombaları oluştur, dev zincirleme patlamalar yap. Hamlelerin bitmeden jöleleri temizle, çikolataları durdur ve 5 tatlı diyarda 3 yıldız topla.",
+    "instructionsTr": "Bilgisayar: İki komşu şekere tıkla veya sürükleyerek yer değiştir. Mobil: Şekeri yanındakine doğru kaydır. En az 3 aynı şekeri eşleştirerek bölüm hedefini tamamla."
   },
   {
     "id": "gm-99363",
@@ -482,14 +532,16 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
       "action"
     ],
     "size": "tile-1x1",
-    "description": "Unleash your inner warrior in Stick Legends: Saiya Clash, an action-packed fighting game! Command fierce stickman heroes, master explosive energy blasts, and conquer epic martial arts tournaments. Experience lightning-fast combat, transform into legendary fighters, and battle your way to ultimate supremacy in this thrilling adventure. Web Dev https://www.coolcrazygames.com/",
+    "description": "Unleash your inner warrior in Stick Legends: Saiya Clash, an action-packed fighting game! Command fierce stickman heroes, master explosive energy blasts, and conquer epic martial arts tournaments. Experience lightning-fast combat, transform into legendary fighters, and battle your way to ultimate supremacy in this thrilling adventure.",
     "instructions": "WASD or Arrow Keys to move M to dash N to kamehameha T to taunt U to block I to punch and O to shoot energy blasts",
     "coverUrl": "https://img.gamemonetize.com/ne2l5d556o67a9f4gebz5g2ocsaeoq35/512x512.jpg",
     "bannerUrl": "https://img.gamemonetize.com/ne2l5d556o67a9f4gebz5g2ocsaeoq35/512x384.jpg",
     "embedUrl": "https://html5.gamemonetize.co/ne2l5d556o67a9f4gebz5g2ocsaeoq35/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Stick Legends: Saiya Clash'te içindeki savaşçıyı uyandır! Güçlü çöp adam kahramanları yönet, yıkıcı enerji patlamaları yap ve destansı dövüş turnuvalarını kazan. Yıldırım hızında kombolar yap, efsanevi formlara dönüş ve arenanın tek hakimi ol.",
+    "instructionsTr": "WASD / Ok tuşları hareket · M atılma · N enerji dalgası (Kamehameha) · T kışkırtma · U blok · I yumruk · O enerji atışı."
   },
   {
     "id": "gm-100395",
@@ -507,7 +559,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/ggcmlj4zjzirzo7e2nb1j8mby1zw19ev/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Pirate Arena'da hızlı tempolu 3D korsan adası savaşlarına yelken aç! 3 ikonik şampiyonla başla, 17 benzersiz korsan kahramanı ve 68 pasif yeteneği aç. Hasar ve can yetenek ağacını geliştirerek arenadaki tüm rakipleri alt et.",
+    "instructionsTr": "Klavye & Fare: WASD / Ok tuşları hareket, Sol Tık ateş, F otomatik ateş, Boşluk / Q süper yetenek, Shift kaçınma. 2 Oyuncu: Gamepad veya IJKL. Mobil: Dokunmatik joystickler."
   },
   {
     "id": "gm-85506",
@@ -517,14 +571,16 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
       "racing"
     ],
     "size": "tile-2x2",
-    "description": "Drive a modern city coach through busy streets, collect passengers, follow checkpoints, and complete challenging transport missions. Master realistic bus handling, obey routes, avoid traffic, and park accurately at every stop. Explore a vivid urban world, unlock buses, improve your skills, and become the city’s most reliable professional driver today. Web Dev https://www.juegosfriv.com.es/",
+    "description": "Drive a modern city coach through busy streets, collect passengers, follow checkpoints, and complete challenging transport missions. Master realistic bus handling, obey routes, avoid traffic, and park accurately at every stop. Explore a vivid urban world, unlock buses, improve your skills, and become the city’s most reliable professional driver today.",
     "instructions": "Drive with W Up Brake or reverse with S Down Steer with A D or Left Right Use Space for handbrake Left Shift for nitro and C to change camera Follow route markers stop for passengers and park in highlighted zones",
     "coverUrl": "https://img.gamemonetize.com/7sehvk61r4boo69yh6i61aad5i6rxezw/512x512.jpg",
     "bannerUrl": "https://img.gamemonetize.com/7sehvk61r4boo69yh6i61aad5i6rxezw/512x384.jpg",
     "embedUrl": "https://html5.gamemonetize.co/7sehvk61r4boo69yh6i61aad5i6rxezw/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "City Coach Bus Simulator'da modern şehir içi otobüsünün direksiyonuna geç! Kalabalık caddelerde yolcuları duraklardan al, güzergâh noktalarını takip et, trafiğe dikkat et ve her durağa kusursuz park et. Yeni otobüsler açarak şehrin en güvenilir şoförü ol.",
+    "instructionsTr": "W / Yukarı Ok gaz · S / Aşağı Ok fren ve geri · A/D veya Ok tuşları direksiyon · Boşluk el freni · Sol Shift nitro · C kamera değiştir."
   },
   {
     "id": "gm-95054",
@@ -542,7 +598,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/lgpphobfc8f2tmaxn5odlyqjow73x3yj/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Zombie Survival 3D: Last Stand Shooter, gün batımında yanan bir şehirde geçen stilize 3D zombi nişancı oyunudur. Koşarken nişan al ve ateş et, tehlikeden takla atarak kaç, dalgalar arasında barikat kur ve üç yetenek kartından birini seç. 4 bölge ve 48 görev seni bekliyor.",
+    "instructionsTr": "WASD / Ok tuşları hareket · Fare nişan · Sol Tık basılı tut ateş · Shift koş · Boşluk takla · R şarjör · F yakın dövüş · G/Q bomba · Tab/E silah değiştir · B barikat · P duraklat. Mobil: Çift joystick ve butonlar."
   },
   {
     "id": "gm-100857",
@@ -560,7 +618,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/sy8agl1g3xt3rauon4mfcdjm31r4f6hn/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Bridge From Ads 3D: Gate Shooter +999, reklamlarda gördüğün gerçek 3D köprü kapısı nişancı oyunudur! Özel kuvvet mangasını 6 farklı 3D köprüde sağa sola kaydır, mutant zombi sürülerini vur ve kırmızı eksi kapıları vurarak yeşil +999 çarpanlara çevir. Cam silah çerçevelerini kırıp çift UZI, pompalı, plazma tüfeği, minigun ve roketatar kuşan!",
+    "instructionsTr": "Bilgisayar: Fareyi hareket ettir veya A/D / Sol-Sağ Ok tuşlarıyla mangayı kaydır (otomatik ateş açık); 1-2-3 özel destekler, C kamera açısı. Mobil: Ekrana dokunup sola/sağa kaydır."
   },
   {
     "id": "gm-98641",
@@ -577,7 +637,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/qpjvchspe1pw4vlhvj09fa6zustzn8z7/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Truck Simulator: Storm Haul'da yağmur, sis ve gök gürültülü fırtınalar eşliğinde beş şehir arasında kargo taşı! Dorseni bağla, vinç veya forkliftle yükünü al ve süre dolmadan teslimatı tamamla.",
+    "instructionsTr": "W / Yukarı Ok gaz · S / Aşağı Ok fren/geri · A/D veya Ok tuşları direksiyon · Boşluk el freni · C kamera · T dorse bağla/çöz · L farlar · H korna · R yola dön · M ses · Esc/P duraklat."
   },
   {
     "id": "gm-100855",
@@ -594,7 +656,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/an9qq2lzmlxtubufv94oyz72g2z4j497/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Cliffhaul, daracık dağ yollarında geçen gerilimli bir 3D kamyon oyunudur. Yol tek kamyon genişliğinde, kasada on bin yumurta var ve karşıdan otobüs geliyor! Fabrikadan yüklen, trafik, heyelan ve polis kontrollerinden geç, inişte frenleri yakmadan varış noktasına park et.",
+    "instructionsTr": "Bilgisayar: W/Yukarı gaz, S/Aşağı fren/geri, A/D direksiyon, E motor freni, X el freni, Boşluk korna, C kamera, L far, F tamir, R çekici, Esc duraklat. Mobil: Yatay tut; solda direksiyon, sağda Gaz ve Fren."
   },
   {
     "id": "gm-101718",
@@ -611,7 +675,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/h6sn2d7scx7lj0lr9d6e4rysvmlu1ib6/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Tumblehorn Rush'ta bazı duvarlara çarpmak kazandırır! Bulutların üzerindeki üç şeritli parkurda koçu yönlendir ve sonraki etaba geçmek için altın duvarları kır. Her üç kırışta bir Patlama (Blast) dolar; bunu dikenli sıraları veya yan yana üç altın duvarı temizlemek için kullan.",
+    "instructionsTr": "Şerit değiştirmek için kaydır, ok butonlarına dokun veya Sol/Sağ Ok / A-D tuşlarını kullan. Üç altın duvar kırdıktan sonra Blast'a dokun veya Boşluk'a bas. P duraklat, R yeniden başlat, M ses."
   },
   {
     "id": "gm-99531",
@@ -629,7 +695,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/i2yhgkt5xmr8x6eyxiz33t480dso0w5l/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Island Under Siege 3D'de savaş uçağına atla ve tropik hava üssünü düşman uçaklarına, çıkarma gemilerine ve uçak gemilerine karşı savun! Kokpit ve takip kameraları arasında geçiş yap, alçak uçuşla bayrakları geri al, takviye çağır ve kazandığın puanlarla yeni uçaklar ve savunmalar al.",
+    "instructionsTr": "Fare veya Ok tuşlarıyla yönlendir, A/D yatış, W/S gaz, Sol Tık/Boşluk ateş, E/Sağ Tık bomba, Shift turbo, Q dengele, C kamera, U geliştirmeler, P duraklat. Mobil: Dokunmatik kontrol çubuğu."
   },
   {
     "id": "gm-100892",
@@ -646,7 +714,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/p40tbr7jlearpcyjtnicxkxn1tf266ev/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Ultimate Velocity Series, motor sporlarının zirvesini ve yüksek hızlı sürüş keyfini efsanevi pistlere taşıyor. Virajları en doğru çizgide dön, rakiplerinle saniyenin onda biri için mücadele et ve şampiyonluk kupasını kazan.",
+    "instructionsTr": "WASD veya Ok tuşları sürüş · Boşluk fren · C kamera görünümü değiştir · Etkileşim için tıkla/dokun."
   },
   {
     "id": "gm-101389",
@@ -664,7 +734,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/b1dd1nn3rs8lmnoezfs3pohl8ugxv6ae/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Shadow Strike 3D'de yıkılmış savaş bölgesine gir! 360 derece serbest kameralı bu hızlı üçüncü şahıs taktik nişancı oyununda bombalanmış evler, atölyeler, konteynerler ve çatılarda düşman dalgalarına karşı savaş. Siper al, gizli elmasları topla ve her kafa vuruşunda ekstra altın kazan.",
+    "instructionsTr": "Bilgisayar: WASD / Oklar hareket, Shift koşu, Fare 360° nişan, Sol Tık ateş, Sağ Tık dürbün, Q çömel, R şarjör. Mobil: D-Pad hareket, kaydırarak nişan al ve sağdaki ateş/dürbün butonlarını kullan."
   },
   {
     "id": "gm-101590",
@@ -682,7 +754,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/v20xhlgdbi3xg6lyshwb6k3yknlbavas/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Sandmaw'da kum tepelerinin altında dev bir canavar yaşıyor — o sensin! Sonsuz çölde dev bir kum solucanını yönet; ateşten kaçmak için kumun altına dal, güç topla ve aniden fırlayarak kamyonları, tankları, dronları ve helikopterleri tek lokmada yut. Her seviyede 3 mutasyondan birini seç!",
+    "instructionsTr": "Bilgisayar: Fare veya A/D ile yönlendir; dalmak için Boşluk veya Sol Tık'a basılı tut, saldırmak için bırak, P duraklat. Mobil: Sol başparmak yön, DIVE butonuna basılı tutup bırakarak fırlat."
   },
   {
     "id": "gm-95446",
@@ -699,7 +773,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/r4cpqvvf066jwbdjrswnqkopk5vwt0jf/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Classic Arena Shooter, botlara karşı oynanan renkli bir birinci şahıs arena nişancı oyunudur. Süpermarket veya kargo terminalinde 30 skora ilk ulaşan olmak için yarış, altın kazan, karakter ve silah kaplamaları aç. İlerlemen tarayıcında otomatik kaydedilir.",
+    "instructionsTr": "Bilgisayar: WASD hareket, fare bakış, Sol Tık ateş, Sağ Tık nişan, R şarjör, Boşluk zıpla, Shift koş, Ctrl çömel, 1-4 ekipman, Tab skor, P duraklat. Mobil: Sol çubuk hareket, sağ kaydırma bakış."
   },
   {
     "id": "gm-99154",
@@ -717,7 +793,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/ew18z9rrcvqvqmtzazc843q6ihez0h5f/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Steel Swarm'da Kip ile direksiyona geç ve şehri mekanik böcek istilasından koru! Kırmızı mermilerden kaçarken düşen yeşil sandıkları yakala, roket, lazer veya mayın silahlarından birini seç. 10 dalga boyunca tankını güçlendirip kovan boss'unu yen ve Atölye'de geliştirmeler yap.",
+    "instructionsTr": "Ateş etmek için basılı tut, yönlendirmek için sürükle. Bilgisayarda fare veya A/D / Ok tuşları, F sabit ateş, Boşluk özel yetenek, N bomba, 1-3 silah seçimi."
   },
   {
     "id": "gm-100852",
@@ -734,7 +812,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/prf3zo7qzg1y2gimwl13j1jbqo3tqwcx/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "REDLINE Port Azul Stories, 48 hikâye görevi, güçlü spor arabalar, polis kovalamacaları ve beş hız mücadelesiyle dolu açık dünya sürüş macerasıdır. Kıyı şehrini yaya veya direksiyon başında keşfet, teslimat yap, nakit kazan, nitro ve driftle Port Azul'un en hızlı sürücüsü ol.",
+    "instructionsTr": "WASD sür/yürü · Fare etrafa bak · F araca bin/in · Shift nitro/koşu · Boşluk drift/saldırı · E etkileşim · T konuş · M harita · H telefon · C kamera · Esc duraklat."
   },
   {
     "id": "gm-101178",
@@ -751,7 +831,9 @@ export const FEATURED_STUDIO_GAMES: StudioGame[] = [
     "embedUrl": "https://html5.gamemonetize.co/2665kjx1771q8oj5rmijinf4xrs82shd/",
     "orientation": "landscape",
     "provider": "GameMonetize",
-    "kind": "studio"
+    "kind": "studio",
+    "descriptionTr": "Rally in the Valley, sana nasıl davrandığını unutmayan 15 rakibe karşı yarıştığın 3D motosiklet oyunudur! Beş vadi boyunca on farklı parkurda trafikten sıyrıl, virajlarda fren yap veya nitronu yakıp öne geç. Kaza yaparsan motoruna geri koşup rakipleri yakalaman gerekir!",
+    "instructionsTr": "Otomatik gaz açık · A/D veya Ok tuşları yön · S/Aşağı fren · Q/E tekme · Boşluk nitro/koşu · C kamera · P duraklat. Mobil: Ekrandaki yön ve aksiyon butonları, kamera için hız göstergesine dokun."
   }
 ];
 

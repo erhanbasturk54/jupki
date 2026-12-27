@@ -38,6 +38,7 @@ import {
   LANGUAGES,
   loadSavedLangSetting,
   saveLangSetting,
+  translateGameText,
   type LangCode,
   type LangSetting,
 } from './i18n';
@@ -131,6 +132,65 @@ export default function App() {
   useEffect(() => {
     document.title = activeGame ? `${activeGame.title} — Jupki` : t.pageTitle;
   }, [activeGame?.title, t.pageTitle]);
+
+  const [translatedDesc, setTranslatedDesc] = useState<string | null>(null);
+  const [translatedInstr, setTranslatedInstr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTranslatedDesc(null);
+    setTranslatedInstr(null);
+    if (!activeGame) return;
+    if (lang === 'en') return;
+    if (lang === 'tr' && activeGame.descriptionTr && (!activeGame.instructions || activeGame.instructionsTr)) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    const run = async () => {
+      if (activeGame.description && !(lang === 'tr' && activeGame.descriptionTr)) {
+        const d = await translateGameText(
+          `${activeGame.id}_d`,
+          activeGame.description,
+          lang,
+          controller.signal
+        );
+        if (!cancelled) setTranslatedDesc(d);
+      }
+      if (activeGame.instructions && !(lang === 'tr' && activeGame.instructionsTr)) {
+        const ins = await translateGameText(
+          `${activeGame.id}_i`,
+          activeGame.instructions,
+          lang,
+          controller.signal
+        );
+        if (!cancelled) setTranslatedInstr(ins);
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [activeGame, lang]);
+
+  const displayDescription = activeGame
+    ? lang === 'tr' && activeGame.descriptionTr
+      ? activeGame.descriptionTr
+      : lang === 'en'
+        ? activeGame.description
+        : translatedDesc || activeGame.description
+    : '';
+
+  const displayInstructions = activeGame
+    ? lang === 'tr' && activeGame.instructionsTr
+      ? activeGame.instructionsTr
+      : lang === 'en'
+        ? activeGame.instructions || ''
+        : translatedInstr || activeGame.instructions || ''
+    : '';
 
   // 1. Firebase Auth + Private Cloud Favorites
   useEffect(() => {
@@ -300,7 +360,8 @@ export default function App() {
       return (
         g.title.toLowerCase().includes(q) ||
         g.categories.join(' ').toLowerCase().includes(q) ||
-        g.description.toLowerCase().includes(q)
+        g.description.toLowerCase().includes(q) ||
+        (g.descriptionTr || '').toLowerCase().includes(q)
       );
     });
   }, [allGames, activeCategory, searchQuery, favoriteIds]);
@@ -310,7 +371,9 @@ export default function App() {
     if (!q) return allGames.slice(0, 15);
     return allGames.filter(
       (g) =>
-        g.title.toLowerCase().includes(q) || g.categories.join(' ').toLowerCase().includes(q)
+        g.title.toLowerCase().includes(q) ||
+        g.categories.join(' ').toLowerCase().includes(q) ||
+        (g.descriptionTr || '').toLowerCase().includes(q)
     );
   }, [allGames, searchQuery]);
 
@@ -776,9 +839,9 @@ export default function App() {
                 </div>
 
                 {/* Game Info & Controls Card */}
-                {(activeGame.description || activeGame.instructions) && (
+                {(displayDescription || displayInstructions) && (
                   <div className="bg-white rounded-2xl p-5 shadow-lg space-y-3.5">
-                    {activeGame.description && (
+                    {displayDescription && (
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span className="bg-[#e3f8fb] text-[#0b8da3] px-3 py-0.5 rounded-full text-[11px] font-extrabold tracking-wider">
@@ -789,19 +852,19 @@ export default function App() {
                           </span>
                         </div>
                         <p className="text-sm font-semibold text-[#2b4d70] leading-relaxed">
-                          {activeGame.description}
+                          {displayDescription}
                         </p>
                       </div>
                     )}
 
-                    {activeGame.instructions && (
+                    {displayInstructions && (
                       <div className="pt-3 border-t border-[#e8f2f8]">
                         <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#0b8da3] uppercase mb-1.5">
                           <Gamepad2 className="w-3.5 h-3.5" />
                           <span>{t.howToPlay}</span>
                         </div>
                         <p className="text-xs sm:text-sm font-semibold text-[#47688a] leading-relaxed">
-                          {activeGame.instructions}
+                          {displayInstructions}
                         </p>
                       </div>
                     )}
@@ -934,7 +997,7 @@ export default function App() {
         </div>
       )}
 
-      {legalTab && <LegalModal tab={legalTab} onClose={() => setLegalTab(null)} />}
+      {legalTab && <LegalModal tab={legalTab} lang={lang} onClose={() => setLegalTab(null)} />}
     </div>
   );
 }
