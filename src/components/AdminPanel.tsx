@@ -777,7 +777,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     chartMetric === 'traffic' ? b.plays : 0;
 
   const maxVal = Math.max(
-    1,
+    4,
     ...combinedBuckets.map((b) => Math.max(getPrimaryVal(b), getSecondaryVal(b)))
   );
 
@@ -813,54 +813,68 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const labelSkip = Math.max(1, Math.ceil(count / 10));
 
   return (
-    <div className="min-h-screen pb-12">
-      <div className="max-w-[1320px] mx-auto px-3 sm:px-5 pt-4">
+    <div className="min-h-screen pb-12 overflow-x-hidden">
+      <div className="w-full max-w-[1320px] mx-auto px-3 sm:px-5 pt-4">
         {/* TOP ADMIN HEADER */}
-        <header className="poki-topbar px-4 py-3 mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <header className="poki-topbar px-3.5 sm:px-4 py-3 mb-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="btn-jupki bg-[#eff8fb] hover:bg-[#dff3f9] text-[#0b8da3] px-3 py-1.5 text-xs shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Siteye Dön</span>
+              </button>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <ShieldCheck className="w-5 h-5 text-[#0dbbd8] shrink-0" />
+                <h1 className="font-display text-base sm:text-xl font-bold text-[#0d223b] truncate">
+                  <span className="sm:hidden">Jupki Admin</span>
+                  <span className="hidden sm:inline">Jupki Admin Paneli</span>
+                </h1>
+              </div>
+            </div>
+
             <button
               type="button"
-              onClick={onBackHome}
-              className="btn-jupki bg-[#eff8fb] hover:bg-[#dff3f9] text-[#0b8da3] px-3 py-1.5 text-xs"
+              onClick={() => void signOutUser()}
+              className="lg:hidden p-2 rounded-full bg-[#f4fafc] hover:bg-[#e5f3f8] text-[#4b6b8f] cursor-pointer shrink-0"
+              title="Çıkış"
+              aria-label="Çıkış"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Siteye Dön</span>
+              <LogOut className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#0dbbd8]" />
-              <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b]">
-                Jupki Admin Paneli
-              </h1>
-            </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex bg-[#eff8fb] rounded-full p-1 gap-1">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto bg-[#eff8fb] rounded-2xl sm:rounded-full p-1 gap-1">
               {(
                 [
-                  { id: 'analytics', label: 'Grafikler & Raporlar', icon: BarChart3 },
-                  { id: 'games', label: `Oyunlar (${allPortalGames.length})`, icon: Gamepad2 },
-                  { id: 'settings', label: 'Ayarlar', icon: Settings },
+                  { id: 'analytics', label: 'Grafikler', fullLabel: 'Grafikler & Raporlar', icon: BarChart3 },
+                  { id: 'games', label: 'Oyunlar', fullLabel: `Oyunlar (${allPortalGames.length})`, icon: Gamepad2 },
+                  { id: 'settings', label: 'Ayarlar', fullLabel: 'Ayarlar', icon: Settings },
                 ] as const
-              ).map(({ id, label, icon: Icon }) => (
+              ).map(({ id, label, fullLabel, icon: Icon }) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setActiveTab(id)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-extrabold cursor-pointer transition min-w-0 ${
                     activeTab === id
                       ? 'bg-[#0dbbd8] text-white shadow-sm'
                       : 'text-[#395d80] hover:bg-white'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{label}</span>
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate sm:hidden">{label}</span>
+                  <span className="hidden sm:inline whitespace-nowrap">{fullLabel}</span>
                 </button>
               ))}
             </div>
 
-            <div className="flex items-center gap-2 bg-[#f4fafc] rounded-full pl-3 pr-1.5 py-1">
-              <span className="text-xs font-bold text-[#4a6d8f] hidden sm:inline">{user.email}</span>
+            <div className="hidden lg:flex items-center gap-2 bg-[#f4fafc] rounded-full pl-3 pr-1.5 py-1 shrink-0">
+              <span className="text-xs font-bold text-[#4a6d8f] max-w-[180px] truncate">{user.email}</span>
               <button
                 type="button"
                 onClick={() => void signOutUser()}
@@ -875,22 +889,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {toast && (
           <div className="mb-4 bg-[#0d223b] text-white rounded-2xl px-4 py-2.5 text-xs font-bold flex items-center gap-2 shadow-lg">
-            <CheckCircle2 className="w-4 h-4 text-[#2dd4bf]" />
-            <span>{toast}</span>
+            <CheckCircle2 className="w-4 h-4 text-[#2dd4bf] shrink-0" />
+            <span className="break-words">{toast}</span>
           </div>
         )}
 
         {activeTab === 'analytics' && (
-          <div className="space-y-5">
+          <div className="space-y-4 sm:space-y-5">
             {/* LIVE REAL-TIME CONCURRENT VISITOR COUNTER BANNER */}
-            <section className="bg-gradient-to-r from-[#082038] via-[#0c2d4d] to-[#0b4b6b] text-white rounded-3xl p-4 sm:p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="relative flex items-center justify-center w-12 h-12 rounded-2xl bg-white/10 shrink-0">
+            <section className="bg-gradient-to-r from-[#082038] via-[#0c2d4d] to-[#0b4b6b] text-white rounded-3xl p-4 sm:p-5 shadow-xl overflow-hidden flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/10 shrink-0">
                   <span className="absolute inline-flex h-4 w-4 rounded-full bg-[#34d399] opacity-75 animate-ping" />
                   <span className="relative inline-flex h-3 w-3 rounded-full bg-[#10b981]" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] font-extrabold uppercase tracking-widest bg-[#10b981]/20 text-[#6ee7b7] px-2.5 py-0.5 rounded-full">
                       CANLI
                     </span>
@@ -898,27 +912,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       Şu An Sitedeki Anlık Ziyaretçi
                     </span>
                   </div>
-                  <div className="flex items-baseline gap-3 mt-0.5">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 mt-1">
                     <span className="font-display text-3xl sm:text-4xl font-bold text-white leading-none">
                       {liveSummary.total}
                     </span>
-                    <span className="text-xs font-bold text-[#b8ddf5]">
-                      Mobil: {liveSummary.mobile} · Masaüstü: {liveSummary.desktop} · TR: {liveSummary.tr} · Yurt Dışı: {liveSummary.global}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#c6e5fa]">
+                      <span className="bg-white/10 px-2.5 py-0.5 rounded-full">Mobil: {liveSummary.mobile}</span>
+                      <span className="bg-white/10 px-2.5 py-0.5 rounded-full">Masaüstü: {liveSummary.desktop}</span>
+                      <span className="bg-white/10 px-2.5 py-0.5 rounded-full">TR: {liveSummary.tr}</span>
+                      <span className="bg-white/10 px-2.5 py-0.5 rounded-full">Yurt Dışı: {liveSummary.global}</span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                 {liveSummary.pages.length === 0 ? (
                   <span className="text-xs font-semibold text-[#9bc5e3] bg-white/10 px-3 py-1.5 rounded-full">
-                    Şu an aktif oyun sekmeleri bekleniyor...
+                    Aktif oyun sekmeleri bekleniyor...
                   </span>
                 ) : (
                   liveSummary.pages.map(([title, cnt]) => (
                     <span
                       key={title}
-                      className="text-xs font-extrabold bg-white/12 text-white px-3 py-1.5 rounded-full border border-white/10"
+                      className="text-xs font-extrabold bg-white/12 text-white px-3 py-1.5 rounded-full border border-white/10 max-w-full truncate"
                     >
                       {title} <span className="text-[#ffe03b] ml-1">({cnt})</span>
                     </span>
@@ -928,14 +945,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </section>
 
             {/* FILTER BAR: GRANULARITY + DATE PICKERS + QUICK PRESETS */}
-            <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg space-y-3.5 overflow-hidden">
+              <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
                 {/* Daily / Weekly / Monthly Switcher */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-extrabold text-[#5a7fa6] uppercase tracking-wider">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="text-xs font-extrabold text-[#5a7fa6] uppercase tracking-wider shrink-0">
                     Görünüm:
                   </span>
-                  <div className="inline-flex bg-[#eff8fb] rounded-full p-1 gap-1">
+                  <div className="grid grid-cols-3 sm:inline-flex flex-1 sm:flex-none bg-[#eff8fb] rounded-full p-1 gap-1">
                     {(
                       [
                         { id: 'daily', label: 'Günlük' },
@@ -950,7 +967,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           setGranularity(g.id);
                           setHoveredIdx(null);
                         }}
-                        className={`px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition ${
+                        className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition text-center ${
                           granularity === g.id
                             ? 'bg-[#0d223b] text-white shadow-sm'
                             : 'text-[#3a5c7e] hover:bg-white'
@@ -962,34 +979,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
                 </div>
 
-                {/* Date Pickers */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 bg-[#eff8fb] border border-[#d6ecf5] rounded-full px-3 py-1.5 text-xs font-bold text-[#0d223b]">
-                    <Calendar className="w-3.5 h-3.5 text-[#0ca6c2]" />
-                    <span className="text-[#5a7fa6]">Başlangıç:</span>
+                {/* Date Pickers + CSV */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center gap-2 min-w-0">
+                  <label className="flex items-center justify-between gap-2 bg-[#eff8fb] border border-[#d6ecf5] rounded-2xl px-3 py-2 text-xs font-bold text-[#0d223b] min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-[#5a7fa6] shrink-0">
+                      <Calendar className="w-3.5 h-3.5 text-[#0ca6c2]" />
+                      <span>Başlangıç</span>
+                    </span>
                     <input
                       type="date"
                       value={startDate}
                       max={today}
                       onChange={(e) => e.target.value && setStartDate(e.target.value)}
-                      className="bg-transparent font-extrabold text-[#0d223b] outline-none cursor-pointer"
+                      className="min-w-0 max-w-full bg-transparent font-extrabold text-[#0d223b] outline-none cursor-pointer text-right"
                     />
                   </label>
-                  <label className="inline-flex items-center gap-1.5 bg-[#eff8fb] border border-[#d6ecf5] rounded-full px-3 py-1.5 text-xs font-bold text-[#0d223b]">
-                    <Calendar className="w-3.5 h-3.5 text-[#0ca6c2]" />
-                    <span className="text-[#5a7fa6]">Bitiş:</span>
+                  <label className="flex items-center justify-between gap-2 bg-[#eff8fb] border border-[#d6ecf5] rounded-2xl px-3 py-2 text-xs font-bold text-[#0d223b] min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-[#5a7fa6] shrink-0">
+                      <Calendar className="w-3.5 h-3.5 text-[#0ca6c2]" />
+                      <span>Bitiş</span>
+                    </span>
                     <input
                       type="date"
                       value={endDate}
                       max={today}
                       onChange={(e) => e.target.value && setEndDate(e.target.value)}
-                      className="bg-transparent font-extrabold text-[#0d223b] outline-none cursor-pointer"
+                      className="min-w-0 max-w-full bg-transparent font-extrabold text-[#0d223b] outline-none cursor-pointer text-right"
                     />
                   </label>
                   <button
                     type="button"
                     onClick={handleExportCsv}
-                    className="btn-jupki bg-[#ffe03b] hover:bg-[#ffd60a] text-[#0d223b] px-3.5 py-2 text-xs"
+                    className="sm:col-span-2 lg:col-span-1 btn-jupki bg-[#ffe03b] hover:bg-[#ffd60a] text-[#0d223b] px-4 py-2 text-xs w-full lg:w-auto"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>CSV İndir</span>
@@ -998,7 +1019,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               {/* Quick Date Presets */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#eef6fa]">
+              <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[#eef6fa]">
                 <span className="text-[11px] font-extrabold text-[#6b8fb3] mr-1">Hızlı Tarih:</span>
                 {(
                   [
@@ -1019,72 +1040,80 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     {p.label}
                   </button>
                 ))}
-                <span className="ml-auto text-[11px] font-bold text-[#6b8fb3]">
-                  Seçili aralık: {safeStart} → {safeEnd} ({combinedBuckets.length}{' '}
+                <span className="w-full sm:w-auto sm:ml-auto text-[11px] font-bold text-[#6b8fb3] pt-1 sm:pt-0">
+                  Aralık: {safeStart} → {safeEnd} ({combinedBuckets.length}{' '}
                   {granularity === 'daily' ? 'gün' : granularity === 'weekly' ? 'hafta' : 'ay'})
                 </span>
               </div>
             </section>
 
             {/* 4 KPI CARDS */}
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-              <div className="bg-white rounded-3xl p-5 shadow-lg">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-extrabold text-[#5a7fa6]">TOPLAM ZİYARET</span>
-                  <TrendingUp className="w-4 h-4 text-[#0dbbd8]" />
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
+              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg min-w-0 overflow-hidden flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-1 mb-1.5">
+                  <span className="text-[10px] sm:text-xs font-extrabold text-[#5a7fa6] truncate">
+                    TOPLAM ZİYARET
+                  </span>
+                  <TrendingUp className="w-4 h-4 text-[#0dbbd8] shrink-0" />
                 </div>
-                <div className="font-display text-2xl sm:text-3xl font-bold text-[#0d223b]">
+                <div className="font-display text-xl sm:text-3xl font-bold text-[#0d223b] truncate">
                   {kpis.visits.toLocaleString('tr-TR')}
                 </div>
-                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1">
+                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1 truncate">
                   Seçili tarih aralığı
                 </div>
               </div>
 
-              <div className="bg-white rounded-3xl p-5 shadow-lg">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-extrabold text-[#5a7fa6]">OYUN OYNANMA</span>
-                  <Gamepad2 className="w-4 h-4 text-[#f59e0b]" />
+              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg min-w-0 overflow-hidden flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-1 mb-1.5">
+                  <span className="text-[10px] sm:text-xs font-extrabold text-[#5a7fa6] truncate">
+                    OYUN OYNANMA
+                  </span>
+                  <Gamepad2 className="w-4 h-4 text-[#f59e0b] shrink-0" />
                 </div>
-                <div className="font-display text-2xl sm:text-3xl font-bold text-[#0d223b]">
+                <div className="font-display text-xl sm:text-3xl font-bold text-[#0d223b] truncate">
                   {kpis.plays.toLocaleString('tr-TR')}
                 </div>
-                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1">
+                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1 truncate">
                   Toplam favori: {favoritesCount}
                 </div>
               </div>
 
-              <div className="bg-white rounded-3xl p-5 shadow-lg">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-extrabold text-[#5a7fa6]">REKLAM &amp; GELİR</span>
-                  <Sparkles className="w-4 h-4 text-[#10b981]" />
+              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg min-w-0 overflow-hidden flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-1 mb-1.5">
+                  <span className="text-[10px] sm:text-xs font-extrabold text-[#5a7fa6] truncate">
+                    REKLAM &amp; GELİR
+                  </span>
+                  <Sparkles className="w-4 h-4 text-[#10b981] shrink-0" />
                 </div>
-                <div className="font-display text-2xl sm:text-3xl font-bold text-[#059669]">
+                <div className="font-display text-xl sm:text-3xl font-bold text-[#059669] truncate">
                   ${kpis.revenueUsd.toFixed(2)}
                 </div>
-                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1">
+                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1 truncate">
                   {kpis.impressions.toLocaleString('tr-TR')} gösterim
                 </div>
               </div>
 
-              <div className="bg-white rounded-3xl p-5 shadow-lg">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-extrabold text-[#5a7fa6]">MOBİL / TÜRKİYE</span>
-                  <Smartphone className="w-4 h-4 text-[#6366f1]" />
+              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg min-w-0 overflow-hidden flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-1 mb-1.5">
+                  <span className="text-[10px] sm:text-xs font-extrabold text-[#5a7fa6] truncate">
+                    MOBİL / TÜRKİYE
+                  </span>
+                  <Smartphone className="w-4 h-4 text-[#6366f1] shrink-0" />
                 </div>
-                <div className="font-display text-2xl sm:text-3xl font-bold text-[#0d223b]">
+                <div className="font-display text-xl sm:text-3xl font-bold text-[#0d223b] truncate">
                   %{kpis.mobileRatio} / %{kpis.trRatio}
                 </div>
-                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1">
+                <div className="text-[11px] font-bold text-[#6b8fb3] mt-1 truncate">
                   Yurt dışı: %{Math.max(0, 100 - kpis.trRatio)}
                 </div>
               </div>
             </section>
 
             {/* MAIN INTERACTIVE CHART */}
-            <section className="bg-white rounded-3xl p-5 sm:p-6 shadow-lg">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
+            <section className="bg-white rounded-3xl p-4 sm:p-6 shadow-lg overflow-hidden">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+                <div className="min-w-0">
                   <h2 className="font-display text-base sm:text-lg font-bold text-[#0d223b]">
                     {granularity === 'daily'
                       ? 'Günlük Performans Grafiği'
@@ -1095,38 +1124,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <p className="text-xs font-semibold text-[#6082a5]">
                     {loadingData
                       ? 'Canlı veriler yükleniyor...'
-                      : 'Noktaların üzerine gelerek dönem bazlı detayları görebilirsin.'}
+                      : 'Noktalara dokunarak veya üzerine gelerek detayları görebilirsin.'}
                   </p>
                 </div>
 
-                <div className="inline-flex bg-[#eff8fb] rounded-full p-1 gap-1">
+                <div className="grid grid-cols-3 sm:inline-flex w-full md:w-auto bg-[#eff8fb] rounded-2xl sm:rounded-full p-1 gap-1">
                   {(
                     [
-                      { id: 'traffic', label: 'Ziyaret & Oynanma' },
-                      { id: 'impressions', label: 'Reklam Gösterimi' },
-                      { id: 'revenue', label: 'Gelir ($)' },
-                    ] as { id: ChartMetric; label: string }[]
+                      { id: 'traffic', label: 'Ziyaret & Oynanma', short: 'Trafik' },
+                      { id: 'impressions', label: 'Reklam Gösterimi', short: 'Reklam' },
+                      { id: 'revenue', label: 'Gelir ($)', short: 'Gelir ($)' },
+                    ] as { id: ChartMetric; label: string; short: string }[]
                   ).map((m) => (
                     <button
                       key={m.id}
                       type="button"
                       onClick={() => setChartMetric(m.id)}
-                      className={`px-3 py-1 rounded-full text-[11px] font-extrabold cursor-pointer transition ${
+                      className={`px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] font-extrabold cursor-pointer transition text-center ${
                         chartMetric === m.id
                           ? 'bg-[#0dbbd8] text-white shadow-sm'
                           : 'text-[#3a5c7e] hover:bg-white'
                       }`}
                     >
-                      {m.label}
+                      <span className="sm:hidden">{m.short}</span>
+                      <span className="hidden sm:inline">{m.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="relative w-full overflow-x-auto">
+              <div className="relative w-full overflow-x-auto pb-1">
                 <svg
                   viewBox={`0 0 ${chartW} ${chartH}`}
-                  className="w-full min-w-[540px] h-auto select-none"
+                  className="w-full min-w-[520px] h-auto select-none block"
                   onMouseLeave={() => setHoveredIdx(null)}
                 >
                   <defs>
@@ -1216,6 +1246,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <g
                         key={b.key}
                         onMouseEnter={() => setHoveredIdx(i)}
+                        onClick={() => setHoveredIdx(i)}
                         className="cursor-pointer"
                       >
                         <rect
@@ -1260,68 +1291,68 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     );
                   })}
                 </svg>
+              </div>
 
-                {/* Hover Tooltip */}
-                {hoveredIdx !== null && combinedBuckets[hoveredIdx] && (
-                  <div className="mt-2 bg-[#0d223b] text-white rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs font-bold shadow-lg">
-                    <span className="text-[#ffe03b] font-extrabold">
-                      {combinedBuckets[hoveredIdx].label}
-                    </span>
-                    <span>Ziyaret: {combinedBuckets[hoveredIdx].visits.toLocaleString('tr-TR')}</span>
-                    <span>Oynanma: {combinedBuckets[hoveredIdx].plays.toLocaleString('tr-TR')}</span>
-                    <span>
-                      Gösterim: {combinedBuckets[hoveredIdx].impressions.toLocaleString('tr-TR')}
-                    </span>
-                    <span className="text-[#34d399]">
-                      Gelir: ${combinedBuckets[hoveredIdx].revenueUsd.toFixed(2)}
-                    </span>
-                  </div>
-                )}
-
-                {/* Chart Legend */}
-                <div className="flex flex-wrap items-center gap-4 mt-3 text-xs font-bold text-[#537496]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className="w-3 h-3 rounded-full"
-                      style={{ background: chartMetric === 'revenue' ? '#059669' : '#0dbbd8' }}
-                    />
-                    {chartMetric === 'revenue'
-                      ? 'Gelir ($)'
-                      : chartMetric === 'impressions'
-                        ? 'Reklam Gösterimi'
-                        : 'Ziyaret'}
+              {/* Hover Tooltip (kept outside horizontal scroll) */}
+              {hoveredIdx !== null && combinedBuckets[hoveredIdx] && (
+                <div className="mt-2 bg-[#0d223b] text-white rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold shadow-lg">
+                  <span className="text-[#ffe03b] font-extrabold">
+                    {combinedBuckets[hoveredIdx].label}
                   </span>
-                  {chartMetric === 'traffic' && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded bg-[#ffe03b]" />
-                      Oyun Oynanma
-                    </span>
-                  )}
+                  <span>Ziyaret: {combinedBuckets[hoveredIdx].visits.toLocaleString('tr-TR')}</span>
+                  <span>Oynanma: {combinedBuckets[hoveredIdx].plays.toLocaleString('tr-TR')}</span>
+                  <span>
+                    Gösterim: {combinedBuckets[hoveredIdx].impressions.toLocaleString('tr-TR')}
+                  </span>
+                  <span className="text-[#34d399]">
+                    Gelir: ${combinedBuckets[hoveredIdx].revenueUsd.toFixed(2)}
+                  </span>
                 </div>
+              )}
+
+              {/* Chart Legend */}
+              <div className="flex flex-wrap items-center gap-4 mt-3 text-xs font-bold text-[#537496]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="w-3 h-3 rounded-full"
+                    style={{ background: chartMetric === 'revenue' ? '#059669' : '#0dbbd8' }}
+                  />
+                  {chartMetric === 'revenue'
+                    ? 'Gelir ($)'
+                    : chartMetric === 'impressions'
+                      ? 'Reklam Gösterimi'
+                      : 'Ziyaret'}
+                </span>
+                {chartMetric === 'traffic' && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded bg-[#ffe03b]" />
+                    Oyun Oynanma
+                  </span>
+                )}
               </div>
             </section>
 
             {/* TWO-COLUMN ROW: TOP GAMES + DAILY DATA ENTRY */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
               {/* Top Played Games & Language Breakdown */}
-              <div className="bg-white rounded-3xl p-5 shadow-lg space-y-5">
+              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg space-y-5 min-w-0 overflow-hidden">
                 <div>
                   <h3 className="font-display text-base font-bold text-[#0d223b] mb-3">
                     En Çok Oynanan Oyunlar (Canlı)
                   </h3>
                   {topGames.length === 0 ? (
-                    <p className="text-xs font-semibold text-[#6a8cb0] bg-[#f4fafc] rounded-2xl p-4">
-                      Seçili tarih aralığında henüz canlı oturumlu oyun oynanma kaydı yok. Oyunlar
-                      oynandıkça bu liste otomatik dolacak.
+                    <p className="text-xs font-semibold text-[#6a8cb0] bg-[#f4fafc] rounded-2xl p-4 leading-relaxed">
+                      Seçili tarih aralığında henüz canlı oyun oynanma kaydı yok. Ziyaretçiler oyun
+                      açtıkça bu liste otomatik dolacak.
                     </p>
                   ) : (
                     <div className="space-y-2.5">
                       {topGames.map((g, idx) => {
                         const pct = Math.max(8, Math.round((g.count / topGames[0].count) * 100));
                         return (
-                          <div key={g.id}>
-                            <div className="flex items-center justify-between text-xs font-bold text-[#0d223b] mb-1">
-                              <span className="truncate pr-2">
+                          <div key={g.id} className="min-w-0">
+                            <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0d223b] mb-1">
+                              <span className="truncate min-w-0">
                                 {idx + 1}. {g.title}
                               </span>
                               <span className="text-[#0b8da3] shrink-0">{g.count} oynanma</span>
@@ -1368,78 +1399,78 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       href="https://analytics.google.com/analytics/web/#/p571733096/realtime/overview"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-jupki bg-[#eef8fb] text-[#0b8da3] px-3 py-1.5 text-xs"
+                      className="btn-jupki bg-[#eef8fb] text-[#0b8da3] px-3 py-1.5 text-xs max-w-full"
                     >
-                      <span>Google Analytics 4 (G-MS96CK4PVM)</span>
-                      <ExternalLink className="w-3 h-3" />
+                      <span className="truncate">Google Analytics 4</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
                     </a>
                     <a
                       href="https://search.google.com/search-console?resource_id=https%3A%2F%2Fjupki.com%2F"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-jupki bg-[#eef8fb] text-[#0b8da3] px-3 py-1.5 text-xs"
+                      className="btn-jupki bg-[#eef8fb] text-[#0b8da3] px-3 py-1.5 text-xs max-w-full"
                     >
-                      <span>Google Search Console</span>
-                      <ExternalLink className="w-3 h-3" />
+                      <span className="truncate">Search Console</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
                     </a>
                     <a
                       href="https://gamemonetize.com/account/websites"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-jupki bg-[#fff7d6] text-[#92400e] px-3 py-1.5 text-xs"
+                      className="btn-jupki bg-[#fff7d6] text-[#92400e] px-3 py-1.5 text-xs max-w-full"
                     >
-                      <span>GameMonetize Panel</span>
-                      <ExternalLink className="w-3 h-3" />
+                      <span className="truncate">GameMonetize</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
                     </a>
                   </div>
                 </div>
               </div>
 
               {/* Daily GA4 + GameMonetize Revenue Logger */}
-              <div className="bg-white rounded-3xl p-5 shadow-lg">
+              <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg min-w-0 overflow-hidden">
                 <h3 className="font-display text-base font-bold text-[#0d223b] mb-1">
                   Günlük GA4 / GameMonetize Verisi Kaydet
                 </h3>
-                <p className="text-xs font-semibold text-[#6082a5] mb-4">
+                <p className="text-xs font-semibold text-[#6082a5] mb-4 leading-relaxed">
                   Google Analytics ve GameMonetize raporundaki günlük rakamları buraya kaydederek
                   günlük / haftalık / aylık grafiklerde tek ekranda takip et.
                 </p>
 
                 <form onSubmit={(e) => void handleSaveDailyMetric(e)} className="space-y-3">
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                    <label className="block">
-                      <span className="text-[11px] font-extrabold text-[#5a7fa6]">Tarih</span>
+                    <label className="block col-span-2 sm:col-span-1 min-w-0">
+                      <span className="block text-[11px] font-extrabold text-[#5a7fa6]">Tarih</span>
                       <input
                         type="date"
                         required
                         value={entryDay}
                         max={today}
                         onChange={(e) => setEntryDay(e.target.value)}
-                        className="mt-1 w-full bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
+                        className="mt-1 w-full min-w-0 max-w-full bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
                       />
                     </label>
-                    <label className="block">
-                      <span className="text-[11px] font-extrabold text-[#5a7fa6]">Ziyaretçi</span>
+                    <label className="block min-w-0">
+                      <span className="block text-[11px] font-extrabold text-[#5a7fa6]">Ziyaretçi</span>
                       <input
                         type="number"
                         min={0}
                         value={entryVisits}
                         onChange={(e) => setEntryVisits(e.target.value)}
-                        className="mt-1 w-full bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
+                        className="mt-1 w-full min-w-0 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
                       />
                     </label>
-                    <label className="block">
-                      <span className="text-[11px] font-extrabold text-[#5a7fa6]">Oyun Oynanma</span>
+                    <label className="block min-w-0">
+                      <span className="block text-[11px] font-extrabold text-[#5a7fa6]">Oyun Oynanma</span>
                       <input
                         type="number"
                         min={0}
                         value={entryPlays}
                         onChange={(e) => setEntryPlays(e.target.value)}
-                        className="mt-1 w-full bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
+                        className="mt-1 w-full min-w-0 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
                       />
                     </label>
-                    <label className="block">
-                      <span className="text-[11px] font-extrabold text-[#5a7fa6]">
+                    <label className="block min-w-0">
+                      <span className="block text-[11px] font-extrabold text-[#5a7fa6]">
                         Reklam Gösterimi
                       </span>
                       <input
@@ -1447,33 +1478,34 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         min={0}
                         value={entryImpressions}
                         onChange={(e) => setEntryImpressions(e.target.value)}
-                        className="mt-1 w-full bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
+                        className="mt-1 w-full min-w-0 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
                       />
                     </label>
-                    <label className="block">
-                      <span className="text-[11px] font-extrabold text-[#5a7fa6]">Gelir ($)</span>
+                    <label className="block min-w-0">
+                      <span className="block text-[11px] font-extrabold text-[#5a7fa6]">Gelir ($)</span>
                       <input
                         type="number"
                         step="0.01"
                         min={0}
                         value={entryRevenue}
                         onChange={(e) => setEntryRevenue(e.target.value)}
-                        className="mt-1 w-full bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#059669] outline-none"
+                        className="mt-1 w-full min-w-0 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#059669] outline-none"
                       />
                     </label>
-                    <label className="block">
-                      <span className="text-[11px] font-extrabold text-[#5a7fa6]">
+                    <div className="col-span-2 sm:col-span-1 min-w-0">
+                      <span className="block text-[11px] font-extrabold text-[#5a7fa6]">
                         Mobil % / TR %
                       </span>
-                      <div className="mt-1 flex gap-1.5">
+                      <div className="mt-1 grid grid-cols-2 gap-1.5">
                         <input
                           type="number"
                           min={0}
                           max={100}
                           value={entryMobilePct}
                           onChange={(e) => setEntryMobilePct(e.target.value)}
-                          className="w-1/2 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
+                          className="w-full min-w-0 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
                           title="Mobil %"
+                          aria-label="Mobil yüzde"
                         />
                         <input
                           type="number"
@@ -1481,25 +1513,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           max={100}
                           value={entryTrPct}
                           onChange={(e) => setEntryTrPct(e.target.value)}
-                          className="w-1/2 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
+                          className="w-full min-w-0 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-2 py-2 text-xs font-extrabold text-[#0d223b] outline-none"
                           title="Türkiye %"
+                          aria-label="Türkiye yüzde"
                         />
                       </div>
-                    </label>
+                    </div>
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
                       value={entryNote}
                       onChange={(e) => setEntryNote(e.target.value)}
                       placeholder="Not (isteğe bağlı, örn: Yeni SEO yayını)"
-                      className="flex-1 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-3 py-2 text-xs font-bold text-[#0d223b] outline-none"
+                      className="w-full sm:flex-1 min-w-0 bg-[#f4fafc] border border-[#d6ecf5] rounded-xl px-3 py-2 text-xs font-bold text-[#0d223b] outline-none"
                     />
                     <button
                       type="submit"
                       disabled={savingMetric}
-                      className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-4 py-2 text-xs shadow-sm disabled:opacity-60"
+                      className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-5 py-2.5 sm:py-2 text-xs shadow-sm disabled:opacity-60 w-full sm:w-auto shrink-0"
                     >
                       {savingMetric ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1513,14 +1546,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                 {/* Saved Daily Records Table */}
                 {dailyMetrics.length > 0 && (
-                  <div className="mt-4 pt-3 border-t border-[#eef6fa] max-h-48 overflow-y-auto">
-                    <table className="w-full text-left text-xs">
+                  <div className="mt-4 pt-3 border-t border-[#eef6fa] max-h-48 overflow-auto">
+                    <table className="w-full min-w-[320px] text-left text-xs">
                       <thead>
                         <tr className="text-[10px] font-extrabold text-[#6b8fb3] uppercase">
-                          <th className="py-1">Tarih</th>
-                          <th className="py-1">Ziyaret</th>
-                          <th className="py-1">Oynanma</th>
-                          <th className="py-1">Gelir</th>
+                          <th className="py-1 pr-2">Tarih</th>
+                          <th className="py-1 pr-2">Ziyaret</th>
+                          <th className="py-1 pr-2">Oynanma</th>
+                          <th className="py-1 pr-2">Gelir</th>
                           <th className="py-1 text-right">Sil</th>
                         </tr>
                       </thead>
@@ -1531,10 +1564,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             className="hover:bg-[#f6fbfd] cursor-pointer"
                             onClick={() => setEntryDay(m.day)}
                           >
-                            <td className="py-1.5 font-extrabold text-[#0d223b]">{m.day}</td>
-                            <td className="py-1.5 font-bold text-[#45678a]">{m.visits}</td>
-                            <td className="py-1.5 font-bold text-[#45678a]">{m.plays}</td>
-                            <td className="py-1.5 font-extrabold text-[#059669]">
+                            <td className="py-1.5 pr-2 font-extrabold text-[#0d223b] whitespace-nowrap">{m.day}</td>
+                            <td className="py-1.5 pr-2 font-bold text-[#45678a]">{m.visits}</td>
+                            <td className="py-1.5 pr-2 font-bold text-[#45678a]">{m.plays}</td>
+                            <td className="py-1.5 pr-2 font-extrabold text-[#059669]">
                               ${(m.revenueCents / 100).toFixed(2)}
                             </td>
                             <td className="py-1.5 text-right">
@@ -1565,9 +1598,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         {activeTab === 'games' && (
           <div className="space-y-5">
             {/* Fetch & Pin from GameMonetize Live Feed */}
-            <section className="bg-white rounded-3xl p-5 shadow-lg">
+            <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
+                <div className="min-w-0">
                   <h2 className="font-display text-base font-bold text-[#0d223b]">
                     GameMonetize Canlı Katalogdan Vitrine Oyun Ekle
                   </h2>
@@ -1575,33 +1608,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     Beğendiğin oyunları tek tıkla ana sayfa vitrinine sabitleyebilirsin.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={gmLoading}
-                    onClick={() => void handleFetchGameMonetizeCatalog(gmPage + 1)}
-                    className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-4 py-2 text-xs"
-                  >
-                    {gmLoading ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    )}
-                    <span>{gmFeed.length ? `Sonraki Sayfa (${gmPage + 1})` : 'Oyunları Getir'}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={gmLoading}
+                  onClick={() => void handleFetchGameMonetizeCatalog(gmPage + 1)}
+                  className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-4 py-2 text-xs shrink-0"
+                >
+                  {gmLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  <span>{gmFeed.length ? `Sonraki Sayfa (${gmPage + 1})` : 'Oyunları Getir'}</span>
+                </button>
               </div>
 
               {gmFeed.length > 0 && (
                 <>
-                  <div className="flex items-center gap-2 bg-[#eff8fb] rounded-full px-3.5 py-2 mb-4 max-w-sm">
-                    <Search className="w-4 h-4 text-[#0ca6c2]" />
+                  <div className="flex items-center gap-2 bg-[#eff8fb] rounded-full px-3.5 py-2 mb-4 w-full sm:max-w-sm">
+                    <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />
                     <input
                       type="text"
                       value={gmSearch}
                       onChange={(e) => setGmSearch(e.target.value)}
                       placeholder="Gelen oyunlarda ara..."
-                      className="w-full bg-transparent text-xs font-bold text-[#0d223b] outline-none"
+                      className="w-full min-w-0 bg-transparent text-xs font-bold text-[#0d223b] outline-none"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-h-96 overflow-y-auto pr-1">
@@ -1610,7 +1641,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       return (
                         <div
                           key={g.id}
-                          className="flex items-center gap-2.5 bg-[#f5fafc] rounded-2xl p-2 border border-[#e3f1f7]"
+                          className="flex items-center gap-2.5 bg-[#f5fafc] rounded-2xl p-2 border border-[#e3f1f7] min-w-0"
                         >
                           <img
                             src={g.coverUrl}
@@ -1624,7 +1655,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <div className="text-xs font-extrabold text-[#0d223b] truncate">
                               {g.title}
                             </div>
-                            <div className="text-[10px] font-bold text-[#6b8fb3] uppercase">
+                            <div className="text-[10px] font-bold text-[#6b8fb3] uppercase truncate">
                               {g.categories[0]}
                             </div>
                           </div>
@@ -1653,19 +1684,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </section>
 
             {/* Current Showcase Games (Hide/Show/Remove) */}
-            <section className="bg-white rounded-3xl p-5 shadow-lg">
+            <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 className="font-display text-base font-bold text-[#0d223b]">
                   Mevcut Vitrin Oyunları ({allPortalGames.length})
                 </h2>
                 <div className="flex items-center gap-2 bg-[#eff8fb] rounded-full px-3.5 py-2 w-full sm:w-64">
-                  <Search className="w-4 h-4 text-[#0ca6c2]" />
+                  <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />
                   <input
                     type="text"
                     value={catalogSearch}
                     onChange={(e) => setCatalogSearch(e.target.value)}
                     placeholder="Vitrin oyunlarında ara..."
-                    className="w-full bg-transparent text-xs font-bold text-[#0d223b] outline-none"
+                    className="w-full min-w-0 bg-transparent text-xs font-bold text-[#0d223b] outline-none"
                   />
                 </div>
               </div>
@@ -1677,7 +1708,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   return (
                     <div
                       key={g.id}
-                      className={`flex items-center gap-3 rounded-2xl p-2.5 border ${
+                      className={`flex items-center gap-3 rounded-2xl p-2.5 border min-w-0 ${
                         isHidden
                           ? 'bg-[#fff5f7] border-[#ffd6e0] opacity-75'
                           : 'bg-[#f6fbfd] border-[#e3f1f7]'
@@ -1692,7 +1723,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <div className="text-xs font-extrabold text-[#0d223b] truncate">
                           {g.title}
                         </div>
-                        <div className="text-[10px] font-bold text-[#6082a5]">
+                        <div className="text-[10px] font-bold text-[#6082a5] truncate">
                           {isCustom ? 'Admin Ekledi · ' : ''}
                           {g.categories.join(' · ')}
                         </div>
@@ -1700,7 +1731,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleToggleHideGame(g.id)}
-                        className={`p-2 rounded-full cursor-pointer ${
+                        className={`p-2 rounded-full cursor-pointer shrink-0 ${
                           isHidden
                             ? 'bg-[#ffe8ef] text-[#d61c5c]'
                             : 'bg-white text-[#0b8da3] shadow-sm'
@@ -1713,7 +1744,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => void handleRemoveCustomGame(g.id)}
-                          className="p-2 rounded-full bg-[#ffe8ef] text-[#d61c5c] cursor-pointer"
+                          className="p-2 rounded-full bg-[#ffe8ef] text-[#d61c5c] cursor-pointer shrink-0"
                           title="Kaldır"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1729,13 +1760,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {/* TAB 3: SITE & GOOGLE SETTINGS */}
         {activeTab === 'settings' && (
-          <section className="bg-white rounded-3xl p-6 shadow-lg max-w-2xl space-y-5">
+          <section className="bg-white rounded-3xl p-5 sm:p-6 shadow-lg max-w-2xl space-y-5 overflow-hidden">
             <div>
               <h2 className="font-display text-lg font-bold text-[#0d223b] mb-1">
                 Site &amp; Gelir Ayarları
               </h2>
               <p className="text-xs font-semibold text-[#6082a5]">
-                Burada yaptığın değişiklikler anında `jupki.com` üzerinde canlı olarak yansır.
+                Burada yaptığın değişiklikler anında jupki.com üzerinde canlı olarak yansır.
               </p>
             </div>
 
@@ -1750,7 +1781,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   value={announcementInput}
                   onChange={(e) => setAnnouncementInput(e.target.value)}
                   placeholder="Örn: Yeni 3D yarış oyunları eklendi!"
-                  className="mt-1.5 w-full bg-[#f4fafc] border border-[#d6ecf5] rounded-2xl px-4 py-2.5 text-sm font-bold text-[#0d223b] outline-none"
+                  className="mt-1.5 w-full min-w-0 bg-[#f4fafc] border border-[#d6ecf5] rounded-2xl px-4 py-2.5 text-sm font-bold text-[#0d223b] outline-none"
                 />
               </label>
 
@@ -1765,7 +1796,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   max={100}
                   value={rpmInput}
                   onChange={(e) => setRpmInput(e.target.value)}
-                  className="mt-1.5 w-44 bg-[#f4fafc] border border-[#d6ecf5] rounded-2xl px-4 py-2.5 text-sm font-extrabold text-[#059669] outline-none"
+                  className="mt-1.5 w-full sm:w-44 bg-[#f4fafc] border border-[#d6ecf5] rounded-2xl px-4 py-2.5 text-sm font-extrabold text-[#059669] outline-none"
                 />
                 <p className="text-[11px] font-semibold text-[#6b8fb3] mt-1">
                   Günlük gelir girilmeyen günlerde grafik tahmini bu RPM üzerinden hesaplanır.
@@ -1776,7 +1807,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 type="button"
                 disabled={savingConfig}
                 onClick={() => void handleSavePortalConfig()}
-                className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-5 py-2.5 text-xs shadow-md"
+                className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-5 py-2.5 text-xs shadow-md w-full sm:w-auto"
               >
                 {savingConfig ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -1787,7 +1818,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </button>
             </div>
 
-            <div className="pt-5 border-t border-[#eef6fa] space-y-2 text-xs font-bold text-[#4a6d8f]">
+            <div className="pt-5 border-t border-[#eef6fa] space-y-2 text-xs font-bold text-[#4a6d8f] break-words">
               <div className="text-[#0d223b] font-extrabold">Aktif Entegrasyonlar</div>
               <div>• Google Analytics 4: <span className="text-[#059669]">G-MS96CK4PVM (Aktif)</span></div>
               <div>• Google Search Console: <span className="text-[#059669]">Doğrulandı · 41 HTTP 200 URL</span></div>
