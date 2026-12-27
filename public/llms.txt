@@ -1,0 +1,61 @@
+# Jupki.com
+
+> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering racing, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
+
+- Website: https://jupki.com/
+- Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)
+- Platform: Web Browser (Desktop, Tablet, iOS & Android Mobile — HTML5 & 3D WebGL)
+- Pricing: 100% Free to Play (ad-supported, no subscriptions or downloads)
+- Sitemap: https://jupki.com/sitemap.xml
+
+## Categories
+- [Popular Games](https://jupki.com/category/popular/): Play the most popular free online 3D and HTML5 games instantly on Jupki.com — racing, FPS shooters, survival, sports and .io games with zero downloads.
+- [Racing Games](https://jupki.com/category/racing/): Play free 3D car racing, drift, rally, motorcycle stunt, bus and truck simulator games directly in your browser on Jupki.com — no downloads needed.
+- [Shooter & FPS Games](https://jupki.com/category/shooter/): Play free 5v5 tactical FPS, zombie survival shooters, arena deathmatch and 3D action gun games online on Jupki.com — instant WebGL gameplay.
+- [Action & Parkour Games](https://jupki.com/category/action/): Play free 3D action, obby parkour, open-world chases, stickman fighting, horror escape and sandbox destruction games instantly on Jupki.com.
+- [Sports Games](https://jupki.com/category/sports/): Play free online penalty shootout soccer, rooftop basketball shootout and 6v6 arcade volleyball games instantly in your browser on Jupki.com.
+- [.IO Games](https://jupki.com/category/io/): Play fast-paced free .io snake battles, arena fighters and competitive browser games on Jupki.com with zero downloads on desktop and mobile.
+- [Puzzle & Brain Games](https://jupki.com/category/puzzle/): Play free online 3D Cube 2048, Match-3 candy puzzles and physics bankshot brain teasers instantly on Jupki.com — relaxing and sharp fun.
+- [Arcade Games](https://jupki.com/category/arcade/): Play free online arcade, endless runners, tank wave shooters, sandbox games and quick-reflex HTML5 classics on Jupki.com.
+
+## Featured Games
+- [Car Drift 3 Mod](https://jupki.com/game/car-drift-3-mod-101476/): Car Drift 3 Mod is a 3D arcade racing game with two modes. Race 4 rivals over 3 laps, or switch to Drift mode and slide through corners for big combo 
+- [ROTA 5v5: Tactical Street FPS](https://jupki.com/game/rota-5v5-tactical-street-fps-98753/): ROTA 5x5 Street Syndicate is a fast-paced 5v5 tactical 3D first-person shooter! Choose between Street Syndicate or SWAT SpecOps across 12 4K operator 
+- [Snake Rush 3D](https://jupki.com/game/snake-rush-3d-96132/): Snake Rush 3D is a 3D snake battle game where eating is the whole point: swallow food to stretch longer, hunt any rival smaller than you, and dodge ev
+- [Cube 2048](https://jupki.com/game/cube-2048-101852/): Cube 2048 is a number merging game with real physics. Aim down the lane, shoot your cube and match pairs to build bigger numbers. How to play: - Drag 
+- [RampVortex X: Mega Bike Stunts](https://jupki.com/game/rampvortex-x-mega-bike-stunts-92388/): RampVortex X: Mega Bike Stunts is an exciting 3D motorcycle stunt game where you ride powerful bikes across massive ramps and challenging tracks. Perf
+- [DOOR BLOX 50 Doors Hotel Horror](https://jupki.com/game/door-blox-50-doors-hotel-horror-101716/): Escape the haunted hotel through 50 doors! Play solo, with a bot buddy, or online with up to 4 friends. Hide in closets when the lights flicker, find 
+- [Penalty Blitz: Soccer Cup](https://jupki.com/game/penalty-blitz-soccer-cup-99887/): Take the decisive kick and make the save in Penalty Blitz: Soccer Cup. Swipe a curve past a diving keeper, then tap the incoming shot to defend your g
+- [Zippy Obby Stage Sprint](https://jupki.com/game/zippy-obby-stage-sprint-95815/): Zippy Obby: Stage Sprint is a bright 3D obby with 64 stages in eight worlds above a lava sea. Run and jump across floating islands, dodge spinning bar
+- [Rooftop Hoops: Basketball Shootout](https://jupki.com/game/rooftop-hoops-basketball-shootout-99913/): Shoot hoops above the city in this free basketball game. Drag to line up your shot and release to score. Hit clean swishes, bounce shots off the backb
+- [Stickman Conquest](https://jupki.com/game/stickman-conquest-101212/): Build your stickman army and conquer Anatolia! Mine gold and crystal, train swordsmen, archers, spearmen, shieldbearers, healers and battering rams, t
+- [Zombie Frontier 3D: Last Survivor](https://jupki.com/game/zombie-frontier-3d-last-survivor-100776/): Survive endless waves of mutant zombies in Zombie Frontier 3D! Choose from 6 elite special forces operatives, dodge between exploding cars, capture pa
+- [APEX RUSH 3D](https://jupki.com/game/apex-rush-3d-100485/): APEX RUSH is a fast 3D sunset-highway racer for phone, tablet and computer. Dodge traffic, graze cars to build combos and charge nitro, grab coins and
+- [Special Strike JS](https://jupki.com/game/special-strike-js-95509/): Special Strike JS is a fast-paced 3D first-person shooter featuring 4v4 Team Deathmatch battles against intelligent bots. Choose your team, customize 
+- [Wheels And Wanted](https://jupki.com/game/wheels-and-wanted-101096/): Wheels & Wanted is a 3D open-world action game set in Saltmere, a sunny harbor city with a crooked side. Nico comes home to find his fathers garage st
+- [Volley Blitz](https://jupki.com/game/volley-blitz-100836/): Volley Blitz is a fast-paced 6v6 arcade volleyball game built for instant browser play! Pick from 6 national teams (IND, BRA, JPN, USA, ITA, POL) and 
+- [Puffer Bankshot](https://jupki.com/game/puffer-bankshot-101703/): One well-timed puff can rescue three octopuses and set up your next shot. Aim a little pufferfish across 15 reefs, follow the dotted path and bounce o
+- [Truck Rush: City & Offroad](https://jupki.com/game/truck-rush-city-offroad-100803/): Truck Rush: City & Offroad is a 3D truck driving game about hauling heavy cargo through busy city streets and rough mountain roads. Walk to your truck
+- [Echo Squad](https://jupki.com/game/echo-squad-101591/): Your only teammates are your own past selves. Echo Squad is a 3D third-person boss shooter with a time loop. You get about 15 seconds against a boss y
+- [REAL RALLY 3D](https://jupki.com/game/real-rally-3d-99125/): The clock keeps running when you slide off the road. Get a white turbo hatchback through three forest stages, dodge the trees and keep both headlights
+- [TNT Boom: Nuke & Bomb Sandbox](https://jupki.com/game/tnt-boom-nuke-bomb-sandbox-92091/): TNT Boom is a blocky destruction simulator where every building can be blown apart. Plant TNT, C4 and nukes, hit the detonator and watch towers topple
+- [Rooftop Rivals](https://jupki.com/game/rooftop-rivals-101847/): Battle across rooftop stages in this 2D arcade fighter! Choose a fighter, face CPU opponents in solo mode, or challenge a friend in 2-player mode. Win
+- [Obby Swing for Egg](https://jupki.com/game/obby-swing-for-egg-99530/): Swing on webs between floating islands, reach the nest at the end of each biome, grab an egg and swing home with a flying guardian right behind you. H
+- [Duststamp Rally](https://jupki.com/game/duststamp-rally-101662/): Chase your distance record across 15 off-road locations, from Sunrise Mesa to Twilight Gorge. Keep the car upright on steep hills, chain flips for stu
+- [Sugar Fiesta Match 3](https://jupki.com/game/sugar-fiesta-match-3-101447/): Sugar Fiesta is a colorful match-3 puzzle with 100 handcrafted levels. Swap candies to make rows of three or more, create striped, wrapped and rainbow
+- [Stick Legends: Saiya Clash](https://jupki.com/game/stick-legends-saiya-clash-99363/): Unleash your inner warrior in Stick Legends: Saiya Clash, an action-packed fighting game! Command fierce stickman heroes, master explosive energy blas
+- [Pirate Arena](https://jupki.com/game/pirate-arena-100395/): Set sail for fast-paced 3D pirate island arena combat in Pirate Arena! Start with 3 iconic champions and unlock 17 unique pirate heroes with 68 passiv
+- [City Coach Bus Simulator Modern Bus Driver](https://jupki.com/game/city-coach-bus-simulator-modern-bus-driver-85506/): Drive a modern city coach through busy streets, collect passengers, follow checkpoints, and complete challenging transport missions. Master realistic 
+- [Zombie Survival 3D: Last Stand Shooter](https://jupki.com/game/zombie-survival-3d-last-stand-shooter-95054/): Zombie Survival 3D: Last Stand Shooter is a cartoon-style 3D zombie shooter with a tilted camera. The city burns at sunset and you are the last line o
+- [Bridge From Ads 3D: Gate Shooter +999](https://jupki.com/game/bridge-from-ads-3d-gate-shooter-999-100857/): Play the real 3D bridge gate shooter from viral mobile trailers — zero fake base-building! Slide your special forces squad left and right across 6 sun
+- [Truck Simulator: Storm Haul](https://jupki.com/game/truck-simulator-storm-haul-98641/): Haul cargo across five cities through rain, fog and thunderstorms. Hitch your trailer, get loaded by crane or forklift and deliver before the clock ru
+- [Cliffhaul](https://jupki.com/game/cliffhaul-100855/): Cliffhaul is a 3D mountain truck driving game. The road is one truck wide, and half of it fell into the valley last week. You have ten thousand eggs i
+- [Tumblehorn Rush](https://jupki.com/game/tumblehorn-rush-101718/): Some walls are worth running into. Guide a woolly ram along three lanes above the clouds and break enough gold walls to reach the next trail. Every th
+- [Island Under Siege 3D](https://jupki.com/game/island-under-siege-3d-99531/): Fly your plane and defend a tropical airfield from enemy fighters, landing craft and aircraft carriers. Switch between chase and cockpit views, fly lo
+- [Ultimate Velocity Series](https://jupki.com/game/ultimate-velocity-series-100892/): Experience the pinnacle of motorsport engineering and elite driving skill. The Ultimate Velocity Series pushes professional racers to their absolute l
+- [Shadow Strike 3D](https://jupki.com/game/shadow-strike-3d-101389/): Enter the ruined war zone in Shadow Strike 3D, a fast-paced third-person 3D tactical shooter! Fight intense waves of enemy soldiers across bombed hous
+- [Sandmaw](https://jupki.com/game/sandmaw-101590/): Something huge lives under the dunes, and it is you. Sandmaw is a 3D survival game where you play a giant sand worm hunting across an endless desert. 
+- [Classic Arena Shooter](https://jupki.com/game/classic-arena-shooter-95446/): A colorful first-person arena shooter against bots. Battle in a supermarket or cargo terminal and race to 30 eliminations. Earn coins, unlock characte
+- [Steel Swarm](https://jupki.com/game/steel-swarm-99154/): Take the wheel with Kip and protect the city from mechanical insects. Steer under falling green cases while dodging red shots. Catch the first case on
+- [REDLINE Port Azul Stories](https://jupki.com/game/redline-port-azul-stories-100852/): Experience the thrill of REDLINE - Port Azul Stories, an open-world driving adventure featuring 48 story missions, powerful sports cars, police pursui
+- [Rally in the Valley](https://jupki.com/game/rally-in-the-valley-101178/): A truck is coming around the bend. Casey is close enough to kick you off your bike. Do you brake, slip behind the truck or burn your nitro and try to 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   addDoc,
@@ -11,6 +11,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  ChevronRight,
   Dices,
   Gamepad2,
   Globe,
@@ -53,7 +54,19 @@ import {
 } from './games/realCatalog';
 import { SFX } from './games/sfx';
 import { LegalModal, type LegalTab } from './components/LegalModal';
-import { AdminPanel, isAdminUser, type PortalConfigDoc } from './components/AdminPanel';
+import type { PortalConfigDoc } from './components/AdminPanel';
+import { CATEGORY_SEO, FAQS_BY_LANG, type SeoCategoryId } from './seoData';
+
+const AdminPanel = lazy(() =>
+  import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
+);
+
+const ADMIN_EMAILS = ['admin@jupki.com', 'erhan5432@gmail.com', 'rossoeko@gmail.com'];
+
+function isAdminUser(u: User | null): boolean {
+  if (!u || !u.email) return false;
+  return ADMIN_EMAILS.includes(u.email.toLowerCase());
+}
 
 type FilterCat = 'all' | 'popular' | StudioCategory | 'favorites';
 
@@ -85,8 +98,17 @@ function getSlugFromPath(): string | null {
   return m ? m[1] : null;
 }
 
+function getCategoryFromPath(): FilterCat {
+  const m = window.location.pathname.match(/^\/category\/(popular|racing|shooter|action|sports|io|puzzle|arcade)\/?$/);
+  return m ? (m[1] as FilterCat) : 'all';
+}
+
 function isAdminPath(): boolean {
   return /^\/admin\/?$/.test(window.location.pathname);
+}
+
+function isPlainLeftClick(e: React.MouseEvent): boolean {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 }
 
 const JupkiLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
@@ -132,7 +154,7 @@ export default function App() {
 
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
-  const [activeCategory, setActiveCategory] = useState<FilterCat>('all');
+  const [activeCategory, setActiveCategory] = useState<FilterCat>(() => getCategoryFromPath());
   const [searchQuery, setSearchQuery] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('q') || '';
@@ -176,12 +198,31 @@ export default function App() {
     return allGames.find((g) => g.slug === activeGameSlug) || null;
   }, [activeGameSlug, allGames]);
 
+  const activeCatSeo =
+    !activeGame && activeCategory !== 'all' && activeCategory !== 'favorites'
+      ? CATEGORY_SEO[activeCategory as SeoCategoryId]
+      : null;
+
   useEffect(() => {
-    const pageTitle = activeGame ? `${activeGame.title} — Jupki` : t.pageTitle;
+    const pageTitle = activeGame
+      ? `${activeGame.title} — Jupki`
+      : activeCatSeo
+        ? lang === 'tr'
+          ? activeCatSeo.titleTr
+          : activeCatSeo.titleEn
+        : t.pageTitle;
     const pageDesc = activeGame
       ? ((lang === 'tr' && activeGame.descriptionTr) || activeGame.description || t.seoBody1).slice(0, 160)
-      : t.seoBody1;
-    const canonical = activeGame ? `https://jupki.com/game/${activeGame.slug}/` : 'https://jupki.com/';
+      : activeCatSeo
+        ? lang === 'tr'
+          ? activeCatSeo.descTr
+          : activeCatSeo.descEn
+        : t.seoBody1;
+    const canonical = activeGame
+      ? `https://jupki.com/game/${activeGame.slug}/`
+      : activeCatSeo
+        ? `https://jupki.com/category/${activeCatSeo.id}/`
+        : 'https://jupki.com/';
     const image = activeGame ? activeGame.coverUrl : 'https://jupki.com/icon-512.png';
 
     document.title = pageTitle;
@@ -199,7 +240,7 @@ export default function App() {
     setMeta('meta[name="twitter:image"]', image);
     const canonEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonEl) canonEl.setAttribute('href', canonical);
-  }, [activeGame, lang, t.pageTitle, t.seoBody1]);
+  }, [activeGame, activeCatSeo, lang, t.pageTitle, t.seoBody1]);
 
   const [translatedDesc, setTranslatedDesc] = useState<string | null>(null);
   const [translatedInstr, setTranslatedInstr] = useState<string | null>(null);
@@ -397,6 +438,7 @@ export default function App() {
     const onPop = () => {
       setAdminMode(isAdminPath());
       setActiveGameSlug(getSlugFromPath());
+      setActiveCategory(getCategoryFromPath());
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -516,6 +558,28 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function selectCategory(cat: FilterCat) {
+    SFX.play('click');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    setAdminMode(false);
+    setActiveGameSlug(null);
+    setSearchQuery('');
+    const nextCat: FilterCat = activeCategory === cat && !activeGameSlug ? 'all' : cat;
+    setActiveCategory(nextCat);
+    const nextPath =
+      nextCat !== 'all' && nextCat !== 'favorites' ? `/category/${nextCat}/` : '/';
+    window.history.pushState({}, '', nextPath);
+    const seoInfo =
+      nextCat !== 'all' && nextCat !== 'favorites'
+        ? CATEGORY_SEO[nextCat as SeoCategoryId]
+        : null;
+    trackAnalytics(
+      nextPath,
+      seoInfo ? (lang === 'tr' ? seoInfo.titleTr : seoInfo.titleEn) : t.pageTitle
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function openRandomGame() {
     const pool = allGames.filter((g) => g.slug !== activeGameSlug);
     if (!pool.length) return;
@@ -592,12 +656,15 @@ export default function App() {
   const leftRailGames = relatedGames.slice(0, 4);
   const rightRailGames = relatedGames.slice(4, 8);
 
-  function renderGameTileArtwork(g: StudioGame, eager = false) {
+  function renderGameTileArtwork(g: StudioGame, eager = false, highPriority = false) {
     return (
       <img
         src={g.coverUrl}
         alt={g.title}
+        width={512}
+        height={512}
         loading={eager ? 'eager' : 'lazy'}
+        fetchPriority={highPriority ? 'high' : undefined}
         decoding="async"
         onError={(e) => {
           if (g.bannerUrl && e.currentTarget.src !== g.bannerUrl) {
@@ -611,13 +678,21 @@ export default function App() {
 
   if (adminMode) {
     return (
-      <AdminPanel
-        user={user}
-        onSignIn={ensureSignedIn}
-        onBackHome={() => goHome(false)}
-        portalConfig={portalConfig}
-        customGames={customGames}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center">
+            <Loader2 className="w-8 h-8 text-white animate-spin" />
+          </div>
+        }
+      >
+        <AdminPanel
+          user={user}
+          onSignIn={ensureSignedIn}
+          onBackHome={() => goHome(false)}
+          portalConfig={portalConfig}
+          customGames={customGames}
+        />
+      </Suspense>
     );
   }
 
@@ -632,24 +707,34 @@ export default function App() {
         {/* UNIFIED CLEAN TOP HEADER BAR */}
         <header className="poki-topbar px-3 sm:px-4 py-2.5 mb-4 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => goHome(true)}
+            <a
+              href="/"
+              onClick={(e) => {
+                if (isPlainLeftClick(e)) {
+                  e.preventDefault();
+                  goHome(true);
+                }
+              }}
               className="cursor-pointer bg-transparent border-0 p-0 flex items-center"
               aria-label="Jupki Home"
             >
               <JupkiLogo compact={Boolean(activeGame)} />
-            </button>
+            </a>
 
             {activeGame && (
-              <button
-                type="button"
-                onClick={() => goHome(false)}
-                className="btn-jupki bg-[#eaf9fc] text-[#0b8da3] px-3 py-1.5 text-xs hidden sm:inline-flex"
+              <a
+                href="/"
+                onClick={(e) => {
+                  if (isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    goHome(false);
+                  }
+                }}
+                className="btn-jupki bg-[#eaf9fc] text-[#0b8da3] px-3 py-1.5 text-xs hidden sm:inline-flex no-underline"
               >
                 <Home className="w-3.5 h-3.5" />
                 <span>{t.backToAll}</span>
-              </button>
+              </a>
             )}
           </div>
 
@@ -799,26 +884,41 @@ export default function App() {
           /* ==================== POKI HOMEPAGE BENTO GRID ==================== */
           <main>
             {(activeCategory !== 'all' || searchQuery.trim()) && (
-              <div className="mb-4 flex items-center justify-between bg-white/95 rounded-2xl px-4 py-2.5 shadow-md">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-[#0d223b]">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 bg-white/95 rounded-2xl px-4 py-2.5 shadow-md">
+                <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#0d223b]">
+                  <a
+                    href="/"
+                    onClick={(e) => {
+                      if (isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        goHome(true);
+                      }
+                    }}
+                    className="text-[#0b8da3] hover:underline no-underline"
+                  >
+                    Jupki
+                  </a>
+                  <ChevronRight className="w-3.5 h-3.5 text-[#7ca0c2]" />
                   <span>
                     {searchQuery.trim()
                       ? `"${searchQuery.trim()}"`
                       : t[activeCategory] || activeCategory}
                   </span>
                   <span className="text-xs font-bold text-[#5a7fa6]">({filteredGames.length})</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveCategory('all');
-                    setSearchQuery('');
+                </nav>
+                <a
+                  href="/"
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      goHome(true);
+                    }
                   }}
-                  className="btn-jupki bg-[#eff8fb] text-[#0b8da3] px-3 py-1 text-xs"
+                  className="btn-jupki bg-[#eff8fb] text-[#0b8da3] px-3 py-1 text-xs no-underline"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>{t.showAll}</span>
-                </button>
+                </a>
               </div>
             )}
 
@@ -830,20 +930,25 @@ export default function App() {
                     : 'poki-filtered-grid'
                 }
               >
-                {filteredGames.map((g) => {
+                {filteredGames.map((g, idx) => {
                   const isFav = favoriteIds.has(g.id);
                   const sizeClass =
                     activeCategory === 'all' && !searchQuery.trim() ? g.size : 'aspect-square';
 
                   return (
-                    <button
+                    <a
                       key={g.id}
-                      type="button"
-                      onClick={() => openGame(g)}
+                      href={`/game/${g.slug}/`}
+                      onClick={(e) => {
+                        if (isPlainLeftClick(e)) {
+                          e.preventDefault();
+                          openGame(g);
+                        }
+                      }}
                       aria-label={`Play ${g.title}`}
                       className={`game-tile text-left ${sizeClass}`}
                     >
-                      {renderGameTileArtwork(g)}
+                      {renderGameTileArtwork(g, idx < 6, idx < 4)}
 
                       {g.badge && (
                         <span
@@ -863,7 +968,7 @@ export default function App() {
                       <div className="tile-overlay">
                         <div className="tile-title">{g.title}</div>
                       </div>
-                    </button>
+                    </a>
                   );
                 })}
               </div>
@@ -888,10 +993,7 @@ export default function App() {
                     )}
                     <button
                       type="button"
-                      onClick={() => {
-                        setActiveCategory('all');
-                        setSearchQuery('');
-                      }}
+                      onClick={() => goHome(true)}
                       className="btn-jupki bg-[#0dbbd8] text-white px-5 py-2 text-xs"
                     >
                       {t.showAll}
@@ -920,60 +1022,190 @@ export default function App() {
               )}
             </section>
 
-            {/* SIGNATURE POKI CATEGORY CARDS STRIP */}
+            {/* SIGNATURE POKI CATEGORY CARDS STRIP (CRAWLABLE LINKS) */}
             <section aria-label="Game Categories" className="mt-7">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {pokiCategories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      SFX.play('click');
-                      setActiveCategory(activeCategory === cat.id ? 'all' : cat.id);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className={`poki-cat-card ${activeCategory === cat.id ? 'active' : ''}`}
-                  >
-                    <img
-                      src={cat.thumb}
-                      alt=""
-                      className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-sm"
-                    />
-                    <span className="font-display font-bold text-sm sm:text-[15px] uppercase tracking-wide text-[#0d223b] truncate">
-                      {cat.label}
-                    </span>
-                  </button>
-                ))}
+                {pokiCategories.map((cat) =>
+                  cat.id === 'favorites' ? (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => selectCategory(cat.id)}
+                      className={`poki-cat-card ${activeCategory === cat.id ? 'active' : ''}`}
+                    >
+                      <img
+                        src={cat.thumb}
+                        alt=""
+                        width={48}
+                        height={48}
+                        loading="lazy"
+                        className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-sm"
+                      />
+                      <span className="font-display font-bold text-sm sm:text-[15px] uppercase tracking-wide text-[#0d223b] truncate">
+                        {cat.label}
+                      </span>
+                    </button>
+                  ) : (
+                    <a
+                      key={cat.id}
+                      href={`/category/${cat.id}/`}
+                      onClick={(e) => {
+                        if (isPlainLeftClick(e)) {
+                          e.preventDefault();
+                          selectCategory(cat.id);
+                        }
+                      }}
+                      className={`poki-cat-card ${activeCategory === cat.id ? 'active' : ''}`}
+                    >
+                      <img
+                        src={cat.thumb}
+                        alt=""
+                        width={48}
+                        height={48}
+                        loading="lazy"
+                        className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-sm"
+                      />
+                      <span className="font-display font-bold text-sm sm:text-[15px] uppercase tracking-wide text-[#0d223b] truncate">
+                        {cat.label}
+                      </span>
+                    </a>
+                  )
+                )}
               </div>
             </section>
 
-            {/* POKI-STYLE MULTILINGUAL SEO CONTENT CARD FOR GOOGLE INDEXING */}
+            {/* POKI-STYLE MULTILINGUAL SEO CONTENT & FAQ CARD FOR GOOGLE INDEXING */}
             <section
               aria-label="About Jupki Games"
-              className="mt-7 bg-white/95 rounded-3xl p-5 sm:p-7 shadow-lg"
+              className="mt-7 bg-white/95 rounded-3xl p-5 sm:p-7 shadow-lg space-y-5"
             >
-              <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] mb-2">
-                {t.seoTitle}
-              </h1>
-              <p className="text-xs sm:text-sm font-semibold text-[#3f6285] leading-relaxed mb-2">
-                {t.seoBody1}
-              </p>
-              <p className="text-xs sm:text-sm font-semibold text-[#5a7fa6] leading-relaxed">
-                {t.seoBody2}
-              </p>
+              <div>
+                <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] mb-2">
+                  {activeCatSeo
+                    ? lang === 'tr'
+                      ? activeCatSeo.headingTr
+                      : activeCatSeo.headingEn
+                    : t.seoTitle}
+                </h1>
+                <p className="text-xs sm:text-sm font-semibold text-[#3f6285] leading-relaxed mb-2">
+                  {activeCatSeo
+                    ? lang === 'tr'
+                      ? activeCatSeo.introTr
+                      : activeCatSeo.introEn
+                    : t.seoBody1}
+                </p>
+                {!activeCatSeo && (
+                  <p className="text-xs sm:text-sm font-semibold text-[#5a7fa6] leading-relaxed">
+                    {t.seoBody2}
+                  </p>
+                )}
+              </div>
+
+              {/* Crawlable Category Quick Links */}
+              <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#e8f3f8]">
+                {(Object.keys(CATEGORY_SEO) as SeoCategoryId[]).map((cid) => (
+                  <a
+                    key={cid}
+                    href={`/category/${cid}/`}
+                    onClick={(e) => {
+                      if (isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        selectCategory(cid);
+                      }
+                    }}
+                    className={`px-3 py-1 rounded-full text-xs font-extrabold no-underline transition ${
+                      activeCategory === cid
+                        ? 'bg-[#0dbbd8] text-white'
+                        : 'bg-[#eff8fb] text-[#0b8da3] hover:bg-[#ddf3f9]'
+                    }`}
+                  >
+                    {t[cid] || cid}
+                  </a>
+                ))}
+              </div>
+
+              {/* Collapsible FAQ Accordion (matches FAQPage JSON-LD) */}
+              <div className="pt-3 border-t border-[#e8f3f8]">
+                <h2 className="font-display text-sm sm:text-base font-bold text-[#0d223b] mb-2.5">
+                  {(FAQS_BY_LANG[lang] || FAQS_BY_LANG.en).title}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {(FAQS_BY_LANG[lang] || FAQS_BY_LANG.en).items.map((item) => (
+                    <details
+                      key={item.q}
+                      className="bg-[#f5fafc] border border-[#e3f1f7] rounded-2xl px-4 py-2.5 group"
+                    >
+                      <summary className="text-xs sm:text-sm font-extrabold text-[#0d223b] cursor-pointer list-none flex items-center justify-between gap-2">
+                        <span>{item.q}</span>
+                        <ChevronRight className="w-4 h-4 text-[#0ca6c2] shrink-0 transition-transform group-open:rotate-90" />
+                      </summary>
+                      <p className="mt-2 text-xs font-semibold text-[#4c6f91] leading-relaxed">
+                        {item.a}
+                      </p>
+                    </details>
+                  ))}
+                </div>
+              </div>
             </section>
           </main>
         ) : (
           /* ==================== POKI REAL GAME PLAY PAGE ==================== */
           <section aria-label="Game Stage">
+            {/* Visual Breadcrumb matching BreadcrumbList JSON-LD */}
+            <nav
+              aria-label="Breadcrumb"
+              className="mb-3 flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-white/95 drop-shadow-sm px-1"
+            >
+              <a
+                href="/"
+                onClick={(e) => {
+                  if (isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    goHome(true);
+                  }
+                }}
+                className="hover:underline text-white no-underline"
+              >
+                Jupki
+              </a>
+              <ChevronRight className="w-3.5 h-3.5 text-white/75" />
+              {(() => {
+                const primaryCat =
+                  (activeGame.categories.find((c) => c !== 'popular') as SeoCategoryId) || 'popular';
+                return (
+                  <a
+                    href={`/category/${primaryCat}/`}
+                    onClick={(e) => {
+                      if (isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        selectCategory(primaryCat);
+                      }
+                    }}
+                    className="hover:underline text-white no-underline"
+                  >
+                    {t[primaryCat] || primaryCat}
+                  </a>
+                );
+              })()}
+              <ChevronRight className="w-3.5 h-3.5 text-white/75" />
+              <span className="text-[#fff3a1] truncate max-w-[240px] sm:max-w-md">
+                {activeGame.title}
+              </span>
+            </nav>
+
             <div className="grid grid-cols-1 xl:grid-cols-[118px_1fr_118px] gap-4 items-start">
               {/* Left Thumbnail Rail */}
               <div className="hidden xl:grid grid-cols-1 gap-3.5">
                 {leftRailGames.map((g) => (
-                  <button
+                  <a
                     key={g.id}
-                    type="button"
-                    onClick={() => openGame(g)}
+                    href={`/game/${g.slug}/`}
+                    onClick={(e) => {
+                      if (isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        openGame(g);
+                      }
+                    }}
                     className="game-tile aspect-square text-left"
                     aria-label={`Play ${g.title}`}
                   >
@@ -981,7 +1213,7 @@ export default function App() {
                     <div className="tile-overlay">
                       <div className="tile-title">{g.title}</div>
                     </div>
-                  </button>
+                  </a>
                 ))}
               </div>
 
@@ -1018,7 +1250,7 @@ export default function App() {
                   <div className="bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 shadow-sm">
-                        {renderGameTileArtwork(activeGame, true)}
+                        {renderGameTileArtwork(activeGame, true, true)}
                       </div>
                       <div className="min-w-0">
                         <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] leading-tight truncate">
@@ -1080,13 +1312,27 @@ export default function App() {
                   <div className="bg-white rounded-2xl p-5 shadow-lg space-y-3.5">
                     {displayDescription && (
                       <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                           <span className="bg-[#e3f8fb] text-[#0b8da3] px-3 py-0.5 rounded-full text-[11px] font-extrabold tracking-wider">
                             {t.aboutGame}
                           </span>
-                          <span className="text-xs font-extrabold text-[#5a7fa6]">
-                            {activeGame.categories.map((c) => t[c] || c).join(' · ')}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {activeGame.categories.map((c) => (
+                              <a
+                                key={c}
+                                href={`/category/${c}/`}
+                                onClick={(e) => {
+                                  if (isPlainLeftClick(e)) {
+                                    e.preventDefault();
+                                    selectCategory(c);
+                                  }
+                                }}
+                                className="text-xs font-extrabold text-[#0b8da3] hover:underline no-underline"
+                              >
+                                {t[c] || c}
+                              </a>
+                            ))}
+                          </div>
                         </div>
                         <p className="text-sm font-semibold text-[#2b4d70] leading-relaxed">
                           {displayDescription}
@@ -1115,17 +1361,22 @@ export default function App() {
                   </h2>
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
                     {relatedGames.slice(0, 12).map((g) => (
-                      <button
+                      <a
                         key={g.id}
-                        type="button"
-                        onClick={() => openGame(g)}
+                        href={`/game/${g.slug}/`}
+                        onClick={(e) => {
+                          if (isPlainLeftClick(e)) {
+                            e.preventDefault();
+                            openGame(g);
+                          }
+                        }}
                         className="game-tile aspect-square text-left"
                       >
                         {renderGameTileArtwork(g)}
                         <div className="tile-overlay">
                           <div className="tile-title">{g.title}</div>
                         </div>
-                      </button>
+                      </a>
                     ))}
                   </div>
                 </div>
@@ -1134,10 +1385,15 @@ export default function App() {
               {/* Right Thumbnail Rail */}
               <div className="hidden xl:grid grid-cols-1 gap-3.5">
                 {rightRailGames.map((g) => (
-                  <button
+                  <a
                     key={g.id}
-                    type="button"
-                    onClick={() => openGame(g)}
+                    href={`/game/${g.slug}/`}
+                    onClick={(e) => {
+                      if (isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        openGame(g);
+                      }
+                    }}
                     className="game-tile aspect-square text-left"
                     aria-label={`Play ${g.title}`}
                   >
@@ -1145,7 +1401,7 @@ export default function App() {
                     <div className="tile-overlay">
                       <div className="tile-title">{g.title}</div>
                     </div>
-                  </button>
+                  </a>
                 ))}
               </div>
             </div>
@@ -1217,17 +1473,22 @@ export default function App() {
 
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 max-h-[60vh] overflow-y-auto p-1">
               {searchResults.map((g) => (
-                <button
+                <a
                   key={g.id}
-                  type="button"
-                  onClick={() => openGame(g)}
+                  href={`/game/${g.slug}/`}
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      openGame(g);
+                    }
+                  }}
                   className="game-tile aspect-square text-left"
                 >
                   {renderGameTileArtwork(g)}
                   <div className="tile-overlay">
                     <div className="tile-title">{g.title}</div>
                   </div>
-                </button>
+                </a>
               ))}
             </div>
           </div>
