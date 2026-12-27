@@ -172,6 +172,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [playEvents, setPlayEvents] = useState<PlayEventDoc[]>([]);
   const [dailyMetrics, setDailyMetrics] = useState<DailyMetricDoc[]>([]);
   const [favoritesCount, setFavoritesCount] = useState<number>(0);
+  const [liveSessions, setLiveSessions] = useState<
+    { id: string; page: string; gameTitle: string; lang: string; device: 'mobile' | 'desktop'; lastSeen: number }[]
+  >([]);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [loadingData, setLoadingData] = useState<boolean>(false);
 
   // Daily metric entry form
@@ -297,12 +301,59 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       () => { /* ignore */ }
     );
 
+    const unsubLive = onSnapshot(
+      collection(db, 'live_sessions'),
+      (snap) => {
+        const list: { id: string; page: string; gameTitle: string; lang: string; device: 'mobile' | 'desktop'; lastSeen: number }[] = [];
+        snap.forEach((d) => {
+          const data = d.data();
+          if (typeof data.lastSeen === 'number') {
+            list.push({
+              id: d.id,
+              page: String(data.page || '/'),
+              gameTitle: String(data.gameTitle || 'Ana Sayfa'),
+              lang: String(data.lang || 'tr'),
+              device: data.device === 'mobile' ? 'mobile' : 'desktop',
+              lastSeen: data.lastSeen,
+            });
+          }
+        });
+        setLiveSessions(list);
+      },
+      () => { /* ignore */ }
+    );
+
+    const clock = window.setInterval(() => setNowMs(Date.now()), 10000);
+
     return () => {
       unsubPlays();
       unsubDaily();
       unsubFavs();
+      unsubLive();
+      window.clearInterval(clock);
     };
   }, [isAdmin]);
+
+  // Active concurrent visitors (heartbeat within last 105 seconds)
+  const activeVisitors = useMemo(
+    () => liveSessions.filter((s) => nowMs - s.lastSeen <= 105000),
+    [liveSessions, nowMs]
+  );
+
+  const liveSummary = useMemo(() => {
+    const mobile = activeVisitors.filter((s) => s.device === 'mobile').length;
+    const desktop = activeVisitors.length - mobile;
+    const tr = activeVisitors.filter((s) => s.lang === 'tr').length;
+    const global = activeVisitors.length - tr;
+    const byPage = new Map<string, number>();
+    for (const s of activeVisitors) {
+      byPage.set(s.gameTitle, (byPage.get(s.gameTitle) || 0) + 1);
+    }
+    const pages = Array.from(byPage.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+    return { total: activeVisitors.length, mobile, desktop, tr, global, pages };
+  }, [activeVisitors]);
 
   // Pre-fill daily entry form if a saved day is picked
   useEffect(() => {
@@ -831,6 +882,51 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {activeTab === 'analytics' && (
           <div className="space-y-5">
+            {/* LIVE REAL-TIME CONCURRENT VISITOR COUNTER BANNER */}
+            <section className="bg-gradient-to-r from-[#082038] via-[#0c2d4d] to-[#0b4b6b] text-white rounded-3xl p-4 sm:p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="relative flex items-center justify-center w-12 h-12 rounded-2xl bg-white/10 shrink-0">
+                  <span className="absolute inline-flex h-4 w-4 rounded-full bg-[#34d399] opacity-75 animate-ping" />
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-[#10b981]" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest bg-[#10b981]/20 text-[#6ee7b7] px-2.5 py-0.5 rounded-full">
+                      CANLI
+                    </span>
+                    <span className="text-xs font-bold text-[#9bc5e3]">
+                      Şu An Sitedeki Anlık Ziyaretçi
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-3 mt-0.5">
+                    <span className="font-display text-3xl sm:text-4xl font-bold text-white leading-none">
+                      {liveSummary.total}
+                    </span>
+                    <span className="text-xs font-bold text-[#b8ddf5]">
+                      Mobil: {liveSummary.mobile} · Masaüstü: {liveSummary.desktop} · TR: {liveSummary.tr} · Yurt Dışı: {liveSummary.global}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {liveSummary.pages.length === 0 ? (
+                  <span className="text-xs font-semibold text-[#9bc5e3] bg-white/10 px-3 py-1.5 rounded-full">
+                    Şu an aktif oyun sekmeleri bekleniyor...
+                  </span>
+                ) : (
+                  liveSummary.pages.map(([title, cnt]) => (
+                    <span
+                      key={title}
+                      className="text-xs font-extrabold bg-white/12 text-white px-3 py-1.5 rounded-full border border-white/10"
+                    >
+                      {title} <span className="text-[#ffe03b] ml-1">({cnt})</span>
+                    </span>
+                  ))
+                )}
+              </div>
+            </section>
+
             {/* FILTER BAR: GRANULARITY + DATE PICKERS + QUICK PRESETS */}
             <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-3">

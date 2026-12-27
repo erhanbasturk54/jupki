@@ -29,6 +29,7 @@ import {
 import {
   auth,
   db,
+  ensureAnonymousSession,
   handleFirestoreError,
   OperationType,
   signInWithGoogle,
@@ -120,7 +121,8 @@ export default function App() {
     saveLangSetting(next);
   }
 
-  const [user, setUser] = useState<User | null>(null);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const user: User | null = authUser && !authUser.isAnonymous ? authUser : null;
   const [authBanner, setAuthBanner] = useState<{ msg: string; fallbackUrl?: string } | null>(null);
 
   const [extraStudioGames, setExtraStudioGames] = useState<StudioGame[]>([]);
@@ -258,14 +260,21 @@ export default function App() {
         : translatedInstr || activeGame.instructions || ''
     : '';
 
-  // 1. Firebase Auth + Private Cloud Favorites
+  // 1. Firebase Auth + Private Cloud Favorites + Silent Anonymous Presence
   useEffect(() => {
     let unsubFavs: (() => void) | null = null;
     const unsubAuth = onAuthStateChanged(auth, (u) => {
-      setUser(u);
+      setAuthUser(u);
       unsubFavs?.();
       unsubFavs = null;
       if (!u) {
+        setFavoriteIds(new Set());
+        if (!isAdminPath()) {
+          void ensureAnonymousSession();
+        }
+        return;
+      }
+      if (u.isAnonymous) {
         setFavoriteIds(new Set());
         return;
       }
@@ -294,6 +303,38 @@ export default function App() {
       unsubFavs?.();
     };
   }, []);
+
+  // 1b. Live Visitor Presence Heartbeat (real-time concurrent visitor counter for /admin/)
+  useEffect(() => {
+    if (!authUser || adminMode) return;
+
+    const sendHeartbeat = () => {
+      if (document.visibilityState === 'hidden') return;
+      const isMobile = window.innerWidth < 768;
+      const page = activeGame ? `/game/${activeGame.slug}/` : '/';
+      const gameTitle = activeGame ? activeGame.title.slice(0, 120) : 'Ana Sayfa';
+      void setDoc(doc(db, 'live_sessions', authUser.uid), {
+        ownerId: authUser.uid,
+        page: page.slice(0, 140),
+        gameTitle,
+        lang,
+        device: isMobile ? 'mobile' : 'desktop',
+        lastSeen: Date.now(),
+      }).catch(() => { /* non-blocking heartbeat */ });
+    };
+
+    sendHeartbeat();
+    const timer = window.setInterval(sendHeartbeat, 45000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') sendHeartbeat();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [authUser, adminMode, activeGame, lang]);
 
   // 2. Public Portal Config & Admin-Curated Custom Games
   useEffect(() => {
@@ -395,7 +436,7 @@ export default function App() {
   }
 
   async function ensureSignedIn(): Promise<User | null> {
-    if (auth.currentUser) return auth.currentUser;
+    if (auth.currentUser && !auth.currentUser.isAnonymous) return auth.currentUser;
     const res = await signInWithGoogle();
     if (res.user) {
       setAuthBanner(null);

@@ -192,6 +192,21 @@ service cloud.firestore {
         && data.createdAt is int && data.createdAt > 0;
     }
 
+    function isValidLiveSession(data) {
+      return data.keys().hasAll([
+          'ownerId', 'page', 'gameTitle', 'lang', 'device', 'lastSeen'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'page', 'gameTitle', 'lang', 'device', 'lastSeen'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.page is string && data.page.size() >= 1 && data.page.size() <= 140
+        && data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 120
+        && data.lang is string && data.lang in ['en', 'tr', 'es', 'pt', 'de', 'fr', 'it', 'ru']
+        && data.device is string && data.device in ['mobile', 'desktop']
+        && data.lastSeen is int && data.lastSeen > 0;
+    }
+
     match /games/{gameId} {
       allow get, list: if true;
       allow create: if isAuthenticated()
@@ -262,6 +277,14 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && isValidCustomGame(request.resource.data);
       allow delete: if isAdmin();
+    }
+
+    match /live_sessions/{sessionId} {
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isAuthenticated()
+        && sessionId == request.auth.uid
+        && isValidLiveSession(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
     }
 
     match /{document=**} {

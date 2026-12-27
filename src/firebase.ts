@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -143,6 +144,16 @@ export async function signInAdminWithPassword(password: string): Promise<SignInR
       user: null,
       errorMessage: err instanceof Error ? err.message : 'Giriş yapılamadı.',
     };
+  }
+}
+
+export async function ensureAnonymousSession(): Promise<User | null> {
+  if (auth.currentUser) return auth.currentUser;
+  try {
+    const res = await signInAnonymously(auth);
+    return res.user;
+  } catch {
+    return null;
   }
 }
 
