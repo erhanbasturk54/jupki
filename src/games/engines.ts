@@ -1,4 +1,5 @@
 import { SFX } from './sfx';
+import { EXTRA_ENGINES } from './extraEngines';
 
 export interface GameRuntimeApi {
   onScore: (score: number) => void;
@@ -1635,4 +1636,5 @@ export const GAME_ENGINES: Record<string, EngineFactory> = {
     newRound();
     return { restart: newRound, unmount() { window.clearTimeout(aiTimer); } };
   },
+  ...EXTRA_ENGINES,
 };
