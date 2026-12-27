@@ -122,7 +122,7 @@ service cloud.firestore {
         && data.gameTitle.size() >= 1
         && data.gameTitle.size() <= 120
         && data.category is string
-        && data.category in ['racing', 'action', 'shooter', 'sports', 'arcade', 'puzzle', 'io', 'popular']
+        && data.category in ['racing', 'action', 'shooter', 'sports', 'arcade', 'puzzle', 'io', 'two-player', 'popular']
         && data.day is string
         && data.day.matches('^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$')
         && data.lang is string
@@ -177,7 +177,7 @@ service cloud.firestore {
         && data.id is string && data.id.size() >= 2 && data.id.size() <= 80
         && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 90 && data.slug.matches('^[a-z0-9-]+$')
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
-        && data.category is string && data.category in ['racing', 'action', 'shooter', 'sports', 'arcade', 'puzzle', 'io']
+        && data.category is string && data.category in ['racing', 'action', 'shooter', 'sports', 'arcade', 'puzzle', 'io', 'two-player']
         && data.size is string && data.size in ['tile-2x2', 'tile-1x1']
         && data.badge is string && data.badge.size() <= 16
         && data.badgeColor is string && data.badgeColor.matches('^#[0-9a-fA-F]{6}$')
@@ -205,6 +205,34 @@ service cloud.firestore {
         && data.lang is string && data.lang in ['en', 'tr', 'es', 'pt', 'de', 'fr', 'it', 'ru']
         && data.device is string && data.device in ['mobile', 'desktop']
         && data.lastSeen is int && data.lastSeen > 0;
+    }
+
+    function isValidGameVote(data) {
+      return data.keys().hasAll(['ownerId', 'gameId', 'vote', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'gameId', 'vote', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.gameId is string && data.gameId.size() >= 2 && data.gameId.size() <= 80
+        && data.gameId.matches('^[a-zA-Z0-9_-]+$')
+        && data.vote is int && (data.vote == 1 || data.vote == -1)
+        && data.updatedAt is int && data.updatedAt > 0;
+    }
+
+    function isValidGameReport(data) {
+      return data.keys().hasAll([
+          'ownerId', 'gameId', 'gameTitle', 'slug', 'reason', 'device', 'lang', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'gameId', 'gameTitle', 'slug', 'reason', 'device', 'lang', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.gameId is string && data.gameId.size() >= 2 && data.gameId.size() <= 80
+        && data.gameId.matches('^[a-zA-Z0-9_-]+$')
+        && data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 120
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 90 && data.slug.matches('^[a-z0-9-]+$')
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 160
+        && data.device is string && data.device in ['mobile', 'desktop']
+        && data.lang is string && data.lang in ['en', 'tr', 'es', 'pt', 'de', 'fr', 'it', 'ru']
+        && data.createdAt is int && data.createdAt > 0;
     }
 
     match /games/{gameId} {
@@ -284,6 +312,24 @@ service cloud.firestore {
       allow create, update: if isAuthenticated()
         && sessionId == request.auth.uid
         && isValidLiveSession(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    match /game_votes/{voteId} {
+      allow get, list: if true;
+      allow create, update: if isAuthenticated()
+        && voteId == request.auth.uid + '_' + request.resource.data.gameId
+        && isValidGameVote(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+      allow delete: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /game_reports/{reportId} {
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isAuthenticated()
+        && reportId == request.auth.uid + '_' + request.resource.data.gameId
+        && isValidGameReport(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid;
     }
 

@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Flag,
   Gamepad2,
   Globe,
   Loader2,
@@ -183,6 +184,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [liveSessions, setLiveSessions] = useState<
     { id: string; page: string; gameTitle: string; lang: string; device: 'mobile' | 'desktop'; lastSeen: number }[]
   >([]);
+  const [reportedGames, setReportedGames] = useState<
+    { id: string; gameId: string; gameTitle: string; slug: string; reason: string; device: string; lang: string; createdAt: number }[]
+  >([]);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [loadingData, setLoadingData] = useState<boolean>(false);
 
@@ -332,6 +336,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       () => { /* ignore */ }
     );
 
+    const unsubReports = onSnapshot(
+      collection(db, 'game_reports'),
+      (snap) => {
+        const list: { id: string; gameId: string; gameTitle: string; slug: string; reason: string; device: string; lang: string; createdAt: number }[] = [];
+        snap.forEach((d) => {
+          const data = d.data();
+          if (typeof data.gameId === 'string') {
+            list.push({
+              id: d.id,
+              gameId: data.gameId,
+              gameTitle: String(data.gameTitle || data.gameId),
+              slug: String(data.slug || ''),
+              reason: String(data.reason || 'Sorun bildirildi'),
+              device: String(data.device || 'desktop'),
+              lang: String(data.lang || 'tr'),
+              createdAt: Number(data.createdAt || 0),
+            });
+          }
+        });
+        list.sort((a, b) => b.createdAt - a.createdAt);
+        setReportedGames(list);
+      },
+      () => { /* ignore */ }
+    );
+
     const clock = window.setInterval(() => setNowMs(Date.now()), 10000);
 
     return () => {
@@ -339,6 +368,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       unsubDaily();
       unsubFavs();
       unsubLive();
+      unsubReports();
       window.clearInterval(clock);
     };
   }, [isAdmin]);
@@ -735,6 +765,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       showToast('Özel vitrin oyunu kaldırıldı.');
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `custom_games/${gameId}`);
+    }
+  }
+
+  async function handleDismissReport(reportId: string) {
+    if (!isAdmin) return;
+    try {
+      await deleteDoc(doc(db, 'game_reports', reportId));
+      showToast('Bildirim kapatıldı.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `game_reports/${reportId}`);
     }
   }
 
@@ -1504,6 +1544,57 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         {/* TAB 2: GAME MANAGEMENT */}
         {activeTab === 'games' && (
           <div className="space-y-5">
+            {reportedGames.length > 0 && (
+              <section className="bg-[#fff7f7] border border-[#fecaca] rounded-3xl p-4 sm:p-5 shadow-lg overflow-hidden">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2">
+                    <Flag className="w-4 h-4 text-[#dc2626] shrink-0" />
+                    <h2 className="font-display text-base font-bold text-[#7f1d1d]">
+                      Oyuncuların Bildirdiği Sorunlu Oyunlar ({reportedGames.length})
+                    </h2>
+                  </div>
+                </div>
+                <div className="space-y-2.5">
+                  {reportedGames.map((r) => {
+                    const alreadyHidden = portalConfig.hiddenIds.includes(r.gameId);
+                    return (
+                      <div
+                        key={r.id}
+                        className="flex flex-wrap items-center justify-between gap-2 bg-white border border-[#fee2e2] rounded-2xl px-3.5 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs sm:text-sm font-extrabold text-[#0d223b] truncate">
+                            {r.gameTitle}
+                          </div>
+                          <div className="text-[11px] font-bold text-[#64748b]">
+                            {r.reason} · {r.device} · {r.lang.toUpperCase()}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {!alreadyHidden && (
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleHideGame(r.gameId)}
+                              className="px-3 py-1.5 rounded-full bg-[#dc2626] hover:bg-[#b91c1c] text-white text-[11px] font-extrabold cursor-pointer"
+                            >
+                              Oyunu Gizle
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void handleDismissReport(r.id)}
+                            className="px-3 py-1.5 rounded-full bg-[#eff8fb] hover:bg-[#ddf0f7] text-[#0d223b] text-[11px] font-extrabold cursor-pointer"
+                          >
+                            Bildirimi Kapat
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {/* Fetch & Pin from GameMonetize Live Feed */}
             <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-lg overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">

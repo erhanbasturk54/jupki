@@ -16,6 +16,7 @@ import {
   Clock,
   Dices,
   Download,
+  Flag,
   Gamepad2,
   Globe,
   Heart,
@@ -29,6 +30,8 @@ import {
   Share2,
   ShieldCheck,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   X,
 } from 'lucide-react';
 import {
@@ -59,7 +62,12 @@ import {
 import { SFX } from './games/sfx';
 import { LegalModal, type LegalTab } from './components/LegalModal';
 import type { PortalConfigDoc } from './components/AdminPanel';
-import { CATEGORY_SEO, FAQS_BY_LANG, type SeoCategoryId } from './seoData';
+import {
+  CATEGORY_SEO,
+  FAQS_BY_LANG,
+  getCategorySeoCopy,
+  type SeoCategoryId,
+} from './seoData';
 
 const AdminPanel = lazy(() =>
   import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
@@ -97,14 +105,19 @@ function trackAnalytics(path: string, title: string, game?: { id: string; title:
   }
 }
 
+function getLangPrefixFromPath(): 'tr' | 'de' | 'es' | null {
+  const m = window.location.pathname.match(/^\/(tr|de|es)(?:\/|$)/);
+  return m ? (m[1] as 'tr' | 'de' | 'es') : null;
+}
+
 function getSlugFromPath(): string | null {
-  const m = window.location.pathname.match(/^\/game\/([a-z0-9-]+)\/?$/);
+  const m = window.location.pathname.match(/^(?:\/(?:tr|de|es))?\/game\/([a-z0-9-]+)\/?$/);
   return m ? m[1] : null;
 }
 
 function getCategoryFromPath(): FilterCat {
   const m = window.location.pathname.match(
-    /^\/category\/(popular|racing|shooter|action|sports|io|puzzle|arcade|two-player)\/?$/
+    /^(?:\/(?:tr|de|es))?\/category\/(popular|racing|shooter|action|sports|io|puzzle|arcade|two-player)\/?$/
   );
   return m ? (m[1] as FilterCat) : 'all';
 }
@@ -115,6 +128,26 @@ function getLegalFromPath(): LegalTab | null {
 }
 
 const RECENT_STORAGE_KEY = 'jupki_recent_slugs';
+const VOTES_STORAGE_KEY = 'jupki_my_votes';
+
+function loadMyLocalVotes(): Record<string, 1 | -1> {
+  try {
+    const raw = window.localStorage.getItem(VOTES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveMyLocalVotes(votes: Record<string, 1 | -1>): void {
+  try {
+    window.localStorage.setItem(VOTES_STORAGE_KEY, JSON.stringify(votes));
+  } catch {
+    /* ignore */
+  }
+}
 
 function loadRecentSlugs(): string[] {
   try {
@@ -164,10 +197,14 @@ const JupkiLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
 );
 
 export default function App() {
-  const [langSetting, setLangSetting] = useState<LangSetting>(() => loadSavedLangSetting());
+  const [langSetting, setLangSetting] = useState<LangSetting>(
+    () => getLangPrefixFromPath() || loadSavedLangSetting()
+  );
   const [systemLang, setSystemLang] = useState<LangCode>(() => detectSystemLang());
   const lang: LangCode = langSetting === 'auto' ? systemLang : langSetting;
   const t = COPY[lang];
+  const langUrlPrefix = lang === 'tr' || lang === 'de' || lang === 'es' ? `/${lang}` : '';
+  const getCategoryHref = (cid: string) => `${langUrlPrefix}/category/${cid}/`;
 
   useEffect(() => {
     const onLangChange = () => setSystemLang(detectSystemLang());
@@ -222,6 +259,9 @@ export default function App() {
   const [recentSlugs, setRecentSlugs] = useState<string[]>(() => loadRecentSlugs());
   const [shareCopied, setShareCopied] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [voteStats, setVoteStats] = useState<Record<string, { likes: number; dislikes: number }>>({});
+  const [myVotes, setMyVotes] = useState<Record<string, 1 | -1>>(() => loadMyLocalVotes());
+  const [reportedIds, setReportedIds] = useState<Set<string>>(() => new Set());
 
   const stageShellRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -267,25 +307,24 @@ export default function App() {
       : null;
 
   useEffect(() => {
+    const catCopy = activeCatSeo ? getCategorySeoCopy(activeCatSeo, lang) : null;
     const pageTitle = activeGame
       ? `${activeGame.title} — Jupki`
-      : activeCatSeo
-        ? lang === 'tr'
-          ? activeCatSeo.titleTr
-          : activeCatSeo.titleEn
+      : catCopy
+        ? catCopy.title
         : t.pageTitle;
     const pageDesc = activeGame
       ? ((lang === 'tr' && activeGame.descriptionTr) || activeGame.description || t.seoBody1).slice(0, 160)
-      : activeCatSeo
-        ? lang === 'tr'
-          ? activeCatSeo.descTr
-          : activeCatSeo.descEn
+      : catCopy
+        ? catCopy.desc
         : t.seoBody1;
     const canonical = activeGame
       ? `https://jupki.com/game/${activeGame.slug}/`
       : activeCatSeo
-        ? `https://jupki.com/category/${activeCatSeo.id}/`
-        : 'https://jupki.com/';
+        ? `https://jupki.com${getCategoryHref(activeCatSeo.id)}`
+        : langUrlPrefix
+          ? `https://jupki.com${langUrlPrefix}/`
+          : 'https://jupki.com/';
     const image = activeGame ? activeGame.coverUrl : 'https://jupki.com/icon-512.png';
 
     document.title = pageTitle;
@@ -490,15 +529,35 @@ export default function App() {
       () => { /* optional custom games */ }
     );
 
+    const unsubVotes = onSnapshot(
+      collection(db, 'game_votes'),
+      (snap) => {
+        const stats: Record<string, { likes: number; dislikes: number }> = {};
+        snap.forEach((d) => {
+          const data = d.data();
+          if (typeof data.gameId === 'string' && (data.vote === 1 || data.vote === -1)) {
+            if (!stats[data.gameId]) stats[data.gameId] = { likes: 0, dislikes: 0 };
+            if (data.vote === 1) stats[data.gameId].likes++;
+            else stats[data.gameId].dislikes++;
+          }
+        });
+        setVoteStats(stats);
+      },
+      () => { /* optional public votes */ }
+    );
+
     return () => {
       unsubCfg();
       unsubCustom();
+      unsubVotes();
     };
   }, []);
 
   // 3. Browser history popstate + PWA install prompt listener
   useEffect(() => {
     const onPop = () => {
+      const prefix = getLangPrefixFromPath();
+      if (prefix) setLangSetting(prefix);
       setAdminMode(isAdminPath());
       setActiveGameSlug(getSlugFromPath());
       setActiveCategory(getCategoryFromPath());
@@ -656,6 +715,72 @@ export default function App() {
     setInstallPrompt(null);
   }
 
+  async function handleVoteGame(gameId: string, vote: 1 | -1) {
+    SFX.play('pop');
+    const prevVote = myVotes[gameId];
+    const nextVotes = { ...myVotes };
+    const removing = prevVote === vote;
+    if (removing) delete nextVotes[gameId];
+    else nextVotes[gameId] = vote;
+    setMyVotes(nextVotes);
+    saveMyLocalVotes(nextVotes);
+
+    // Optimistic count adjustment for immediate responsiveness
+    setVoteStats((prev) => {
+      const cur = prev[gameId] || { likes: 0, dislikes: 0 };
+      let { likes, dislikes } = cur;
+      if (prevVote === 1) likes = Math.max(0, likes - 1);
+      if (prevVote === -1) dislikes = Math.max(0, dislikes - 1);
+      if (!removing) {
+        if (vote === 1) likes += 1;
+        else dislikes += 1;
+      }
+      return { ...prev, [gameId]: { likes, dislikes } };
+    });
+
+    try {
+      const activeAuthUser = auth.currentUser || (await ensureAnonymousSession());
+      if (!activeAuthUser) return;
+      const docId = `${activeAuthUser.uid}_${gameId}`;
+      if (removing) {
+        await deleteDoc(doc(db, 'game_votes', docId));
+      } else {
+        await setDoc(doc(db, 'game_votes', docId), {
+          ownerId: activeAuthUser.uid,
+          gameId: gameId.slice(0, 80),
+          vote,
+          updatedAt: Date.now(),
+        });
+      }
+    } catch {
+      /* non-blocking vote write */
+    }
+  }
+
+  async function handleReportGame(g: StudioGame) {
+    if (reportedIds.has(g.id)) return;
+    SFX.play('click');
+    setReportedIds((prev) => new Set(prev).add(g.id));
+    try {
+      const activeAuthUser = auth.currentUser || (await ensureAnonymousSession());
+      if (!activeAuthUser) return;
+      const isMobile = window.innerWidth < 768;
+      const docId = `${activeAuthUser.uid}_${g.id}`;
+      await setDoc(doc(db, 'game_reports', docId), {
+        ownerId: activeAuthUser.uid,
+        gameId: g.id.slice(0, 80),
+        gameTitle: g.title.slice(0, 120),
+        slug: g.slug.slice(0, 90),
+        reason: 'Oyun açılmıyor / kırık ekran',
+        device: isMobile ? 'mobile' : 'desktop',
+        lang,
+        createdAt: Date.now(),
+      });
+    } catch {
+      /* non-blocking report write */
+    }
+  }
+
   function openAdmin() {
     SFX.play('click');
     setLegalTab(null);
@@ -675,8 +800,9 @@ export default function App() {
       setActiveCategory('all');
       setSearchQuery('');
     }
-    window.history.pushState({}, '', '/');
-    trackAnalytics('/', t.pageTitle);
+    const homePath = langUrlPrefix ? `${langUrlPrefix}/` : '/';
+    window.history.pushState({}, '', homePath);
+    trackAnalytics(homePath, t.pageTitle);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -689,8 +815,9 @@ export default function App() {
     setSearchQuery('');
     const nextCat: FilterCat = activeCategory === cat && !activeGameSlug ? 'all' : cat;
     setActiveCategory(nextCat);
+    const homePath = langUrlPrefix ? `${langUrlPrefix}/` : '/';
     const nextPath =
-      nextCat !== 'all' && nextCat !== 'favorites' ? `/category/${nextCat}/` : '/';
+      nextCat !== 'all' && nextCat !== 'favorites' ? getCategoryHref(nextCat) : homePath;
     window.history.pushState({}, '', nextPath);
     const seoInfo =
       nextCat !== 'all' && nextCat !== 'favorites'
@@ -698,7 +825,7 @@ export default function App() {
         : null;
     trackAnalytics(
       nextPath,
-      seoInfo ? (lang === 'tr' ? seoInfo.titleTr : seoInfo.titleEn) : t.pageTitle
+      seoInfo ? getCategorySeoCopy(seoInfo, lang).title : t.pageTitle
     );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1015,6 +1142,61 @@ export default function App() {
         {!activeGame ? (
           /* ==================== POKI HOMEPAGE BENTO GRID ==================== */
           <main>
+            {/* TOP QUICK CATEGORY BAR (1-TAP MOBILE & DESKTOP FILTER + CRAWLABLE LINKS) */}
+            <nav
+              aria-label="Quick Categories"
+              className="mb-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+            >
+              <a
+                href={langUrlPrefix ? `${langUrlPrefix}/` : '/'}
+                onClick={(e) => {
+                  if (isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    goHome(true);
+                  }
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap no-underline transition shadow-sm shrink-0 ${
+                  activeCategory === 'all' && !searchQuery.trim()
+                    ? 'bg-[#ffe03b] text-[#0d223b]'
+                    : 'bg-white/95 text-[#0d223b] hover:bg-white'
+                }`}
+              >
+                {t.all}
+              </a>
+              {(
+                ['two-player', 'racing', 'shooter', 'action', 'sports', 'io', 'puzzle', 'arcade'] as SeoCategoryId[]
+              ).map((cid) => (
+                <a
+                  key={`quick-${cid}`}
+                  href={getCategoryHref(cid)}
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      selectCategory(cid);
+                    }
+                  }}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap no-underline transition shadow-sm shrink-0 ${
+                    activeCategory === cid
+                      ? 'bg-[#0d223b] text-white'
+                      : 'bg-white/95 text-[#0d223b] hover:bg-white'
+                  }`}
+                >
+                  {t[cid] || cid}
+                </a>
+              ))}
+              <button
+                type="button"
+                onClick={() => selectCategory('favorites')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition shadow-sm shrink-0 cursor-pointer ${
+                  activeCategory === 'favorites'
+                    ? 'bg-[#d61c5c] text-white'
+                    : 'bg-white/95 text-[#0d223b] hover:bg-white'
+                }`}
+              >
+                {t.favorites}
+              </button>
+            </nav>
+
             {isDefaultBento && recentGames.length > 0 && (
               <section
                 aria-label={t.recentlyPlayed}
@@ -1217,7 +1399,7 @@ export default function App() {
                   ) : (
                     <a
                       key={cat.id}
-                      href={`/category/${cat.id}/`}
+                      href={getCategoryHref(cat.id)}
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
@@ -1255,18 +1437,10 @@ export default function App() {
             >
               <div>
                 <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] mb-2">
-                  {activeCatSeo
-                    ? lang === 'tr'
-                      ? activeCatSeo.headingTr
-                      : activeCatSeo.headingEn
-                    : t.seoTitle}
+                  {activeCatSeo ? getCategorySeoCopy(activeCatSeo, lang).heading : t.seoTitle}
                 </h1>
                 <p className="text-xs sm:text-sm font-semibold text-[#3f6285] leading-relaxed mb-2">
-                  {activeCatSeo
-                    ? lang === 'tr'
-                      ? activeCatSeo.introTr
-                      : activeCatSeo.introEn
-                    : t.seoBody1}
+                  {activeCatSeo ? getCategorySeoCopy(activeCatSeo, lang).intro : t.seoBody1}
                 </p>
                 {!activeCatSeo && (
                   <p className="text-xs sm:text-sm font-semibold text-[#5a7fa6] leading-relaxed">
@@ -1280,7 +1454,7 @@ export default function App() {
                 {(Object.keys(CATEGORY_SEO) as SeoCategoryId[]).map((cid) => (
                   <a
                     key={cid}
-                    href={`/category/${cid}/`}
+                    href={getCategoryHref(cid)}
                     onClick={(e) => {
                       if (isPlainLeftClick(e)) {
                         e.preventDefault();
@@ -1439,7 +1613,48 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                      {/* Like / Dislike Rating Pill */}
+                      {(() => {
+                        const st = voteStats[activeGame.id] || { likes: 0, dislikes: 0 };
+                        const totalVotes = st.likes + st.dislikes;
+                        const pct = totalVotes > 0 ? Math.round((st.likes / totalVotes) * 100) : null;
+                        const myV = myVotes[activeGame.id];
+                        return (
+                          <div className="inline-flex items-center bg-[#eff7fa] rounded-full p-0.5 gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleVoteGame(activeGame.id, 1)}
+                              className={`poki-icon-btn h-8 px-2.5 text-xs font-extrabold gap-1 ${
+                                myV === 1
+                                  ? 'bg-[#10b981] text-white'
+                                  : 'text-[#3c6082] hover:bg-white'
+                              }`}
+                              title={t.like}
+                              aria-label={t.like}
+                            >
+                              <ThumbsUp className="w-3.5 h-3.5" />
+                              {pct !== null && (
+                                <span className="text-[11px]">%{pct}</span>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleVoteGame(activeGame.id, -1)}
+                              className={`poki-icon-btn w-8 h-8 ${
+                                myV === -1
+                                  ? 'bg-[#f43f5e] text-white'
+                                  : 'text-[#5a7fa6] hover:bg-white'
+                              }`}
+                              title={t.dislike}
+                              aria-label={t.dislike}
+                            >
+                              <ThumbsDown className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })()}
+
                       <button
                         type="button"
                         onClick={() => void handleToggleFavorite(activeGame.id)}
@@ -1477,6 +1692,24 @@ export default function App() {
                         <span className="hidden sm:inline">
                           {shareCopied ? t.copied : t.share}
                         </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleReportGame(activeGame)}
+                        disabled={reportedIds.has(activeGame.id)}
+                        className={`poki-icon-btn h-9 px-2.5 text-xs font-extrabold gap-1 ${
+                          reportedIds.has(activeGame.id)
+                            ? 'bg-[#fef3c7] text-[#b45309]'
+                            : 'bg-[#eff7fa] text-[#5a7fa6] hover:bg-[#fee2e2] hover:text-[#dc2626]'
+                        }`}
+                        title={reportedIds.has(activeGame.id) ? t.reportedThanks : t.reportGame}
+                        aria-label={t.reportGame}
+                      >
+                        <Flag className="w-3.5 h-3.5" />
+                        {reportedIds.has(activeGame.id) && (
+                          <span className="hidden md:inline text-[11px]">{t.reportedThanks}</span>
+                        )}
                       </button>
 
                       <button

@@ -187,8 +187,29 @@ function genreLabel(cat) {
   return map[cat] || 'Browser Game';
 }
 
-function applyPageMeta(baseHtml, { title, desc, cover, canonical, ldBlocks, noscriptHtml }) {
+const ALT_LOCALES = [
+  { code: 'tr', ogLocale: 'tr_TR', prefix: '/tr', homeTitle: 'Jupki — Ücretsiz Online Oyunlar · İndirmeden Hemen Oyna', homeDesc: 'Jupki.com üzerinde 100+ ücretsiz 3D araba yarışı, 2 kişilik oyunlar, FPS nişancı, aksiyon, spor, .io ve bulmaca oyunlarını indirmeden hemen oyna!', homeH1: 'Jupki — Ücretsiz Online 3D ve HTML5 Oyunlar' },
+  { code: 'de', ogLocale: 'de_DE', prefix: '/de', homeTitle: 'Jupki — Kostenlose Online-Spiele · Sofort im Browser Spielen', homeDesc: 'Spiele 100+ kostenlose 3D-Rennspiele, 2-Spieler-Spiele, FPS-Shooter, Action, Sport, .IO und Puzzle-Spiele sofort im Browser auf Jupki.com — ohne Download.', homeH1: 'Jupki — Kostenlose Online 3D- & HTML5-Spiele' },
+  { code: 'es', ogLocale: 'es_ES', prefix: '/es', homeTitle: 'Jupki — Juegos Online Gratis · Juega al Instante Sin Descargas', homeDesc: 'Juega gratis a más de 100 juegos online en 3D y HTML5: carreras, 2 jugadores, disparos FPS, acción, deportes, .io y puzles en Jupki.com.', homeH1: 'Jupki — Juegos Online Gratis en 3D y HTML5' },
+];
+
+function buildHreflang(relPath) {
+  const enUrl = `${SITE_URL}${relPath}`;
+  return [
+    { lang: 'en', href: enUrl },
+    { lang: 'tr', href: `${SITE_URL}/tr${relPath}` },
+    { lang: 'de', href: `${SITE_URL}/de${relPath}` },
+    { lang: 'es', href: `${SITE_URL}/es${relPath}` },
+    { lang: 'x-default', href: enUrl },
+  ];
+}
+
+function applyPageMeta(
+  baseHtml,
+  { title, desc, cover, canonical, ldBlocks, noscriptHtml, htmlLang = 'en', ogLocale = 'en_US', hreflangLinks = [] }
+) {
   let html = baseHtml;
+  html = html.replace(/<html lang="[^"]*">/, `<html lang="${escapeHtml(htmlLang)}">`);
   html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
   html = html.replace(
     /<meta name="description" content="[^"]*"\s*\/?>/,
@@ -211,6 +232,10 @@ function applyPageMeta(baseHtml, { title, desc, cover, canonical, ldBlocks, nosc
     `<meta property="og:url" content="${escapeHtml(canonical)}" />`
   );
   html = html.replace(
+    /<meta property="og:locale" content="[^"]*"\s*\/?>/,
+    `<meta property="og:locale" content="${escapeHtml(ogLocale)}" />`
+  );
+  html = html.replace(
     /<meta name="twitter:title" content="[^"]*"\s*\/?>/,
     `<meta name="twitter:title" content="${escapeHtml(title)}" />`
   );
@@ -226,6 +251,12 @@ function applyPageMeta(baseHtml, { title, desc, cover, canonical, ldBlocks, nosc
     /<link rel="canonical" href="[^"]*"\s*\/?>/,
     `<link rel="canonical" href="${escapeHtml(canonical)}" />`
   );
+  if (hreflangLinks && hreflangLinks.length) {
+    const altTags = hreflangLinks
+      .map((a) => `  <link rel="alternate" hreflang="${escapeHtml(a.lang)}" href="${escapeHtml(a.href)}" />`)
+      .join('\n');
+    html = html.replace('</head>', `${altTags}\n</head>`);
+  }
   if (ldBlocks && ldBlocks.length) {
     const ldTags = ldBlocks
       .map((obj) => `  <script type="application/ld+json">${safeJsonLd(obj)}</script>`)
@@ -329,14 +360,63 @@ const homeNoscript = `<noscript>
   </main>
 </noscript>`;
 
+const homeHreflangs = buildHreflang('/');
+const homeHreflangTags = homeHreflangs
+  .map((a) => `  <link rel="alternate" hreflang="${escapeHtml(a.lang)}" href="${escapeHtml(a.href)}" />`)
+  .join('\n');
+
 const enrichedHomeHtml = baseHtml
   .replace(
     '</head>',
-    `  <script type="application/ld+json">${safeJsonLd(homeItemListLd)}</script>\n  <script type="application/ld+json">${safeJsonLd(homeFaqLd)}</script>\n</head>`
+    `${homeHreflangTags}\n  <script type="application/ld+json">${safeJsonLd(homeItemListLd)}</script>\n  <script type="application/ld+json">${safeJsonLd(homeFaqLd)}</script>\n</head>`
   )
   .replace('<div id="root"></div>', `<div id="root"></div>\n${homeNoscript}`);
 
 fs.writeFileSync(distIndexPath, enrichedHomeHtml, 'utf8');
+
+// 1b. Generate localized HTTP 200 homepages for TR, DE, ES (/tr/, /de/, /es/)
+for (const loc of ALT_LOCALES) {
+  const canonical = `${SITE_URL}${loc.prefix}/`;
+  const locNoscript = `<noscript>
+  <main style="max-width:960px;margin:24px auto;padding:20px;background:#fff;border-radius:16px;font-family:sans-serif;color:#0d223b">
+    <h1>${escapeHtml(loc.homeH1)}</h1>
+    <p>${escapeHtml(loc.homeDesc)}</p>
+    <nav aria-label="Categories">
+      <ul>
+        ${CATEGORIES.map(
+          (c) => `<li><a href="${loc.prefix}/category/${escapeHtml(c.id)}/">${escapeHtml(loc.code === 'tr' ? c.labelTr : c.labelEn)}</a></li>`
+        ).join('\n        ')}
+      </ul>
+    </nav>
+    <ul>
+      ${games
+        .slice(0, 40)
+        .map(
+          (g) =>
+            `<li><a href="/game/${escapeHtml(g.slug)}/">${escapeHtml(g.title)}</a> — ${escapeHtml(((loc.code === 'tr' && g.descriptionTr) || g.description || '').slice(0, 140))}</li>`
+        )
+        .join('\n      ')}
+    </ul>
+  </main>
+</noscript>`;
+  const locHtml = applyPageMeta(baseHtml, {
+    title: loc.homeTitle,
+    desc: loc.homeDesc,
+    cover: `${SITE_URL}/icon-512.png`,
+    canonical,
+    htmlLang: loc.code,
+    ogLocale: loc.ogLocale,
+    hreflangLinks: homeHreflangs,
+    ldBlocks: [
+      { ...homeItemListLd, url: canonical, name: loc.homeH1 },
+      homeFaqLd,
+    ],
+    noscriptHtml: locNoscript,
+  });
+  const locDir = path.join(distDir, loc.code);
+  fs.mkdirSync(locDir, { recursive: true });
+  fs.writeFileSync(path.join(locDir, 'index.html'), locHtml, 'utf8');
+}
 
 // 2. Generate 8 pre-rendered HTTP 200 static Category Landing Pages (/category/<id>/index.html)
 const categorySitemapMeta = [];
@@ -478,11 +558,14 @@ for (const cat of CATEGORIES) {
   </main>
 </noscript>`;
 
+  const catHreflangs = buildHreflang(`/category/${cat.id}/`);
+
   const html = applyPageMeta(baseHtml, {
     title: cat.titleEn,
     desc: cat.descEn.slice(0, 160),
     cover,
     canonical,
+    hreflangLinks: catHreflangs,
     ldBlocks: [collectionPageLd, itemListLd, breadcrumbLd, catFaqLd],
     noscriptHtml: catNoscript,
   });
@@ -490,6 +573,88 @@ for (const cat of CATEGORIES) {
   const catDir = path.join(distDir, 'category', cat.id);
   fs.mkdirSync(catDir, { recursive: true });
   fs.writeFileSync(path.join(catDir, 'index.html'), html, 'utf8');
+
+  // Localized HTTP 200 category pages (/tr/category/<id>/, /de/category/<id>/, /es/category/<id>/)
+  const locCopyByLang = {
+    tr: {
+      title: `${cat.headingTr} — Ücretsiz Online Oyna | Jupki`,
+      desc: cat.introTr.slice(0, 160),
+      heading: cat.headingTr,
+      intro: cat.introTr,
+      label: cat.labelTr,
+      homeName: 'Jupki Oyunları',
+    },
+    de: {
+      title: `Kostenlose ${cat.labelEn.replace(' Games', '')}-Spiele Online — Sofort Spielen | Jupki`,
+      desc: `Spiele kostenlose ${cat.labelEn.replace(' Games', '')}-Browserspiele auf Jupki.com — ${top3Names} und mehr sofort ohne Download!`.slice(0, 160),
+      heading: `Kostenlose ${cat.labelEn.replace(' Games', '')}-Spiele Online`,
+      intro: `Entdecke ${listGames.length} kostenlose 3D- und HTML5-Spiele wie ${top3Names} direkt im Browser auf PC, Tablet und Handy.`,
+      label: cat.labelEn,
+      homeName: 'Jupki Spiele',
+    },
+    es: {
+      title: `Juegos de ${cat.labelEn.replace(' Games', '')} Gratis Online — Juega Ya | Jupki`,
+      desc: `Juega gratis online a los mejores juegos de ${cat.labelEn.replace(' Games', '')} como ${top3Names} al instante en Jupki.com sin descargas.`.slice(0, 160),
+      heading: `Juegos Gratis de ${cat.labelEn.replace(' Games', '')} Online`,
+      intro: `Disfruta de ${listGames.length} juegos 3D y HTML5 gratis como ${top3Names} en PC, tablet y móvil sin descargas.`,
+      label: cat.labelEn,
+      homeName: 'Juegos Jupki',
+    },
+  };
+
+  for (const loc of ALT_LOCALES) {
+    const lc = locCopyByLang[loc.code];
+    const locCanonical = `${SITE_URL}${loc.prefix}/category/${cat.id}/`;
+    const locBreadcrumbLd = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: lc.homeName, item: `${SITE_URL}${loc.prefix}/` },
+        { '@type': 'ListItem', position: 2, name: lc.label, item: locCanonical },
+      ],
+    };
+    const locCollectionLd = {
+      ...collectionPageLd,
+      name: lc.heading,
+      url: locCanonical,
+      description: lc.desc,
+      inLanguage: loc.code,
+    };
+    const locItemListLd = {
+      ...itemListLd,
+      name: `${lc.heading} — Jupki`,
+      url: locCanonical,
+    };
+    const locCatNoscript = `<noscript>
+  <main style="max-width:960px;margin:24px auto;padding:20px;background:#fff;border-radius:16px;font-family:sans-serif;color:#0d223b">
+    <nav aria-label="Breadcrumb"><a href="${loc.prefix}/">${escapeHtml(lc.homeName)}</a> &rsaquo; <span>${escapeHtml(lc.label)}</span></nav>
+    <h1>${escapeHtml(lc.heading)}</h1>
+    <p>${escapeHtml(lc.intro)}</p>
+    <ul>
+      ${listGames
+        .map(
+          (g) =>
+            `<li><a href="/game/${escapeHtml(g.slug)}/">${escapeHtml(g.title)}</a> — ${escapeHtml(((loc.code === 'tr' && g.descriptionTr) || g.description || '').slice(0, 140))}</li>`
+        )
+        .join('\n      ')}
+    </ul>
+  </main>
+</noscript>`;
+    const locCatHtml = applyPageMeta(baseHtml, {
+      title: lc.title,
+      desc: lc.desc,
+      cover,
+      canonical: locCanonical,
+      htmlLang: loc.code,
+      ogLocale: loc.ogLocale,
+      hreflangLinks: catHreflangs,
+      ldBlocks: [locCollectionLd, locItemListLd, locBreadcrumbLd, catFaqLd],
+      noscriptHtml: locCatNoscript,
+    });
+    const locCatDir = path.join(distDir, loc.code, 'category', cat.id);
+    fs.mkdirSync(locCatDir, { recursive: true });
+    fs.writeFileSync(path.join(locCatDir, 'index.html'), locCatHtml, 'utf8');
+  }
 }
 
 // 3. Generate 40 pre-rendered HTTP 200 static Game Pages (/game/<slug>/index.html)
@@ -751,15 +916,32 @@ for (const lp of LEGAL_PAGES) {
   fs.writeFileSync(path.join(legalDir, 'index.html'), html, 'utf8');
 }
 
-// 5. Generate Google Image-enhanced sitemap.xml (1 home + 9 categories + 100 games + 4 legal pages)
+// 5. Generate 144-URL Google Image + xhtml:link hreflang sitemap.xml
+const xhtmlAlts = (relPath) =>
+  buildHreflang(relPath)
+    .map((a) => `<xhtml:link rel="alternate" hreflang="${escapeXml(a.lang)}" href="${escapeXml(a.href)}"/>`)
+    .join('');
+
 const sitemapLines = [
   '<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
-  `  <url><loc>${SITE_URL}/</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`,
-  ...categorySitemapMeta.map(
-    (c) =>
-      `  <url><loc>${escapeXml(c.loc)}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.95</priority><image:image><image:loc>${escapeXml(c.cover)}</image:loc><image:title>${escapeXml(c.title)}</image:title></image:image></url>`
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+  `  <url><loc>${SITE_URL}/</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>1.0</priority>${xhtmlAlts('/')}</url>`,
+  ...ALT_LOCALES.map(
+    (loc) =>
+      `  <url><loc>${SITE_URL}${loc.prefix}/</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.98</priority>${xhtmlAlts('/')}</url>`
   ),
+  ...categorySitemapMeta.flatMap((c) => {
+    const rel = `/category/${c.id}/`;
+    const alts = xhtmlAlts(rel);
+    const imgXml = `<image:image><image:loc>${escapeXml(c.cover)}</image:loc><image:title>${escapeXml(c.title)}</image:title></image:image>`;
+    return [
+      `  <url><loc>${escapeXml(c.loc)}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.95</priority>${alts}${imgXml}</url>`,
+      ...ALT_LOCALES.map(
+        (loc) =>
+          `  <url><loc>${SITE_URL}${loc.prefix}${rel}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.93</priority>${alts}${imgXml}</url>`
+      ),
+    ];
+  }),
   ...games.map(
     (g) =>
       `  <url><loc>${SITE_URL}/game/${escapeXml(g.slug)}/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>${escapeXml(g.coverUrl)}</image:loc><image:title>${escapeXml(g.title)}</image:title></image:image></url>`
@@ -781,7 +963,7 @@ const llmsLines = [
   '',
   '> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 100+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.',
   '',
-  '- Website: https://jupki.com/',
+  '- Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES)',
   '- Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)',
   '- Platform: Web Browser (Desktop, Tablet, iOS & Android Mobile — HTML5 & 3D WebGL, PWA installable)',
   '- Pricing: 100% Free to Play (ad-supported, no subscriptions or downloads)',
@@ -789,7 +971,7 @@ const llmsLines = [
   '',
   '## Categories',
   ...CATEGORIES.map(
-    (c) => `- [${c.labelEn}](${SITE_URL}/category/${c.id}/): ${c.descEn}`
+    (c) => `- [${c.labelEn}](${SITE_URL}/category/${c.id}/) · [TR](${SITE_URL}/tr/category/${c.id}/) · [DE](${SITE_URL}/de/category/${c.id}/) · [ES](${SITE_URL}/es/category/${c.id}/): ${c.descEn}`
   ),
   '',
   '## Featured Games',
@@ -818,7 +1000,7 @@ const adminHtml = baseHtml
   );
 fs.writeFileSync(path.join(adminDir, 'index.html'), adminHtml, 'utf8');
 
-const totalSitemapUrls = 1 + CATEGORIES.length + games.length + LEGAL_PAGES.length;
+const totalSitemapUrls = (1 + ALT_LOCALES.length) * (1 + CATEGORIES.length) + games.length + LEGAL_PAGES.length;
 console.log(
-  `Elite SEO prerender complete: 1 homepage + ${CATEGORIES.length} category pages + ${games.length} game pages + ${LEGAL_PAGES.length} legal pages + /admin/ (noindex) + ${totalSitemapUrls}-URL image sitemap.xml + llms.txt`
+  `Elite SEO prerender complete: ${1 + ALT_LOCALES.length} homepages + ${(1 + ALT_LOCALES.length) * CATEGORIES.length} category pages + ${games.length} game pages + ${LEGAL_PAGES.length} legal pages + /admin/ (noindex) + ${totalSitemapUrls}-URL hreflang image sitemap.xml + llms.txt`
 );

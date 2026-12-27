@@ -2,22 +2,22 @@
 
 > Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 100+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
 
-- Website: https://jupki.com/
+- Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES)
 - Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)
 - Platform: Web Browser (Desktop, Tablet, iOS & Android Mobile — HTML5 & 3D WebGL, PWA installable)
 - Pricing: 100% Free to Play (ad-supported, no subscriptions or downloads)
 - Sitemap: https://jupki.com/sitemap.xml
 
 ## Categories
-- [Popular Games](https://jupki.com/category/popular/): Play the most popular free online 3D and HTML5 games instantly on Jupki.com — racing, FPS shooters, survival, sports and .io games with zero downloads.
-- [Racing Games](https://jupki.com/category/racing/): Play free 3D car racing, drift, rally, motorcycle stunt, bus and truck simulator games directly in your browser on Jupki.com — no downloads needed.
-- [Shooter & FPS Games](https://jupki.com/category/shooter/): Play free 5v5 tactical FPS, zombie survival shooters, arena deathmatch and 3D action gun games online on Jupki.com — instant WebGL gameplay.
-- [Action & Parkour Games](https://jupki.com/category/action/): Play free 3D action, obby parkour, open-world chases, stickman fighting, horror escape and sandbox destruction games instantly on Jupki.com.
-- [Sports Games](https://jupki.com/category/sports/): Play free online penalty shootout soccer, rooftop basketball shootout and 6v6 arcade volleyball games instantly in your browser on Jupki.com.
-- [.IO Games](https://jupki.com/category/io/): Play fast-paced free .io snake battles, arena fighters and competitive browser games on Jupki.com with zero downloads on desktop and mobile.
-- [Puzzle & Brain Games](https://jupki.com/category/puzzle/): Play free online 3D Cube 2048, Match-3 candy puzzles and physics bankshot brain teasers instantly on Jupki.com — relaxing and sharp fun.
-- [Arcade Games](https://jupki.com/category/arcade/): Play free online arcade, endless runners, tank wave shooters, sandbox games and quick-reflex HTML5 classics on Jupki.com.
-- [2 Player Games](https://jupki.com/category/two-player/): Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.
+- [Popular Games](https://jupki.com/category/popular/) · [TR](https://jupki.com/tr/category/popular/) · [DE](https://jupki.com/de/category/popular/) · [ES](https://jupki.com/es/category/popular/): Play the most popular free online 3D and HTML5 games instantly on Jupki.com — racing, FPS shooters, survival, sports and .io games with zero downloads.
+- [Racing Games](https://jupki.com/category/racing/) · [TR](https://jupki.com/tr/category/racing/) · [DE](https://jupki.com/de/category/racing/) · [ES](https://jupki.com/es/category/racing/): Play free 3D car racing, drift, rally, motorcycle stunt, bus and truck simulator games directly in your browser on Jupki.com — no downloads needed.
+- [Shooter & FPS Games](https://jupki.com/category/shooter/) · [TR](https://jupki.com/tr/category/shooter/) · [DE](https://jupki.com/de/category/shooter/) · [ES](https://jupki.com/es/category/shooter/): Play free 5v5 tactical FPS, zombie survival shooters, arena deathmatch and 3D action gun games online on Jupki.com — instant WebGL gameplay.
+- [Action & Parkour Games](https://jupki.com/category/action/) · [TR](https://jupki.com/tr/category/action/) · [DE](https://jupki.com/de/category/action/) · [ES](https://jupki.com/es/category/action/): Play free 3D action, obby parkour, open-world chases, stickman fighting, horror escape and sandbox destruction games instantly on Jupki.com.
+- [Sports Games](https://jupki.com/category/sports/) · [TR](https://jupki.com/tr/category/sports/) · [DE](https://jupki.com/de/category/sports/) · [ES](https://jupki.com/es/category/sports/): Play free online penalty shootout soccer, rooftop basketball shootout and 6v6 arcade volleyball games instantly in your browser on Jupki.com.
+- [.IO Games](https://jupki.com/category/io/) · [TR](https://jupki.com/tr/category/io/) · [DE](https://jupki.com/de/category/io/) · [ES](https://jupki.com/es/category/io/): Play fast-paced free .io snake battles, arena fighters and competitive browser games on Jupki.com with zero downloads on desktop and mobile.
+- [Puzzle & Brain Games](https://jupki.com/category/puzzle/) · [TR](https://jupki.com/tr/category/puzzle/) · [DE](https://jupki.com/de/category/puzzle/) · [ES](https://jupki.com/es/category/puzzle/): Play free online 3D Cube 2048, Match-3 candy puzzles and physics bankshot brain teasers instantly on Jupki.com — relaxing and sharp fun.
+- [Arcade Games](https://jupki.com/category/arcade/) · [TR](https://jupki.com/tr/category/arcade/) · [DE](https://jupki.com/de/category/arcade/) · [ES](https://jupki.com/es/category/arcade/): Play free online arcade, endless runners, tank wave shooters, sandbox games and quick-reflex HTML5 classics on Jupki.com.
+- [2 Player Games](https://jupki.com/category/two-player/) · [TR](https://jupki.com/tr/category/two-player/) · [DE](https://jupki.com/de/category/two-player/) · [ES](https://jupki.com/es/category/two-player/): Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.
 
 ## Featured Games
 - [Car Drift 3 Mod](https://jupki.com/game/car-drift-3-mod-101476/): Car Drift 3 Mod is a 3D arcade racing game with two modes. Race 4 rivals over 3 laps, or switch to Drift mode and slide through corners for big combo 
