@@ -13,28 +13,28 @@ const CONTENT: Record<LegalTab, { title: string; body: string[] }> = {
     title: 'About Jupki.com',
     body: [
       'Jupki is a free online gaming playground designed for instant fun on desktop, tablet, and mobile browsers — with zero downloads or installations.',
-      'Play original arcade, puzzle, reflex, and action games, compete on global leaderboards, bookmark your favorite titles, and discover community HTML5 games from creators worldwide.',
+      'Play curated 3D WebGL and HTML5 racing, action, shooter, sports, .io, arcade, and puzzle games, and sign in with Google to sync your favorite games across devices.',
     ],
   },
   privacy: {
     title: 'Privacy Policy',
     body: [
-      'Jupki respects player privacy. Visitors can play games without creating an account. When you choose to sign in with Google, we store only your public display name, high scores, favorite game bookmarks, and games you publish.',
-      'Advertising partners (such as Google AdSense or HTML5 game ad networks) may use cookies to serve relevant ads in accordance with applicable privacy laws (GDPR / CCPA). You can manage cookie preferences in your browser settings at any time.',
+      'Jupki respects player privacy. Visitors can play games without creating an account. When you choose to sign in with Google, we store only your public display name and favorite game bookmarks.',
+      'Advertising partners (such as GameMonetize and Google AdSense) may use cookies to serve relevant ads in accordance with applicable privacy laws (GDPR / CCPA). You can manage cookie preferences in your browser settings at any time.',
     ],
   },
   terms: {
     title: 'Terms of Use',
     body: [
-      'All games on Jupki.com are provided free of charge for personal, non-commercial entertainment. By submitting a community HTML5 game link, you confirm that you have the right to share and embed that game.',
-      'Abuse, automated score manipulation, or malicious embed URLs are prohibited and may be removed without notice.',
+      'All games on Jupki.com are provided free of charge for personal, non-commercial entertainment via licensed HTML5 game distribution networks.',
+      'Abuse, automated traffic manipulation, or attempts to disrupt gameplay or ad delivery are prohibited.',
     ],
   },
   contact: {
     title: 'Contact Jupki',
     body: [
-      'Have a game you want featured, a bug report, or a sponsorship inquiry?',
-      'Reach out anytime via hello@jupki.com — we review developer submissions and player feedback daily.',
+      'Have a bug report, game suggestion, or partnership inquiry?',
+      'Reach out anytime via hello@jupki.com — we review player feedback daily.',
     ],
   },
 };

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -12,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import {
   Dices,
+  Gamepad2,
   Globe,
   Heart,
   Home,
@@ -19,11 +19,9 @@ import {
   LogIn,
   LogOut,
   Maximize2,
-  Plus,
   RotateCcw,
   Search,
   Sparkles,
-  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -43,30 +41,16 @@ import {
   type LangCode,
   type LangSetting,
 } from './i18n';
-import type { CommunityGameDoc, GameCategory } from './games/catalog';
 import {
   FEATURED_STUDIO_GAMES,
   fetchMoreStudioGames,
-  GAMEPIX_SID,
   type StudioCategory,
   type StudioGame,
 } from './games/realCatalog';
 import { SFX } from './games/sfx';
-import { AddGameModal } from './components/AddGameModal';
 import { LegalModal, type LegalTab } from './components/LegalModal';
 
-type AnyGame = StudioGame | CommunityGameDoc;
-type FilterCat = 'all' | 'popular' | StudioCategory | 'community' | 'favorites';
-
-function slugify(str: string): string {
-  return (
-    str
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 60) || 'game'
-  );
-}
+type FilterCat = 'all' | 'popular' | StudioCategory | 'favorites';
 
 function getSlugFromPath(): string | null {
   const m = window.location.pathname.match(/^\/game\/([a-z0-9-]+)\/?$/);
@@ -109,12 +93,10 @@ export default function App() {
   const [authBanner, setAuthBanner] = useState<{ msg: string; fallbackUrl?: string } | null>(null);
 
   const [extraStudioGames, setExtraStudioGames] = useState<StudioGame[]>([]);
-  const [feedPage, setFeedPage] = useState(1);
+  const [feedPage, setFeedPage] = useState(2);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMoreFeed, setHasMoreFeed] = useState(true);
-  const fetchedCatsRef = useRef<Set<string>>(new Set());
 
-  const [communityGames, setCommunityGames] = useState<CommunityGameDoc[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
   const [activeCategory, setActiveCategory] = useState<FilterCat>('all');
@@ -125,48 +107,26 @@ export default function App() {
   const [iframeNonce, setIframeNonce] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const [showAddModal, setShowAddModal] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   const stageShellRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const allGames: AnyGame[] = useMemo(() => {
+  const allGames: StudioGame[] = useMemo(() => {
     const seen = new Set<string>();
-    const list: AnyGame[] = [];
-    for (const g of [...FEATURED_STUDIO_GAMES, ...extraStudioGames, ...communityGames]) {
+    const list: StudioGame[] = [];
+    for (const g of [...FEATURED_STUDIO_GAMES, ...extraStudioGames]) {
       if (seen.has(g.slug)) continue;
       seen.add(g.slug);
       list.push(g);
     }
     return list;
-  }, [extraStudioGames, communityGames]);
+  }, [extraStudioGames]);
 
-  const activeGame: AnyGame | null = useMemo(() => {
+  const activeGame: StudioGame | null = useMemo(() => {
     if (!activeGameSlug) return null;
-    const found = allGames.find((g) => g.slug === activeGameSlug);
-    if (found) return found;
-    // Allow direct deep-links to any valid GamePix namespace
-    const clean = activeGameSlug.replace(/[^a-z0-9-]/g, '');
-    if (!clean) return null;
-    const title = clean
-      .split('-')
-      .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
-      .join(' ');
-    return {
-      id: `gp-${clean}`,
-      slug: clean,
-      title,
-      categories: ['arcade'],
-      size: 'tile-1x1',
-      description: t.studioTag,
-      coverUrl: `https://img.gamepix.com/games/${clean}/icon/${clean}.png?w=320`,
-      embedUrl: `https://play.gamepix.com/${clean}/embed?sid=${GAMEPIX_SID}`,
-      orientation: 'all',
-      provider: 'GamePix',
-      kind: 'studio',
-    };
-  }, [activeGameSlug, allGames, t.studioTag]);
+    return allGames.find((g) => g.slug === activeGameSlug) || null;
+  }, [activeGameSlug, allGames]);
 
   useEffect(() => {
     document.title = activeGame ? `${activeGame.title} — Jupki` : t.pageTitle;
@@ -195,7 +155,11 @@ export default function App() {
           setFavoriteIds(next);
         },
         (err) => {
-          try { handleFirestoreError(err, OperationType.LIST, 'favorites'); } catch { /* logged */ }
+          try {
+            handleFirestoreError(err, OperationType.LIST, 'favorites');
+          } catch {
+            /* logged */
+          }
         }
       );
     });
@@ -205,42 +169,7 @@ export default function App() {
     };
   }, []);
 
-  // 2. Public Community Games
-  useEffect(() => {
-    const unsub = onSnapshot(
-      collection(db, 'games'),
-      (snap) => {
-        const list: CommunityGameDoc[] = [];
-        snap.forEach((d) => {
-          const data = d.data();
-          if (typeof data.title === 'string' && typeof data.embedUrl === 'string') {
-            list.push({
-              id: d.id,
-              title: data.title,
-              slug: typeof data.slug === 'string' ? data.slug : d.id,
-              embedUrl: data.embedUrl,
-              category: (data.category as GameCategory) || 'arcade',
-              description: typeof data.description === 'string' ? data.description : '',
-              accentColor: typeof data.accentColor === 'string' ? data.accentColor : '#25a4f5',
-              icon: typeof data.icon === 'string' ? data.icon : '🎮',
-              ownerId: typeof data.ownerId === 'string' ? data.ownerId : '',
-              authorName: typeof data.authorName === 'string' ? data.authorName : 'Creator',
-              createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
-              kind: 'community',
-            });
-          }
-        });
-        list.sort((a, b) => b.createdAt - a.createdAt);
-        setCommunityGames(list);
-      },
-      (err) => {
-        try { handleFirestoreError(err, OperationType.LIST, 'games'); } catch { /* logged */ }
-      }
-    );
-    return () => unsub();
-  }, []);
-
-  // 3. Browser history popstate
+  // 2. Browser history popstate
   useEffect(() => {
     const onPop = () => setActiveGameSlug(getSlugFromPath());
     window.addEventListener('popstate', onPop);
@@ -259,39 +188,13 @@ export default function App() {
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
-  // Auto-enrich selected category with live real games from GamePix API
-  useEffect(() => {
-    const cat = activeCategory;
-    if (
-      cat === 'all' ||
-      cat === 'popular' ||
-      cat === 'favorites' ||
-      cat === 'community' ||
-      fetchedCatsRef.current.has(cat)
-    ) {
-      return;
-    }
-    fetchedCatsRef.current.add(cat);
-    setLoadingMore(true);
-    fetchMoreStudioGames(1, cat)
-      .then(({ games }) => {
-        if (games.length > 0) {
-          setExtraStudioGames((prev) => [...prev, ...games]);
-        }
-      })
-      .catch(() => { /* fallback to curated games */ })
-      .finally(() => setLoadingMore(false));
-  }, [activeCategory]);
-
+  // Load next batch of real GameMonetize games on demand
   async function handleLoadMoreGames() {
     if (loadingMore) return;
     setLoadingMore(true);
     SFX.play('click');
     try {
-      const targetCat =
-        activeCategory === 'favorites' || activeCategory === 'community'
-          ? 'all'
-          : activeCategory;
+      const targetCat = activeCategory === 'favorites' ? 'all' : activeCategory;
       const nextPage = feedPage + 1;
       const { games, hasMore } = await fetchMoreStudioGames(nextPage, targetCat);
       setFeedPage(nextPage);
@@ -340,48 +243,7 @@ export default function App() {
     }
   }
 
-  async function handlePublishGame(payload: {
-    title: string;
-    embedUrl: string;
-    category: GameCategory;
-    description: string;
-    accentColor: string;
-    icon: string;
-  }) {
-    const u = await ensureSignedIn();
-    if (!u) throw new Error('Please sign in with Google first to publish a game.');
-    const slug = `${slugify(payload.title)}-${Math.random().toString(36).slice(2, 6)}`;
-    const authorName = (u.displayName || u.email?.split('@')[0] || 'Creator').slice(0, 50);
-    await addDoc(collection(db, 'games'), {
-      title: payload.title,
-      slug,
-      embedUrl: payload.embedUrl,
-      category: payload.category,
-      description: payload.description,
-      accentColor: payload.accentColor,
-      icon: payload.icon,
-      ownerId: u.uid,
-      authorName,
-      createdAt: Date.now(),
-    });
-    SFX.play('win');
-    setActiveCategory('community');
-    setActiveGameSlug(null);
-    window.history.pushState({}, '', '/');
-  }
-
-  async function handleDeleteCommunityGame(g: CommunityGameDoc) {
-    if (!user || user.uid !== g.ownerId) return;
-    try {
-      await deleteDoc(doc(db, 'games', g.id));
-      SFX.play('click');
-      goHome();
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `games/${g.id}`);
-    }
-  }
-
-  function openGame(g: AnyGame) {
+  function openGame(g: StudioGame) {
     SFX.play('click');
     setSearchDrawerOpen(false);
     setIframeNonce(0);
@@ -413,35 +275,31 @@ export default function App() {
     const el = stageShellRef.current;
     if (!el) return;
     if (!document.fullscreenElement) {
-      el.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => setIsFullscreen((v) => !v));
+      el.requestFullscreen?.()
+        .then(() => setIsFullscreen(true))
+        .catch(() => setIsFullscreen((v) => !v));
     } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => setIsFullscreen(false));
+      document
+        .exitFullscreen()
+        .then(() => setIsFullscreen(false))
+        .catch(() => setIsFullscreen(false));
     }
   }
 
-  const isDefaultBento = activeCategory === 'all' && !searchQuery.trim() && extraStudioGames.length === 0 && communityGames.length === 0;
+  const isDefaultBento =
+    activeCategory === 'all' && !searchQuery.trim() && extraStudioGames.length === 0;
 
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allGames.filter((g) => {
       if (activeCategory === 'favorites' && !favoriteIds.has(g.id)) return false;
-      if (activeCategory === 'community' && g.kind !== 'community') return false;
-      if (
-        activeCategory !== 'all' &&
-        activeCategory !== 'favorites' &&
-        activeCategory !== 'community'
-      ) {
-        if (g.kind === 'studio') {
-          if (!g.categories.includes(activeCategory as StudioCategory | 'popular')) return false;
-        } else {
-          if (activeCategory === 'popular' || g.category !== activeCategory) return false;
-        }
+      if (activeCategory !== 'all' && activeCategory !== 'favorites') {
+        if (!g.categories.includes(activeCategory)) return false;
       }
       if (!q) return true;
-      const cats = g.kind === 'studio' ? g.categories.join(' ') : g.category;
       return (
         g.title.toLowerCase().includes(q) ||
-        cats.toLowerCase().includes(q) ||
+        g.categories.join(' ').toLowerCase().includes(q) ||
         g.description.toLowerCase().includes(q)
       );
     });
@@ -450,21 +308,26 @@ export default function App() {
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return allGames.slice(0, 15);
-    return allGames.filter((g) => {
-      const cats = g.kind === 'studio' ? g.categories.join(' ') : g.category;
-      return g.title.toLowerCase().includes(q) || cats.toLowerCase().includes(q);
-    });
+    return allGames.filter(
+      (g) =>
+        g.title.toLowerCase().includes(q) || g.categories.join(' ').toLowerCase().includes(q)
+    );
   }, [allGames, searchQuery]);
 
+  const catThumb = (cat: StudioCategory | 'popular', fallbackIdx: number) =>
+    FEATURED_STUDIO_GAMES.find((g) => g.categories.includes(cat))?.coverUrl ||
+    FEATURED_STUDIO_GAMES[fallbackIdx]?.coverUrl ||
+    '/logo.webp';
+
   const pokiCategories: { id: FilterCat; label: string; thumb: string }[] = [
-    { id: 'popular', label: t.popular, thumb: 'https://img.gamepix.com/games/moto-x3m-spooky-land/icon/moto-x3m-spooky-land.png?w=160' },
-    { id: 'racing', label: t.racing, thumb: 'https://img.gamepix.com/games/jump-rally/icon/jump-rally.png?w=160' },
-    { id: 'shooter', label: t.shooter, thumb: 'https://img.gamepix.com/games/funny-shooter-2/icon/funny-shooter-2.png?w=160' },
-    { id: 'action', label: t.action, thumb: 'https://img.gamepix.com/games/bomber-friends/icon/bomber-friends.png?w=160' },
-    { id: 'sports', label: t.sports, thumb: 'https://img.gamepix.com/games/curve-kick/icon/curve-kick.png?w=160' },
-    { id: 'io', label: t.io, thumb: 'https://img.gamepix.com/games/worm-hunt-snake-game-io-zone/icon/worm-hunt-snake-game-io-zone.png?w=160' },
-    { id: 'puzzle', label: t.puzzle, thumb: 'https://img.gamepix.com/games/prism-match-3d/icon/prism-match-3d.png?w=160' },
-    { id: 'favorites', label: t.favorites, thumb: 'https://img.gamepix.com/games/drop-planets/icon/drop-planets.png?w=160' },
+    { id: 'popular', label: t.popular, thumb: FEATURED_STUDIO_GAMES[0]?.coverUrl || '/logo.webp' },
+    { id: 'racing', label: t.racing, thumb: FEATURED_STUDIO_GAMES[4]?.coverUrl || catThumb('racing', 0) },
+    { id: 'shooter', label: t.shooter, thumb: catThumb('shooter', 1) },
+    { id: 'action', label: t.action, thumb: FEATURED_STUDIO_GAMES[5]?.coverUrl || catThumb('action', 5) },
+    { id: 'sports', label: t.sports, thumb: catThumb('sports', 6) },
+    { id: 'io', label: t.io, thumb: catThumb('io', 2) },
+    { id: 'puzzle', label: t.puzzle, thumb: catThumb('puzzle', 3) },
+    { id: 'favorites', label: t.favorites, thumb: FEATURED_STUDIO_GAMES[7]?.coverUrl || '/logo.webp' },
   ];
 
   const relatedGames = useMemo(
@@ -474,25 +337,20 @@ export default function App() {
   const leftRailGames = relatedGames.slice(0, 4);
   const rightRailGames = relatedGames.slice(4, 8);
 
-  function renderGameTileArtwork(g: AnyGame) {
-    if (g.kind === 'studio') {
-      return (
-        <img
-          src={g.coverUrl}
-          alt={g.title}
-          loading="lazy"
-          decoding="async"
-          className="tile-art w-full h-full object-cover"
-        />
-      );
-    }
+  function renderGameTileArtwork(g: StudioGame, eager = false) {
     return (
-      <div
-        className="w-full h-full flex flex-col items-center justify-center p-3 text-white tile-art"
-        style={{ background: `linear-gradient(145deg, ${g.accentColor}, #0d233d)` }}
-      >
-        <div className="text-4xl sm:text-5xl drop-shadow">{g.icon}</div>
-      </div>
+      <img
+        src={g.coverUrl}
+        alt={g.title}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        onError={(e) => {
+          if (g.bannerUrl && e.currentTarget.src !== g.bannerUrl) {
+            e.currentTarget.src = g.bannerUrl;
+          }
+        }}
+        className="tile-art w-full h-full object-cover"
+      />
     );
   }
 
@@ -523,7 +381,7 @@ export default function App() {
             )}
           </div>
 
-          <div className="hidden md:flex items-center gap-2 bg-[#eff8fb] border border-[#dceef5] rounded-full px-3.5 py-2 flex-1 max-w-sm">
+          <div className="hidden md:flex items-center gap-2 bg-[#eff8fb] border border-[#dceef5] rounded-full px-3.5 py-2 flex-1 max-w-md">
             <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />
             <input
               type="text"
@@ -563,20 +421,11 @@ export default function App() {
             <button
               type="button"
               onClick={openRandomGame}
-              className="poki-icon-btn w-9 h-9 sm:w-auto sm:px-3 bg-[#fff5cc] hover:bg-[#ffe880] text-[#92400e] text-xs font-extrabold gap-1.5"
+              className="poki-icon-btn w-9 h-9 sm:w-auto sm:px-3.5 bg-[#ffe03b] hover:bg-[#ffd60a] text-[#0d223b] text-xs font-extrabold gap-1.5 shadow-sm"
               title={t.random}
             >
               <Dices className="w-4 h-4" />
-              <span className="hidden lg:inline">{t.random}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-3 py-2 text-xs shadow-sm"
-            >
-              <Plus className="w-3.5 h-3.5" strokeWidth={2.8} />
-              <span className="hidden sm:inline">{t.addGame}</span>
+              <span className="hidden sm:inline">{t.random}</span>
             </button>
 
             <div className="inline-flex items-center bg-[#eff8fb] rounded-full px-2.5 h-9">
@@ -601,7 +450,12 @@ export default function App() {
             {user ? (
               <div className="flex items-center gap-1.5 bg-[#eff8fb] rounded-full pl-1.5 pr-1.5 h-9">
                 {user.photoURL ? (
-                  <img src={user.photoURL} alt="" className="w-6 h-6 rounded-full" referrerPolicy="no-referrer" />
+                  <img
+                    src={user.photoURL}
+                    alt=""
+                    className="w-6 h-6 rounded-full"
+                    referrerPolicy="no-referrer"
+                  />
                 ) : (
                   <div className="w-6 h-6 rounded-full bg-[#ffe03b] text-[#0d223b] text-xs font-black flex items-center justify-center">
                     {(user.displayName || 'P')[0]}
@@ -663,7 +517,7 @@ export default function App() {
             {(activeCategory !== 'all' || searchQuery.trim()) && (
               <div className="mb-4 flex items-center justify-between bg-white/95 rounded-2xl px-4 py-2.5 shadow-md">
                 <div className="flex items-center gap-2 text-sm font-extrabold text-[#0d223b]">
-                  <span className="capitalize">
+                  <span>
                     {searchQuery.trim()
                       ? `"${searchQuery.trim()}"`
                       : t[activeCategory] || activeCategory}
@@ -685,15 +539,17 @@ export default function App() {
             )}
 
             <section aria-label="Featured Games">
-              <div className={isDefaultBento || (activeCategory === 'all' && !searchQuery.trim()) ? 'poki-grid' : 'poki-filtered-grid'}>
+              <div
+                className={
+                  isDefaultBento || (activeCategory === 'all' && !searchQuery.trim())
+                    ? 'poki-grid'
+                    : 'poki-filtered-grid'
+                }
+              >
                 {filteredGames.map((g) => {
                   const isFav = favoriteIds.has(g.id);
                   const sizeClass =
-                    activeCategory === 'all' && !searchQuery.trim()
-                      ? g.kind === 'studio'
-                        ? g.size
-                        : 'tile-1x1'
-                      : 'aspect-square';
+                    activeCategory === 'all' && !searchQuery.trim() ? g.size : 'aspect-square';
 
                   return (
                     <button
@@ -705,17 +561,12 @@ export default function App() {
                     >
                       {renderGameTileArtwork(g)}
 
-                      {g.kind === 'studio' && g.badge && (
+                      {g.badge && (
                         <span
-                          className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-white shadow-md uppercase"
+                          className="absolute bottom-2 right-2 z-10 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-white shadow-md uppercase pointer-events-none"
                           style={{ background: g.badgeColor }}
                         >
                           {g.badge}
-                        </span>
-                      )}
-                      {g.kind === 'community' && (
-                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-[#0d223b] bg-[#ffe03b] shadow-md uppercase">
-                          {t.communityBadge}
                         </span>
                       )}
 
@@ -765,8 +616,8 @@ export default function App() {
                 </div>
               )}
 
-              {/* LOAD MORE REAL STUDIO GAMES BUTTON */}
-              {hasMoreFeed && activeCategory !== 'favorites' && activeCategory !== 'community' && !searchQuery.trim() && (
+              {/* LOAD MORE REAL GAMEMONETIZE GAMES BUTTON */}
+              {hasMoreFeed && activeCategory !== 'favorites' && !searchQuery.trim() && (
                 <div className="mt-6 flex justify-center">
                   <button
                     type="button"
@@ -826,7 +677,7 @@ export default function App() {
                     className="game-tile aspect-square text-left"
                     aria-label={`Play ${g.title}`}
                   >
-                    {renderGameTileArtwork(g)}
+                    {renderGameTileArtwork(g, true)}
                     <div className="tile-overlay">
                       <div className="tile-title">{g.title}</div>
                     </div>
@@ -836,24 +687,23 @@ export default function App() {
 
               {/* Center Real Game Stage */}
               <div className="min-w-0 space-y-4">
-                <div ref={stageShellRef} className={`stage-shell ${isFullscreen ? 'stage-fullscreen' : ''}`}>
+                <div
+                  ref={stageShellRef}
+                  className={`stage-shell ${isFullscreen ? 'stage-fullscreen' : ''}`}
+                >
                   <div
                     className={`stage-canvas-wrap ${
-                      activeGame.kind === 'studio' && activeGame.orientation === 'portrait'
-                        ? 'stage-portrait'
-                        : ''
+                      activeGame.orientation === 'portrait' ? 'stage-portrait' : ''
                     }`}
                   >
-                    {activeGame.kind === 'studio' && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <img
-                          src={activeGame.bannerUrl || activeGame.coverUrl}
-                          alt=""
-                          className="absolute inset-0 w-full h-full object-cover opacity-30 blur-md scale-110"
-                        />
-                        <Loader2 className="relative z-10 w-9 h-9 text-white animate-spin drop-shadow" />
-                      </div>
-                    )}
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <img
+                        src={activeGame.bannerUrl || activeGame.coverUrl}
+                        alt=""
+                        className="absolute inset-0 w-full h-full object-cover opacity-30 blur-md scale-110"
+                      />
+                      <Loader2 className="relative z-10 w-9 h-9 text-white animate-spin drop-shadow" />
+                    </div>
                     <iframe
                       key={`${activeGame.id}-${iframeNonce}`}
                       src={activeGame.embedUrl}
@@ -861,9 +711,6 @@ export default function App() {
                       className="relative z-20 w-full h-full border-0 bg-transparent"
                       allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope; clipboard-write; web-share"
                       allowFullScreen
-                      {...(activeGame.kind === 'community'
-                        ? { sandbox: 'allow-scripts allow-same-origin allow-pointer-lock allow-popups' }
-                        : {})}
                     />
                   </div>
 
@@ -871,18 +718,14 @@ export default function App() {
                   <div className="bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 shadow-sm">
-                        {renderGameTileArtwork(activeGame)}
+                        {renderGameTileArtwork(activeGame, true)}
                       </div>
                       <div className="min-w-0">
                         <h1 className="font-display text-lg sm:text-xl font-bold text-[#0d223b] leading-tight truncate">
                           {activeGame.title}
                         </h1>
                         <div className="flex items-center gap-2 text-xs font-bold text-[#5a7fa6]">
-                          <span>
-                            {activeGame.kind === 'studio'
-                              ? t.studioTag
-                              : `by ${activeGame.authorName}`}
-                          </span>
+                          <span>{t.studioTag}</span>
                         </div>
                       </div>
                     </div>
@@ -918,17 +761,6 @@ export default function App() {
                         <RotateCcw className="w-4 h-4" />
                       </button>
 
-                      {activeGame.kind === 'community' && user && user.uid === activeGame.ownerId && (
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteCommunityGame(activeGame)}
-                          className="poki-icon-btn px-3 h-9 bg-[#ffe8ef] text-[#d61c5c] text-xs font-extrabold gap-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>{t.deleteGame}</span>
-                        </button>
-                      )}
-
                       <button
                         type="button"
                         onClick={toggleFullscreen}
@@ -943,22 +775,36 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Game Info Card */}
-                {activeGame.description && (
-                  <div className="bg-white rounded-2xl p-5 shadow-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="bg-[#e3f8fb] text-[#0b8da3] px-3 py-0.5 rounded-full text-[11px] font-extrabold tracking-wider">
-                        {t.aboutGame}
-                      </span>
-                      {activeGame.kind === 'studio' && (
-                        <span className="text-xs font-extrabold text-[#5a7fa6]">
-                          {activeGame.categories.map((c) => t[c] || c).join(' · ')}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm font-semibold text-[#2b4d70] leading-relaxed">
-                      {activeGame.description}
-                    </p>
+                {/* Game Info & Controls Card */}
+                {(activeGame.description || activeGame.instructions) && (
+                  <div className="bg-white rounded-2xl p-5 shadow-lg space-y-3.5">
+                    {activeGame.description && (
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="bg-[#e3f8fb] text-[#0b8da3] px-3 py-0.5 rounded-full text-[11px] font-extrabold tracking-wider">
+                            {t.aboutGame}
+                          </span>
+                          <span className="text-xs font-extrabold text-[#5a7fa6]">
+                            {activeGame.categories.map((c) => t[c] || c).join(' · ')}
+                          </span>
+                        </div>
+                        <p className="text-sm font-semibold text-[#2b4d70] leading-relaxed">
+                          {activeGame.description}
+                        </p>
+                      </div>
+                    )}
+
+                    {activeGame.instructions && (
+                      <div className="pt-3 border-t border-[#e8f2f8]">
+                        <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#0b8da3] uppercase mb-1.5">
+                          <Gamepad2 className="w-3.5 h-3.5" />
+                          <span>{t.howToPlay}</span>
+                        </div>
+                        <p className="text-xs sm:text-sm font-semibold text-[#47688a] leading-relaxed">
+                          {activeGame.instructions}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -995,7 +841,7 @@ export default function App() {
                     className="game-tile aspect-square text-left"
                     aria-label={`Play ${g.title}`}
                   >
-                    {renderGameTileArtwork(g)}
+                    {renderGameTileArtwork(g, true)}
                     <div className="tile-overlay">
                       <div className="tile-title">{g.title}</div>
                     </div>
@@ -1086,14 +932,6 @@ export default function App() {
             </div>
           </div>
         </div>
-      )}
-
-      {showAddModal && (
-        <AddGameModal
-          t={t}
-          onClose={() => setShowAddModal(false)}
-          onSubmit={handlePublishGame}
-        />
       )}
 
       {legalTab && <LegalModal tab={legalTab} onClose={() => setLegalTab(null)} />}
