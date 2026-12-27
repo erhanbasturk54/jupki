@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -21,6 +22,7 @@ import {
   Maximize2,
   RotateCcw,
   Search,
+  ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -50,10 +52,16 @@ import {
 } from './games/realCatalog';
 import { SFX } from './games/sfx';
 import { LegalModal, type LegalTab } from './components/LegalModal';
+import { AdminPanel, isAdminUser, type PortalConfigDoc } from './components/AdminPanel';
 
 type FilterCat = 'all' | 'popular' | StudioCategory | 'favorites';
 
 const GA_MEASUREMENT_ID = 'G-MS96CK4PVM';
+
+function todayYMD(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 function trackAnalytics(path: string, title: string, game?: { id: string; title: string; categories: string[] }) {
   const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
@@ -74,6 +82,10 @@ function trackAnalytics(path: string, title: string, game?: { id: string; title:
 function getSlugFromPath(): string | null {
   const m = window.location.pathname.match(/^\/game\/([a-z0-9-]+)\/?$/);
   return m ? m[1] : null;
+}
+
+function isAdminPath(): boolean {
+  return /^\/admin\/?$/.test(window.location.pathname);
 }
 
 const JupkiLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
@@ -129,6 +141,14 @@ export default function App() {
   const [searchDrawerOpen, setSearchDrawerOpen] = useState(false);
 
   const [activeGameSlug, setActiveGameSlug] = useState<string | null>(() => getSlugFromPath());
+  const [adminMode, setAdminMode] = useState<boolean>(() => isAdminPath());
+  const [portalConfig, setPortalConfig] = useState<PortalConfigDoc>({
+    hiddenIds: [],
+    announcement: '',
+    rpmCents: 180,
+    updatedAt: 0,
+  });
+  const [customGames, setCustomGames] = useState<StudioGame[]>([]);
   const [iframeNonce, setIframeNonce] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -138,15 +158,16 @@ export default function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const allGames: StudioGame[] = useMemo(() => {
+    const hidden = new Set(portalConfig.hiddenIds);
     const seen = new Set<string>();
     const list: StudioGame[] = [];
-    for (const g of [...FEATURED_STUDIO_GAMES, ...extraStudioGames]) {
-      if (seen.has(g.slug)) continue;
+    for (const g of [...customGames, ...FEATURED_STUDIO_GAMES, ...extraStudioGames]) {
+      if (hidden.has(g.id) || seen.has(g.slug)) continue;
       seen.add(g.slug);
       list.push(g);
     }
     return list;
-  }, [extraStudioGames]);
+  }, [customGames, extraStudioGames, portalConfig.hiddenIds]);
 
   const activeGame: StudioGame | null = useMemo(() => {
     if (!activeGameSlug) return null;
@@ -274,9 +295,68 @@ export default function App() {
     };
   }, []);
 
-  // 2. Browser history popstate
+  // 2. Public Portal Config & Admin-Curated Custom Games
   useEffect(() => {
-    const onPop = () => setActiveGameSlug(getSlugFromPath());
+    const unsubCfg = onSnapshot(
+      doc(db, 'portal_config', 'settings'),
+      (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        setPortalConfig({
+          hiddenIds: Array.isArray(d.hiddenIds) ? d.hiddenIds.filter((x): x is string => typeof x === 'string') : [],
+          announcement: typeof d.announcement === 'string' ? d.announcement : '',
+          rpmCents: typeof d.rpmCents === 'number' ? d.rpmCents : 180,
+          updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : 0,
+        });
+      },
+      () => { /* optional config */ }
+    );
+
+    const unsubCustom = onSnapshot(
+      collection(db, 'custom_games'),
+      (snap) => {
+        const list: StudioGame[] = [];
+        snap.forEach((d) => {
+          const data = d.data();
+          if (typeof data.title === 'string' && typeof data.embedUrl === 'string' && typeof data.slug === 'string') {
+            list.push({
+              id: typeof data.id === 'string' ? data.id : d.id,
+              slug: data.slug,
+              title: data.title,
+              categories: [(data.category as StudioCategory) || 'arcade', 'popular'],
+              size: data.size === 'tile-2x2' ? 'tile-2x2' : 'tile-1x1',
+              badge: typeof data.badge === 'string' && data.badge ? data.badge : undefined,
+              badgeColor: typeof data.badgeColor === 'string' ? data.badgeColor : '#0dbbd8',
+              description: typeof data.description === 'string' ? data.description : '',
+              descriptionTr: typeof data.descriptionTr === 'string' && data.descriptionTr ? data.descriptionTr : undefined,
+              instructions: typeof data.instructions === 'string' ? data.instructions : '',
+              instructionsTr: typeof data.instructionsTr === 'string' && data.instructionsTr ? data.instructionsTr : undefined,
+              coverUrl: typeof data.coverUrl === 'string' ? data.coverUrl : '/icon-512.png',
+              bannerUrl: typeof data.bannerUrl === 'string' ? data.bannerUrl : undefined,
+              embedUrl: data.embedUrl,
+              orientation: typeof data.orientation === 'string' ? data.orientation : 'landscape',
+              provider: 'GameMonetize',
+              kind: 'studio',
+            });
+          }
+        });
+        setCustomGames(list);
+      },
+      () => { /* optional custom games */ }
+    );
+
+    return () => {
+      unsubCfg();
+      unsubCustom();
+    };
+  }, []);
+
+  // 3. Browser history popstate
+  useEffect(() => {
+    const onPop = () => {
+      setAdminMode(isAdminPath());
+      setActiveGameSlug(getSlugFromPath());
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -350,18 +430,41 @@ export default function App() {
 
   function openGame(g: StudioGame) {
     SFX.play('click');
+    setAdminMode(false);
     setSearchDrawerOpen(false);
     setIframeNonce(0);
     setActiveGameSlug(g.slug);
     const nextPath = `/game/${g.slug}/`;
     window.history.pushState({}, '', nextPath);
     trackAnalytics(nextPath, `${g.title} — Jupki`, g);
+    if (auth.currentUser) {
+      const isMobile = window.innerWidth < 768;
+      void addDoc(collection(db, 'play_events'), {
+        ownerId: auth.currentUser.uid,
+        gameId: g.id.slice(0, 80),
+        gameTitle: g.title.slice(0, 120),
+        category: g.categories[0] || 'arcade',
+        day: todayYMD(),
+        lang,
+        device: isMobile ? 'mobile' : 'desktop',
+        createdAt: Date.now(),
+      }).catch(() => { /* non-blocking telemetry */ });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openAdmin() {
+    SFX.play('click');
+    setActiveGameSlug(null);
+    setAdminMode(true);
+    window.history.pushState({}, '', '/admin/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function goHome(resetFilters = false) {
     SFX.play('click');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    setAdminMode(false);
     setActiveGameSlug(null);
     if (resetFilters) {
       setActiveCategory('all');
@@ -465,9 +568,26 @@ export default function App() {
     );
   }
 
+  if (adminMode) {
+    return (
+      <AdminPanel
+        user={user}
+        onSignIn={ensureSignedIn}
+        onBackHome={() => goHome(false)}
+        portalConfig={portalConfig}
+        customGames={customGames}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <div className="flex-1 w-full max-w-[1320px] mx-auto px-3 sm:px-5 pt-3.5 sm:pt-5 pb-12">
+        {portalConfig.announcement && (
+          <div className="mb-3 bg-[#0d223b] text-white rounded-2xl px-4 py-2 text-xs font-extrabold text-center shadow-md">
+            {portalConfig.announcement}
+          </div>
+        )}
         {/* UNIFIED CLEAN TOP HEADER BAR */}
         <header className="poki-topbar px-3 sm:px-4 py-2.5 mb-4 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 shrink-0">
@@ -538,6 +658,18 @@ export default function App() {
               <Dices className="w-4 h-4" />
               <span className="hidden sm:inline">{t.random}</span>
             </button>
+
+            {isAdminUser(user) && (
+              <button
+                type="button"
+                onClick={openAdmin}
+                className="poki-icon-btn w-9 h-9 sm:w-auto sm:px-3 bg-[#0d223b] hover:bg-[#16365c] text-white text-xs font-extrabold gap-1.5 shadow-sm"
+                title="Admin Paneli"
+              >
+                <ShieldCheck className="w-4 h-4 text-[#2dd4bf]" />
+                <span className="hidden sm:inline">Admin</span>
+              </button>
+            )}
 
             <div className="inline-flex items-center bg-[#eff8fb] rounded-full px-2.5 h-9">
               <Globe className="w-3.5 h-3.5 text-[#0ca6c2] mr-1 hidden sm:inline" />

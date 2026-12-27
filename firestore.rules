@@ -1,28 +1,14 @@
 rules_version = '2';
 
-// Assumed Data Model:
-// - Collection games (ID: auto-generated) -> fields:
-//   title: string (required, 2..60), slug: string (required, immutable, 2..70, ^[a-z0-9-]+$),
-//   embedUrl: string (required, 10..500, ^https://.*), category: string (required, enum),
-//   description: string (required, <= 240), accentColor: string (required, ^#[0-9a-fA-F]{6}$),
-//   icon: string (required, 1..12), ownerId: string (required, immutable, 1..128),
-//   authorName: string (required, 1..60), createdAt: int (required, immutable, > 0)
-// - Collection scores (ID: {gameId}_{uid}) -> fields:
-//   gameId: string (required, immutable, 1..80, ^[a-zA-Z0-9_-]+$),
-//   ownerId: string (required, immutable, 1..128),
-//   playerName: string (required, 1..50), score: int (required, 0..1000000, monotonic increase on update),
-//   updatedAt: int (required, > 0)
-// - Collection favorites (ID: {uid}_{gameId}) -> fields:
-//   gameId: string (required, 1..80, ^[a-zA-Z0-9_-]+$),
-//   ownerId: string (required, 1..128), createdAt: int (required, > 0)
-//
-// Access Matrix:
-// - games: get/list: public (game portal catalog); create: authenticated (ownerId == auth.uid);
-//   update: owner or bootstrapped admin (ownerId/slug/createdAt immutable); delete: owner or admin.
-// - scores: get/list: public (global leaderboard); create: authenticated owner with deterministic doc ID;
-//   update: owner only (ownerId/gameId immutable, strictly higher score); delete: owner or admin.
-// - favorites: get/list: authenticated owner only (resource.data.ownerId == auth.uid);
-//   create: authenticated owner with deterministic doc ID; update: denied; delete: owner only.
+// Jupki.com Firestore Security Rules
+// Collections:
+// - games: legacy public catalog
+// - scores: legacy leaderboard
+// - favorites: private per-user bookmarks (admin readable for aggregate stats)
+// - play_events: authenticated gameplay telemetry (owner create, admin read/delete)
+// - daily_metrics: admin-managed daily traffic, ad impressions, and revenue snapshots
+// - portal_config: site-wide settings (hidden games, announcement, RPM model)
+// - custom_games: admin-curated GameMonetize additions to homepage showcase
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -32,8 +18,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated()
-        && request.auth.token.email == 'erhan5432@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['erhan5432@gmail.com', 'rossoeko@gmail.com'];
     }
 
     function areImmutableFieldsUnchanged(fields) {
@@ -113,6 +99,94 @@ service cloud.firestore {
         && data.createdAt > 0;
     }
 
+    function isValidPlayEvent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'gameId', 'gameTitle', 'category', 'day', 'lang', 'device', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'gameId', 'gameTitle', 'category', 'day', 'lang', 'device', 'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.gameId is string
+        && data.gameId.size() >= 1
+        && data.gameId.size() <= 80
+        && data.gameId.matches('^[a-zA-Z0-9_-]+$')
+        && data.gameTitle is string
+        && data.gameTitle.size() >= 1
+        && data.gameTitle.size() <= 120
+        && data.category is string
+        && data.category in ['racing', 'action', 'shooter', 'sports', 'arcade', 'puzzle', 'io', 'popular']
+        && data.day is string
+        && data.day.matches('^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$')
+        && data.lang is string
+        && data.lang in ['en', 'tr', 'es', 'pt', 'de', 'fr', 'it', 'ru']
+        && data.device is string
+        && data.device in ['mobile', 'desktop']
+        && data.createdAt is int
+        && data.createdAt > 0;
+    }
+
+    function isValidDailyMetric(data) {
+      return data.keys().hasAll([
+          'day', 'visits', 'plays', 'impressions', 'revenueCents',
+          'mobilePct', 'trPct', 'note', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'day', 'visits', 'plays', 'impressions', 'revenueCents',
+          'mobilePct', 'trPct', 'note', 'updatedAt'
+        ])
+        && data.day is string
+        && data.day.matches('^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$')
+        && data.visits is int && data.visits >= 0 && data.visits <= 100000000
+        && data.plays is int && data.plays >= 0 && data.plays <= 100000000
+        && data.impressions is int && data.impressions >= 0 && data.impressions <= 500000000
+        && data.revenueCents is int && data.revenueCents >= 0 && data.revenueCents <= 100000000
+        && data.mobilePct is int && data.mobilePct >= 0 && data.mobilePct <= 100
+        && data.trPct is int && data.trPct >= 0 && data.trPct <= 100
+        && data.note is string && data.note.size() <= 200
+        && data.updatedAt is int && data.updatedAt > 0;
+    }
+
+    function isValidPortalConfig(data) {
+      return data.keys().hasAll(['hiddenIds', 'announcement', 'rpmCents', 'updatedAt'])
+        && data.keys().hasOnly(['hiddenIds', 'announcement', 'rpmCents', 'updatedAt'])
+        && data.hiddenIds is list && data.hiddenIds.size() <= 200
+        && data.announcement is string && data.announcement.size() <= 180
+        && data.rpmCents is int && data.rpmCents >= 0 && data.rpmCents <= 10000
+        && data.updatedAt is int && data.updatedAt > 0;
+    }
+
+    function isValidCustomGame(data) {
+      return data.keys().hasAll([
+          'id', 'slug', 'title', 'category', 'size', 'badge', 'badgeColor',
+          'description', 'descriptionTr', 'instructions', 'instructionsTr',
+          'coverUrl', 'bannerUrl', 'embedUrl', 'orientation', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'title', 'category', 'size', 'badge', 'badgeColor',
+          'description', 'descriptionTr', 'instructions', 'instructionsTr',
+          'coverUrl', 'bannerUrl', 'embedUrl', 'orientation', 'createdAt'
+        ])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 80
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 90 && data.slug.matches('^[a-z0-9-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category is string && data.category in ['racing', 'action', 'shooter', 'sports', 'arcade', 'puzzle', 'io']
+        && data.size is string && data.size in ['tile-2x2', 'tile-1x1']
+        && data.badge is string && data.badge.size() <= 16
+        && data.badgeColor is string && data.badgeColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.description is string && data.description.size() <= 600
+        && data.descriptionTr is string && data.descriptionTr.size() <= 600
+        && data.instructions is string && data.instructions.size() <= 400
+        && data.instructionsTr is string && data.instructionsTr.size() <= 400
+        && data.coverUrl is string && data.coverUrl.matches('^https://.*') && data.coverUrl.size() <= 500
+        && data.bannerUrl is string && data.bannerUrl.matches('^https://.*') && data.bannerUrl.size() <= 500
+        && data.embedUrl is string && data.embedUrl.matches('^https://.*') && data.embedUrl.size() <= 500
+        && data.orientation is string && data.orientation in ['landscape', 'portrait', 'all']
+        && data.createdAt is int && data.createdAt > 0;
+    }
+
     match /games/{gameId} {
       allow get, list: if true;
       allow create: if isAuthenticated()
@@ -143,8 +217,8 @@ service cloud.firestore {
     }
 
     match /favorites/{favoriteId} {
-      allow get, list: if isAuthenticated()
-        && resource.data.ownerId == request.auth.uid;
+      allow get, list: if (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+        || isAdmin();
       allow create: if isAuthenticated()
         && isValidFavorite(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
@@ -152,6 +226,37 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /play_events/{eventId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAuthenticated()
+        && isValidPlayEvent(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /daily_metrics/{dayId} {
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && dayId.matches('^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$')
+        && isValidDailyMetric(request.resource.data)
+        && request.resource.data.day == dayId;
+    }
+
+    match /portal_config/{docId} {
+      allow get: if docId == 'settings';
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && docId == 'settings'
+        && isValidPortalConfig(request.resource.data);
+    }
+
+    match /custom_games/{gameId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin()
+        && isValidCustomGame(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /{document=**} {

@@ -228,4 +228,15 @@ const sitemapXml = sitemapLines.join('\n');
 fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
 fs.writeFileSync(path.join(rootDir, 'public', 'sitemap.xml'), sitemapXml, 'utf8');
 
-console.log(`SEO prerender complete: 1 homepage + ${games.length} HTTP-200 game pages + image sitemap.xml`);
+// 4. Generate HTTP 200 noindex shell for /admin/
+const adminDir = path.join(distDir, 'admin');
+fs.mkdirSync(adminDir, { recursive: true });
+const adminHtml = baseHtml
+  .replace(/<title>[\s\S]*?<\/title>/, '<title>Jupki Admin Paneli</title>')
+  .replace(
+    /<meta name="robots" content="[^"]*"\s*\/?>/,
+    '<meta name="robots" content="noindex, nofollow" />'
+  );
+fs.writeFileSync(path.join(adminDir, 'index.html'), adminHtml, 'utf8');
+
+console.log(`SEO prerender complete: 1 homepage + ${games.length} HTTP-200 game pages + /admin/ (noindex) + image sitemap.xml`);
