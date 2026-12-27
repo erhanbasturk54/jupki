@@ -2195,6 +2195,8 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => void handleVoteGame(activeGame.id, 1)}
+                                    title={t.like}
+                                    aria-label={t.like}
                                     className={`poki-icon-btn h-8 px-2.5 text-xs font-extrabold gap-1 ${
                                       myV === 1
                                         ? 'bg-[#10b981] text-white'
@@ -2207,6 +2209,8 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => void handleVoteGame(activeGame.id, -1)}
+                                    title={t.dislike}
+                                    aria-label={t.dislike}
                                     className={`poki-icon-btn w-8 h-8 ${
                                       myV === -1
                                         ? 'bg-[#f43f5e] text-white'
@@ -2355,36 +2359,40 @@ export default function App() {
                       ((activeGame.orientation !== 'portrait' && viewportIsPortrait) ||
                         (activeGame.orientation === 'portrait' && !viewportIsPortrait)) && (
                         <div
-                          className="fixed left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-[#081424]/90 backdrop-blur-md border border-white/20 text-white rounded-full pl-3.5 pr-2 py-2 shadow-2xl max-w-[94vw]"
+                          className="fixed left-3 right-3 mx-auto max-w-[420px] z-50 flex items-center justify-between gap-2 bg-[#081424]/92 backdrop-blur-md border border-white/20 text-white rounded-full pl-3.5 pr-2 py-2 shadow-2xl"
                           style={{ bottom: 'max(14px, env(safe-area-inset-bottom))' }}
                         >
-                          <Smartphone
-                            className={`w-4 h-4 text-[#ffe03b] shrink-0 ${
-                              activeGame.orientation !== 'portrait' ? 'rotate-90' : ''
-                            }`}
-                          />
-                          <span className="text-[11px] font-extrabold leading-tight">
-                            {activeGame.orientation === 'portrait'
-                              ? t.rotatePortrait
-                              : t.rotateLandscape}
-                          </span>
-                          {!isFullscreen && (
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <Smartphone
+                              className={`w-4 h-4 text-[#ffe03b] shrink-0 ${
+                                activeGame.orientation !== 'portrait' ? 'rotate-90' : ''
+                              }`}
+                            />
+                            <span className="text-[11px] font-extrabold leading-snug min-w-0">
+                              {activeGame.orientation === 'portrait'
+                                ? t.rotatePortrait
+                                : t.rotateLandscape}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {!isFullscreen && (
+                              <button
+                                type="button"
+                                onClick={() => void toggleFullscreen()}
+                                className="px-2.5 py-1 rounded-full bg-[#1488f5] text-white text-[10px] font-extrabold whitespace-nowrap cursor-pointer"
+                              >
+                                {t.fullscreen}
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => void toggleFullscreen()}
-                              className="px-2.5 py-1 rounded-full bg-[#1488f5] text-white text-[10px] font-extrabold shrink-0 cursor-pointer"
+                              onClick={() => setRotateHintDismissed(true)}
+                              className="w-6 h-6 rounded-full hover:bg-white/15 text-white/85 flex items-center justify-center cursor-pointer shrink-0"
+                              aria-label="Dismiss"
                             >
-                              {t.fullscreen}
+                              <X className="w-3.5 h-3.5" />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setRotateHintDismissed(true)}
-                            className="p-1 rounded-full hover:bg-white/15 text-white/80 cursor-pointer shrink-0"
-                            aria-label="Dismiss"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
+                          </div>
                         </div>
                       )}
                   </div>
