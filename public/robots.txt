@@ -1,13 +1,76 @@
-User-agent: *
-Allow: /
+# Jupki.com robots.txt — Allow search & ad verification crawlers, block aggressive scrapers & botnets
 
 User-agent: Googlebot
 Allow: /
+Disallow: /admin/
 
 User-agent: Googlebot-Image
 Allow: /
+Disallow: /admin/
+
+User-agent: AdsBot-Google
+Allow: /
+Disallow: /admin/
 
 User-agent: Mediapartners-Google
 Allow: /
+Disallow: /admin/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin/
+
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /admin/
+
+User-agent: Applebot
+Allow: /
+Disallow: /admin/
+
+User-agent: Yandex
+Allow: /
+Disallow: /admin/
+
+# Block known scrapers, SEO spam crawlers, and headless bot agents
+User-agent: Bytespider
+Disallow: /
+
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: DotBot
+Disallow: /
+
+User-agent: BLEXBot
+Disallow: /
+
+User-agent: PetalBot
+Disallow: /
+
+User-agent: DataForSeoBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Scrapy
+Disallow: /
+
+User-agent: HeadlessChrome
+Disallow: /
+
+User-agent: PhantomJS
+Disallow: /
+
+User-agent: *
+Allow: /
+Disallow: /admin/
 
 Sitemap: https://jupki.com/sitemap.xml

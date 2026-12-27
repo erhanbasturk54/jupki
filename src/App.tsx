@@ -71,6 +71,15 @@ import {
   getCategorySeoCopy,
   type SeoCategoryId,
 } from './seoData';
+import {
+  allowAction,
+  allowGameOpen,
+  detectAutomatedBot,
+  getIvtLockRemainingMs,
+  isThirdPartyFramed,
+  isTrustedInteraction,
+  recordIframeBlurBounce,
+} from './utils/botGuard';
 
 const AdminPanel = lazy(() =>
   import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
@@ -346,6 +355,10 @@ export default function App() {
   });
   const [mobileLangOpen, setMobileLangOpen] = useState(false);
   const [dailySeedKey, setDailySeedKey] = useState<string>(() => getIstanbulDayKey());
+  const botCheck = useMemo(() => detectAutomatedBot(), []);
+  const thirdPartyFramed = useMemo(() => isThirdPartyFramed(), []);
+  const [humanVerified, setHumanVerified] = useState(false);
+  const [ivtLocked, setIvtLocked] = useState<boolean>(() => getIvtLockRemainingMs() > 0);
 
   const [legalTab, setLegalTab] = useState<LegalTab | null>(() => getLegalFromPath());
   const [recentSlugs, setRecentSlugs] = useState<string[]>(() => loadRecentSlugs());
@@ -510,7 +523,57 @@ export default function App() {
         : translatedInstr || activeGame.instructions || ''
     : '';
 
-  // 1. Firebase Auth + Local-First & Silent Cloud Favorites + Anonymous Presence
+  // 0. Trusted Human Interaction Proof + Iframe Ad Click-Bombing Shield
+  useEffect(() => {
+    if (botCheck.isBot || thirdPartyFramed) return;
+    const markHuman = (e: Event) => {
+      if (e.isTrusted) {
+        setHumanVerified(true);
+      }
+    };
+    const opts: AddEventListenerOptions = { passive: true };
+    window.addEventListener('pointermove', markHuman, opts);
+    window.addEventListener('pointerdown', markHuman, opts);
+    window.addEventListener('touchstart', markHuman, opts);
+    window.addEventListener('keydown', markHuman, opts);
+    window.addEventListener('scroll', markHuman, opts);
+    return () => {
+      window.removeEventListener('pointermove', markHuman, opts);
+      window.removeEventListener('pointerdown', markHuman, opts);
+      window.removeEventListener('touchstart', markHuman, opts);
+      window.removeEventListener('keydown', markHuman, opts);
+      window.removeEventListener('scroll', markHuman, opts);
+    };
+  }, [botCheck.isBot, thirdPartyFramed]);
+
+  useEffect(() => {
+    if (!activeGame || botCheck.isBot || thirdPartyFramed || ivtLocked) return;
+    const onWindowBlur = () => {
+      if (gameIframeRef.current && document.activeElement === gameIframeRef.current) {
+        const tripped = recordIframeBlurBounce();
+        if (tripped) {
+          setIvtLocked(true);
+        }
+      }
+    };
+    window.addEventListener('blur', onWindowBlur);
+    return () => window.removeEventListener('blur', onWindowBlur);
+  }, [activeGame, botCheck.isBot, thirdPartyFramed, ivtLocked]);
+
+  useEffect(() => {
+    if (!ivtLocked) return;
+    const rem = getIvtLockRemainingMs();
+    if (rem <= 0) {
+      setIvtLocked(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIvtLocked(getIvtLockRemainingMs() > 0);
+    }, Math.min(rem + 250, 60000));
+    return () => window.clearTimeout(timer);
+  }, [ivtLocked]);
+
+  // 1. Firebase Auth + Local-First & Silent Cloud Favorites + Verified Human Presence
   useEffect(() => {
     let unsubFavs: (() => void) | null = null;
     const unsubAuth = onAuthStateChanged(auth, (u) => {
@@ -518,7 +581,7 @@ export default function App() {
       unsubFavs?.();
       unsubFavs = null;
       if (!u) {
-        if (!isAdminPath()) {
+        if (!isAdminPath() && !botCheck.isBot && !thirdPartyFramed && humanVerified) {
           void ensureAnonymousSession();
         }
         return;
@@ -562,11 +625,11 @@ export default function App() {
       unsubAuth();
       unsubFavs?.();
     };
-  }, []);
+  }, [botCheck.isBot, thirdPartyFramed, humanVerified]);
 
-  // 1b. Live Visitor Presence Heartbeat (real-time concurrent visitor counter for /admin/)
+  // 1b. Live Visitor Presence Heartbeat (real-time concurrent visitor counter for /admin/ — humans only)
   useEffect(() => {
-    if (!authUser || adminMode) return;
+    if (!authUser || adminMode || botCheck.isBot || thirdPartyFramed || !humanVerified) return;
 
     const sendHeartbeat = () => {
       if (document.visibilityState === 'hidden') return;
@@ -594,7 +657,7 @@ export default function App() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [authUser, adminMode, activeGame, lang]);
+  }, [authUser, adminMode, activeGame, lang, botCheck.isBot, thirdPartyFramed, humanVerified]);
 
   // 2. Public Portal Config & Admin-Curated Custom Games
   useEffect(() => {
@@ -882,7 +945,22 @@ export default function App() {
     }
   }
 
-  function openGame(g: StudioGame) {
+  function handleReloadGame(e?: React.MouseEvent) {
+    if (!isTrustedInteraction(e) || botCheck.isBot || thirdPartyFramed || ivtLocked) return;
+    // Prevent ad-refresh bombing: max 5 manual reloads / 60s, min 4s gap
+    if (!allowAction('reload', 5, 60 * 1000, 4000)) return;
+    SFX.play('click');
+    setIframeNonce((n) => n + 1);
+  }
+
+  function openGame(g: StudioGame, e?: React.MouseEvent) {
+    if (!isTrustedInteraction(e)) return;
+    if (botCheck.isBot || thirdPartyFramed) return;
+    if (!allowGameOpen()) {
+      setIvtLocked(getIvtLockRemainingMs() > 0);
+      return;
+    }
+    setHumanVerified(true);
     SFX.play('click');
     setAdminMode(false);
     setLegalTab(null);
@@ -895,7 +973,8 @@ export default function App() {
     const nextPath = `/game/${g.slug}/`;
     window.history.pushState({}, '', nextPath);
     trackAnalytics(nextPath, `${g.title} — Jupki`, g);
-    if (auth.currentUser) {
+    // Deduplicate play_events per game (1 event per 5 minutes) to prevent artificial play inflation
+    if (auth.currentUser && allowAction(`play:${g.id}`, 1, 5 * 60 * 1000)) {
       const isMobile = window.innerWidth < 768;
       void addDoc(collection(db, 'play_events'), {
         ownerId: auth.currentUser.uid,
@@ -956,7 +1035,10 @@ export default function App() {
     setInstallPrompt(null);
   }
 
-  async function handleVoteGame(gameId: string, vote: 1 | -1) {
+  async function handleVoteGame(gameId: string, vote: 1 | -1, e?: React.MouseEvent) {
+    if (!isTrustedInteraction(e) || botCheck.isBot || thirdPartyFramed) return;
+    if (!allowAction('vote', 10, 60 * 1000, 600)) return;
+    setHumanVerified(true);
     SFX.play('pop');
     const prevVote = myVotes[gameId];
     const nextVotes = { ...myVotes };
@@ -998,8 +1080,11 @@ export default function App() {
     }
   }
 
-  async function handleReportGame(g: StudioGame) {
+  async function handleReportGame(g: StudioGame, e?: React.MouseEvent) {
+    if (!isTrustedInteraction(e) || botCheck.isBot || thirdPartyFramed) return;
     if (reportedIds.has(g.id)) return;
+    if (!allowAction('report', 3, 5 * 60 * 1000, 1500)) return;
+    setHumanVerified(true);
     SFX.play('click');
     setReportedIds((prev) => new Set(prev).add(g.id));
     try {
@@ -1121,10 +1206,10 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function openRandomGame() {
+  function openRandomGame(e?: React.MouseEvent) {
     const pool = allGames.filter((g) => g.slug !== activeGameSlug);
     if (!pool.length) return;
-    openGame(pool[Math.floor(Math.random() * pool.length)]);
+    openGame(pool[Math.floor(Math.random() * pool.length)], e);
   }
 
   async function toggleFullscreen() {
@@ -1645,7 +1730,7 @@ export default function App() {
                 onClick={(e) => {
                   if (isPlainLeftClick(e)) {
                     e.preventDefault();
-                    openGame(mobileHeroGame);
+                    openGame(mobileHeroGame, e);
                   }
                 }}
                 className="md:hidden mb-4 bg-white rounded-[22px] p-2.5 pr-3.5 shadow-[0_10px_28px_rgba(4,54,68,0.14)] flex items-center gap-3 no-underline active:scale-[0.985] transition"
@@ -1759,7 +1844,7 @@ export default function App() {
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
-                          openGame(g);
+                          openGame(g, e);
                         }
                       }}
                       title={g.title}
@@ -1841,7 +1926,7 @@ export default function App() {
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
-                          openGame(g);
+                          openGame(g, e);
                         }
                       }}
                       aria-label={`Play ${g.title}`}
@@ -2138,7 +2223,7 @@ export default function App() {
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
-                          openGame(g);
+                          openGame(g, e);
                         }
                       }}
                       className="game-tile aspect-square text-left"
@@ -2180,17 +2265,75 @@ export default function App() {
                         }}
                         className="absolute inset-0 w-full h-full object-cover opacity-30 blur-md scale-110"
                       />
-                      <Loader2 className="relative z-10 w-9 h-9 text-white animate-spin drop-shadow" />
+                      {!botCheck.isBot && !thirdPartyFramed && !ivtLocked && humanVerified && (
+                        <Loader2 className="relative z-10 w-9 h-9 text-white animate-spin drop-shadow" />
+                      )}
                     </div>
-                    <iframe
-                      ref={gameIframeRef}
-                      key={`${activeGame.id}-${iframeNonce}`}
-                      src={activeGame.embedUrl}
-                      title={activeGame.title}
-                      className="relative z-20 w-full h-full border-0 bg-transparent"
-                      allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope; clipboard-write; web-share"
-                      allowFullScreen
-                    />
+
+                    {thirdPartyFramed ? (
+                      <div className="relative z-20 flex flex-col items-center justify-center text-center p-6 max-w-sm">
+                        <div className="w-14 h-14 rounded-2xl bg-white/15 text-[#ffe03b] flex items-center justify-center mb-3">
+                          <ShieldCheck className="w-8 h-8" />
+                        </div>
+                        <p className="text-white font-display font-bold text-base mb-3">
+                          {activeGame.title}
+                        </p>
+                        <a
+                          href={`https://jupki.com/game/${activeGame.slug}/`}
+                          target="_top"
+                          rel="noopener noreferrer"
+                          className="btn-jupki bg-[#1488f5] text-white px-5 py-2.5 text-xs no-underline shadow-lg"
+                        >
+                          <Play className="w-4 h-4 fill-current" />
+                          <span>Jupki.com</span>
+                        </a>
+                      </div>
+                    ) : botCheck.isBot || ivtLocked ? (
+                      <div className="relative z-20 flex flex-col items-center justify-center text-center p-6 max-w-sm bg-[#081424]/85 backdrop-blur-md rounded-3xl border border-white/15 shadow-2xl">
+                        <div className="w-12 h-12 rounded-2xl bg-[#10b981]/20 text-[#34d399] flex items-center justify-center mb-3">
+                          <ShieldCheck className="w-6 h-6" />
+                        </div>
+                        <div className="font-display text-base font-bold text-white mb-1.5">
+                          {lang === 'tr' ? 'Bot & Güvenlik Koruması Aktif' : 'Security Shield Active'}
+                        </div>
+                        <p className="text-xs font-semibold text-white/80 leading-relaxed m-0">
+                          {lang === 'tr'
+                            ? 'Otomatik veya çok hızlı tıklama algılandı. Reklam ve oyun güvenliği için erişim geçici olarak duraklatıldı.'
+                            : 'Automated or unusually rapid click activity was detected. Game loading is temporarily paused for safety.'}
+                        </p>
+                      </div>
+                    ) : !humanVerified ? (
+                      <div className="relative z-20 flex flex-col items-center justify-center text-center p-6">
+                        <div className="w-24 h-24 rounded-3xl overflow-hidden shadow-2xl ring-4 ring-white/25 mb-4 bg-[#0c233c]">
+                          {renderGameTileArtwork(activeGame, true, true)}
+                        </div>
+                        <div className="font-display text-lg sm:text-xl font-bold text-white drop-shadow mb-4">
+                          {activeGame.title}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            if (!isTrustedInteraction(e)) return;
+                            SFX.play('click');
+                            setHumanVerified(true);
+                          }}
+                          className="btn-jupki bg-[#1488f5] hover:bg-[#0d77dc] text-white px-7 py-3 text-sm shadow-2xl"
+                        >
+                          <Play className="w-5 h-5 fill-current" />
+                          <span>{t.playNow}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <iframe
+                        ref={gameIframeRef}
+                        key={`${activeGame.id}-${iframeNonce}`}
+                        src={activeGame.embedUrl}
+                        title={activeGame.title}
+                        className="relative z-20 w-full h-full border-0 bg-transparent"
+                        allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope; clipboard-write; web-share"
+                        allowFullScreen
+                      />
+                    )}
 
                     {/* ICONIC POKI FLOATING LEFT-EDGE HOME BUTTON (< [Jupki Logo] -> direct home) */}
                     {isPhoneImmersiveGame && (
@@ -2224,10 +2367,7 @@ export default function App() {
                       >
                         <button
                           type="button"
-                          onClick={() => {
-                            SFX.play('click');
-                            setIframeNonce((n) => n + 1);
-                          }}
+                          onClick={(e) => handleReloadGame(e)}
                           className="poki-icon-btn w-8 h-8 bg-white/10 hover:bg-white/20 text-white"
                           title={t.restart}
                           aria-label={t.restart}
@@ -2289,7 +2429,7 @@ export default function App() {
                             <div className="inline-flex items-center bg-[#eff7fa] rounded-full p-0.5 gap-0.5">
                               <button
                                 type="button"
-                                onClick={() => void handleVoteGame(activeGame.id, 1)}
+                                onClick={(e) => void handleVoteGame(activeGame.id, 1, e)}
                                 className={`poki-icon-btn h-8 px-2.5 text-xs font-extrabold gap-1 ${
                                   myV === 1
                                     ? 'bg-[#10b981] text-white'
@@ -2305,7 +2445,7 @@ export default function App() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => void handleVoteGame(activeGame.id, -1)}
+                                onClick={(e) => void handleVoteGame(activeGame.id, -1, e)}
                                 className={`poki-icon-btn w-8 h-8 ${
                                   myV === -1
                                     ? 'bg-[#f43f5e] text-white'
@@ -2361,7 +2501,7 @@ export default function App() {
 
                         <button
                           type="button"
-                          onClick={() => void handleReportGame(activeGame)}
+                          onClick={(e) => void handleReportGame(activeGame, e)}
                           disabled={reportedIds.has(activeGame.id)}
                           className={`poki-icon-btn h-9 px-2.5 text-xs font-extrabold gap-1 ${
                             reportedIds.has(activeGame.id)
@@ -2379,10 +2519,7 @@ export default function App() {
 
                         <button
                           type="button"
-                          onClick={() => {
-                            SFX.play('click');
-                            setIframeNonce((n) => n + 1);
-                          }}
+                          onClick={(e) => handleReloadGame(e)}
                           className="poki-icon-btn w-9 h-9 bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white"
                           title={t.restart}
                         >
@@ -2465,7 +2602,7 @@ export default function App() {
                           onClick={(e) => {
                             if (isPlainLeftClick(e)) {
                               e.preventDefault();
-                              openGame(g);
+                              openGame(g, e);
                             }
                           }}
                           className="game-tile aspect-square text-left"
@@ -2491,7 +2628,7 @@ export default function App() {
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
-                          openGame(g);
+                          openGame(g, e);
                         }
                       }}
                       className="game-tile aspect-square text-left"
@@ -2597,7 +2734,7 @@ export default function App() {
                   onClick={(e) => {
                     if (isPlainLeftClick(e)) {
                       e.preventDefault();
-                      openGame(g);
+                      openGame(g, e);
                     }
                   }}
                   className="game-tile aspect-square text-left"
