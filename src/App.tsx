@@ -35,7 +35,16 @@ import {
   signInWithGoogle,
   signOutUser,
 } from './firebase';
-import { COPY, detectDefaultLang, LANGUAGES, type LangCode } from './i18n';
+import {
+  CONTROLS_TR,
+  COPY,
+  detectSystemLang,
+  LANGUAGES,
+  loadSavedLangSetting,
+  saveLangSetting,
+  type LangCode,
+  type LangSetting,
+} from './i18n';
 import {
   BUILTIN_GAMES,
   type CommunityGameDoc,
@@ -78,8 +87,25 @@ const JupkiLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
 );
 
 export default function App() {
-  const [lang, setLang] = useState<LangCode>(() => detectDefaultLang());
+  const [langSetting, setLangSetting] = useState<LangSetting>(() => loadSavedLangSetting());
+  const [systemLang, setSystemLang] = useState<LangCode>(() => detectSystemLang());
+  const lang: LangCode = langSetting === 'auto' ? systemLang : langSetting;
   const t = COPY[lang];
+
+  useEffect(() => {
+    const onLangChange = () => setSystemLang(detectSystemLang());
+    window.addEventListener('languagechange', onLangChange);
+    return () => window.removeEventListener('languagechange', onLangChange);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  function handleChangeLang(next: LangSetting) {
+    setLangSetting(next);
+    saveLangSetting(next);
+  }
 
   const [user, setUser] = useState<User | null>(null);
   const [authBanner, setAuthBanner] = useState<{ msg: string; fallbackUrl?: string } | null>(null);
@@ -122,6 +148,10 @@ export default function App() {
     if (!activeGameSlug) return null;
     return allGames.find((g) => g.slug === activeGameSlug) || null;
   }, [activeGameSlug, allGames]);
+
+  useEffect(() => {
+    document.title = activeGame ? `${activeGame.title} — Jupki` : t.pageTitle;
+  }, [activeGame?.title, t.pageTitle]);
 
   // 1. Auth + private favorites + personal best scores
   useEffect(() => {
@@ -624,13 +654,16 @@ export default function App() {
               <Globe className="w-3.5 h-3.5 text-[#0ca6c2] mr-1 hidden sm:inline" />
               <select
                 aria-label="Language"
-                value={lang}
-                onChange={(e) => setLang(e.target.value as LangCode)}
+                value={langSetting}
+                onChange={(e) => handleChangeLang(e.target.value as LangSetting)}
                 className="bg-transparent text-xs font-extrabold text-[#0d223b] cursor-pointer outline-none"
               >
+                <option value="auto">
+                  {t.autoLabel} ({systemLang.toUpperCase()})
+                </option>
                 {LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code}>
-                    {l.label}
+                    {l.flag} {l.label}
                   </option>
                 ))}
               </select>
@@ -904,7 +937,7 @@ export default function App() {
                         <div className="flex items-center gap-2 text-xs font-bold text-[#5a7fa6]">
                           <span>
                             {activeGame.kind === 'builtin'
-                              ? 'by Jupki Originals'
+                              ? t.byOriginals
                               : `by ${activeGame.authorName}`}
                           </span>
                           {activeGame.kind === 'builtin' && (
@@ -1009,12 +1042,16 @@ export default function App() {
                       )}
                     </div>
                     <p className="text-sm font-semibold text-[#2b4d70] leading-relaxed">
-                      {activeGame.kind === 'builtin' ? activeGame.controls : activeGame.description}
+                      {activeGame.kind === 'builtin'
+                        ? lang === 'tr' && CONTROLS_TR[activeGame.id]
+                          ? CONTROLS_TR[activeGame.id]
+                          : activeGame.controls
+                        : activeGame.description}
                     </p>
                     {activeGame.kind === 'builtin' && (
                       <div className="mt-3.5 pt-3 border-t border-[#edf5fa] flex items-center justify-between text-xs font-extrabold text-[#4c6f91]">
                         <span>{t.best}: {myBestScores[activeGame.id] || 0}</span>
-                        <span className="capitalize">{activeGame.categories.join(' · ')}</span>
+                        <span>{activeGame.categories.map((c) => t[c] || c).join(' · ')}</span>
                       </div>
                     )}
                   </div>
