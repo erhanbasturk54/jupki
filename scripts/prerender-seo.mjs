@@ -37,136 +37,226 @@ const CATEGORIES = [
     id: 'popular',
     labelEn: 'Popular Games',
     labelTr: 'Popüler Oyunlar',
+    labelDe: 'Beliebte Spiele',
+    labelEs: 'Juegos Populares',
+    labelPt: 'Jogos Populares',
+    labelFr: 'Jeux Populaires',
     titleEn: 'Popular Free Online Games — Play Top 3D & HTML5 Games on Jupki',
     descEn:
       'Play the most popular free online 3D and HTML5 games instantly on Jupki.com — racing, FPS shooters, survival, sports and .io games with zero downloads.',
     headingEn: 'Popular Free Online Games',
     headingTr: 'En Popüler Ücretsiz Online Oyunlar',
+    headingPt: 'Jogos Online Grátis Mais Populares',
+    headingFr: 'Jeux en Ligne Gratuits les Plus Populaires',
     introEn:
       'Explore Jupki’s most played 3D WebGL and HTML5 browser hits. Every game launches instantly on desktop, tablet, and mobile with zero downloads.',
     introTr:
       'Jupki’de en çok oynanan 3D ve HTML5 tarayıcı oyunlarını keşfet. Tüm oyunlar bilgisayar, tablet ve telefonda indirme gerektirmeden anında açılır.',
-    keywords: 'popular online games, free browser games, 3d webgl games, ücretsiz popüler oyunlar, online oyun oyna',
+    introPt:
+      'Descubra os jogos 3D WebGL e HTML5 mais jogados do Jupki. Todos abrem na hora no PC, tablet e celular sem precisar baixar nada.',
+    introFr:
+      'Découvrez les jeux 3D WebGL et HTML5 les plus joués sur Jupki. Chaque jeu se lance instantanément sur PC, tablette et mobile sans téléchargement.',
+    keywords: 'popular online games, free browser games, 3d webgl games, ücretsiz popüler oyunlar, jogos online gratis, jeux gratuits en ligne',
   },
   {
     id: 'racing',
     labelEn: 'Racing Games',
     labelTr: 'Araba Yarışı & Drift',
+    labelDe: 'Rennspiele',
+    labelEs: 'Juegos de Carreras',
+    labelPt: 'Jogos de Corrida',
+    labelFr: 'Jeux de Course',
     titleEn: 'Free Racing & Car Drift Games Online — Play 3D Driving Games | Jupki',
     descEn:
       'Play free 3D car racing, drift, rally, motorcycle stunt, bus and truck simulator games directly in your browser on Jupki.com — no downloads needed.',
     headingEn: 'Free Racing, Drift & Driving Games',
     headingTr: 'Ücretsiz Araba Yarışı, Drift ve Sürüş Oyunları',
+    headingPt: 'Jogos Grátis de Corrida, Drift e Carros 3D',
+    headingFr: 'Jeux Gratuits de Course, Drift et Conduite 3D',
     introEn:
       'Burn rubber across asphalt, ice, mountain cliffs and neon highways! Master drifting, nitro boosts, rally stages, stunt bikes and heavy cargo truck deliveries.',
     introTr:
       'Asfalt, buz, dağ yolları ve otoyollarda hızını göster! Drift, nitro, ralli etapları, motosiklet rampaları ve kamyon sürüş oyunlarını ücretsiz oyna.',
-    keywords: 'racing games, car drift games, 3d driving games, araba yarışı oyunları, drift oyunları',
+    introPt:
+      'Acelere no asfalto, no gelo, nas montanhas e nas rodovias! Domine o drift, nitro, rali, motos acrobáticas e caminhões 3D grátis.',
+    introFr:
+      'Foncez sur l’asphalte, la glace, les routes de montagne et les autoroutes ! Maîtrisez le drift, le nitro, le rallye et les cascades à moto.',
+    keywords: 'racing games, car drift games, 3d driving games, araba yarışı oyunları, jogos de corrida, jeux de course voiture',
   },
   {
     id: 'shooter',
     labelEn: 'Shooter & FPS Games',
     labelTr: 'Silah & FPS Oyunları',
+    labelDe: 'Shooter & FPS Spiele',
+    labelEs: 'Juegos de Disparos',
+    labelPt: 'Jogos de Tiro & FPS',
+    labelFr: 'Jeux de Tir & FPS',
     titleEn: 'Free 3D FPS & Shooter Games Online — Play Browser Shooters | Jupki',
     descEn:
       'Play free 5v5 tactical FPS, zombie survival shooters, arena deathmatch and 3D action gun games online on Jupki.com — instant WebGL gameplay.',
     headingEn: 'Free 3D FPS, Tactical & Zombie Shooter Games',
     headingTr: 'Ücretsiz 3D FPS, Taktiksel ve Zombi Nişancı Oyunları',
+    headingPt: 'Jogos Grátis de Tiro, FPS 3D e Zumbis',
+    headingFr: 'Jeux Gratuits de Tir, FPS 3D et Zombies',
     introEn:
       'Lock and load in fast-paced 5v5 street FPS matches, third-person tactical war zones, time-loop boss arenas and endless 3D zombie survival waves.',
     introTr:
       '5v5 sokak çatışmaları, üçüncü şahıs taktiksel savaş alanları, zaman döngülü boss arenaları ve zombi dalgalarına karşı 3D nişancı oyunlarına hemen katıl.',
-    keywords: 'fps games, 3d shooter games, zombie shooter, silah oyunları, nişancı oyunları',
+    introPt:
+      'Entre em combates FPS 5v5, missões de sniper, zonas de guerra táticas e ondas infinitas de zumbis em 3D direto no navegador.',
+    introFr:
+      'Plongez dans des matchs FPS 5v5 rapides, des missions de sniper, des zones de guerre tactiques et des vagues infinies de zombies 3D.',
+    keywords: 'fps games, 3d shooter games, zombie shooter, silah oyunları, jogos de tiro 3d, jeux de tir fps',
   },
   {
     id: 'action',
     labelEn: 'Action & Parkour Games',
     labelTr: 'Aksiyon & Obby Parkur',
+    labelDe: 'Action & Parkour Spiele',
+    labelEs: 'Juegos de Acción',
+    labelPt: 'Jogos de Ação & Obby',
+    labelFr: 'Jeux d’Action & Obby',
     titleEn: 'Free 3D Action, Parkour & Survival Games Online | Jupki',
     descEn:
       'Play free 3D action, obby parkour, open-world chases, stickman fighting, horror escape and sandbox destruction games instantly on Jupki.com.',
     headingEn: 'Free Action, Obby Parkour & Adventure Games',
     headingTr: 'Ücretsiz Aksiyon, Obby Parkur ve Macera Oyunları',
+    headingPt: 'Jogos Grátis de Ação, Obby Parkour e Aventura',
+    headingFr: 'Jeux Gratuits d’Action, Parkour Obby et Aventure',
     introEn:
       'Jump into open-world heists, 50-door hotel horror escapes, floating obby obstacle courses, stickman martial arts clashes and physics destruction sandboxes.',
     introTr:
       'Açık dünya kovalamacaları, 50 kapılı korku oteli, uçan obby parkurları, çöp adam savaşları ve fizik tabanlı yıkım oyunlarında maceraya atıl.',
-    keywords: 'action games, obby parkour games, survival games, aksiyon oyunları, parkur oyunları',
+    introPt:
+      'Encare fugas de terror, pistas de obby parkour, batalhas stickman em 3D e missões cheias de adrenalina sem baixar nada.',
+    introFr:
+      'Relevez des défis de parkour obby, des évasions d’horreur, des combats stickman 3D et des aventures intenses sans téléchargement.',
+    keywords: 'action games, obby parkour games, survival games, aksiyon oyunları, jogos de ação, jeux d action parkour',
   },
   {
     id: 'sports',
     labelEn: 'Sports Games',
     labelTr: 'Spor Oyunları',
+    labelDe: 'Sportspiele',
+    labelEs: 'Juegos de Deportes',
+    labelPt: 'Jogos de Esportes',
+    labelFr: 'Jeux de Sport',
     titleEn: 'Free Sports Games Online — Soccer, Basketball & Volleyball | Jupki',
     descEn:
       'Play free online penalty shootout soccer, rooftop basketball shootout and 6v6 arcade volleyball games instantly in your browser on Jupki.com.',
     headingEn: 'Free Online Soccer, Basketball & Volleyball Games',
     headingTr: 'Ücretsiz Online Futbol, Basketbol ve Voleybol Oyunları',
+    headingPt: 'Jogos Online Grátis de Futebol, Basquete e Esportes',
+    headingFr: 'Jeux Gratuits de Football, Basket et Sports en Ligne',
     introEn:
       'Bend game-winning penalty kicks, drain rooftop basketball swishes against crosswinds and dominate 6v6 national team volleyball tournaments.',
     introTr:
       'Kavisli penaltı golleri at, rüzgâra karşı çatı basketbolunda seri yakala ve 6v6 milli takım voleybol turnuvalarında kupayı kaldır.',
-    keywords: 'sports games, soccer penalty games, basketball games, futbol oyunları, spor oyunları',
+    introPt:
+      'Faça gols decisivos nos pênaltis, acerte cestas de basquete, suba no ringue de boxe 3D e vença torneios de vôlei grátis.',
+    introFr:
+      'Marquez des pénaltys décisifs, enchaînez les paniers de basket, montez sur le ring de boxe 3D et gagnez des tournois de volley.',
+    keywords: 'sports games, soccer penalty games, basketball games, futbol oyunları, jogos de futebol, jeux de football sport',
   },
   {
     id: 'io',
     labelEn: '.IO Games',
     labelTr: '.IO Oyunları',
+    labelDe: '.IO Spiele',
+    labelEs: 'Juegos .IO',
+    labelPt: 'Jogos .IO',
+    labelFr: 'Jeux .IO',
     titleEn: 'Free .IO & Arena Games Online — Play Instant Multiplayer Hits | Jupki',
     descEn:
       'Play fast-paced free .io snake battles, arena fighters and competitive browser games on Jupki.com with zero downloads on desktop and mobile.',
     headingEn: 'Free .IO & Competitive Arena Games',
     headingTr: 'Ücretsiz .IO ve Rekabetçi Arena Oyunları',
+    headingPt: 'Jogos .IO Grátis e Arenas Competitivas',
+    headingFr: 'Jeux .IO Gratuits et Arènes Compétitives',
     introEn:
       'Grow your 3D snake, outsmart rivals in fast arena skirmishes and climb to the top in quick-session .io games built for desktop and touch screens.',
     introTr:
       '3D yılanını büyüt, hızlı arena savaşlarında rakiplerini alt et ve masaüstü ile mobilde anında oynanan .io oyunlarında zirveye çık.',
-    keywords: 'io games, snake io games, arena browser games, io oyunları, yılan oyunları',
+    introPt:
+      'Faça sua cobra 3D crescer, libere tornados gigantes e domine arenas multiplayer .io rápidas no PC e no celular.',
+    introFr:
+      'Faites grandir votre serpent 3D, déclenchez des tornades géantes et dominez les arènes multijoueurs .io sur PC et mobile.',
+    keywords: 'io games, snake io games, arena browser games, io oyunları, jogos io, jeux io multijoueur',
   },
   {
     id: 'puzzle',
     labelEn: 'Puzzle & Brain Games',
     labelTr: 'Bulmaca & Zeka Oyunları',
+    labelDe: 'Puzzle & Denkspiele',
+    labelEs: 'Juegos de Puzle',
+    labelPt: 'Jogos de Puzzle & Lógica',
+    labelFr: 'Jeux de Puzzle & Logique',
     titleEn: 'Free Puzzle & Brain Games Online — 2048, Match 3 & Physics | Jupki',
     descEn:
       'Play free online 3D Cube 2048, Match-3 candy puzzles and physics bankshot brain teasers instantly on Jupki.com — relaxing and sharp fun.',
     headingEn: 'Free Puzzle, 2048 & Match-3 Brain Games',
     headingTr: 'Ücretsiz Bulmaca, 2048 ve Zeka Oyunları',
+    headingPt: 'Jogos Grátis de Puzzle, 2048 e Raciocínio',
+    headingFr: 'Jeux Gratuits de Puzzle, 2048 et Logique',
     introEn:
       'Sharpen your mind with physics 2048 cube merging, 100-level Match-3 combos and clever ricochet bankshot puzzles playable anywhere.',
     introTr:
       'Fizik motorlu 2048 küp birleştirme, 100 bölümlü 3’lü eşleştirme komboları ve akıllı sektirme bulmacalarıyla zihnini çalıştır.',
-    keywords: 'puzzle games, 2048 games, match 3 games, bulmaca oyunları, zeka oyunları',
+    introPt:
+      'Treine seu raciocínio com cubos 2048 em 3D, combos Match-3 de 100 fases e quebra-cabeças de lógica relaxantes.',
+    introFr:
+      'Stimulez votre esprit avec 2048 en 3D, des combos Match-3 à 100 niveaux et des casse-têtes de logique accessibles partout.',
+    keywords: 'puzzle games, 2048 games, match 3 games, bulmaca oyunları, jogos de quebra cabeça, jeux de puzzle réflexion',
   },
   {
     id: 'arcade',
     labelEn: 'Arcade Games',
     labelTr: 'Arcade Oyunları',
+    labelDe: 'Arcade Spiele',
+    labelEs: 'Juegos Arcade',
+    labelPt: 'Jogos Arcade',
+    labelFr: 'Jeux d’Arcade',
     titleEn: 'Free Arcade & Endless Games Online — Instant Browser Fun | Jupki',
     descEn:
       'Play free online arcade, endless runners, tank wave shooters, sandbox games and quick-reflex HTML5 classics on Jupki.com.',
     headingEn: 'Free Arcade & Endless Browser Games',
     headingTr: 'Ücretsiz Arcade ve Refleks Oyunları',
+    headingPt: 'Jogos Arcade e de Reflexo Grátis',
+    headingFr: 'Jeux d’Arcade et de Réflexes Gratuits',
     introEn:
       'Jump straight into instant arcade action — dodge obstacles above the clouds, defend cities from robot swarms and chase high scores on any screen.',
     introTr:
       'Anında arcade eğlencesine dal — bulutların üzerinde engelleri aş, şehri mekanik sürülerden koru ve her ekranda yeni rekorlar kır.',
-    keywords: 'arcade games, endless runner games, html5 games, arcade oyunları, tarayıcı oyunları',
+    introPt:
+      'Mergulhe na ação arcade instantânea, desvie de obstáculos, defenda estações espaciais e bata recordes em qualquer tela.',
+    introFr:
+      'Plongez dans l’action arcade instantanée, évitez les obstacles, défendez des stations spatiales et battez vos records.',
+    keywords: 'arcade games, endless runner games, html5 games, arcade oyunları, jogos arcade, jeux d arcade gratuits',
   },
   {
     id: 'two-player',
     labelEn: '2 Player Games',
     labelTr: '2 Kişilik Oyunlar',
+    labelDe: '2 Spieler Spiele',
+    labelEs: 'Juegos de 2 Jugadores',
+    labelPt: 'Jogos de 2 Jogadores',
+    labelFr: 'Jeux à 2 Joueurs',
     titleEn: 'Free 2 Player & Multiplayer Games Online — Play With Friends | Jupki',
     descEn:
       'Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.',
     headingEn: 'Free 2 Player & Multiplayer Games',
     headingTr: 'Ücretsiz 2 Kişilik ve Çok Oyunculu Oyunlar',
+    headingPt: 'Jogos Grátis de 2 Jogadores e Multiplayer',
+    headingFr: 'Jeux Gratuits à 2 Joueurs et Multijoueurs',
     introEn:
       'Challenge your friends in 1v1 duels, split-screen racing, soccer shootouts, stickman battles and online multiplayer arenas — instant play with zero downloads.',
     introTr:
       'Arkadaşınla 1v1 düellolar, araba yarışları, futbol maçları, çöp adam savaşları ve çok oyunculu arenalarda hemen kapış — indirme gerektirmez.',
-    keywords: '2 player games, two player games, multiplayer games, 2 kişilik oyunlar, arkadaşla oynanan oyunlar',
+    introPt:
+      'Desafie seus amigos em duelos 1v1, Gamão 3D, tiros em equipe, corridas Obby e arenas multiplayer instantâneas sem baixar.',
+    introFr:
+      'Défiez vos amis dans des duels 1v1, Backgammon 3D, matchs en équipe, courses Obby et arènes multijoueurs sans téléchargement.',
+    keywords: '2 player games, two player games, multiplayer games, 2 kişilik oyunlar, jogos de 2 jogadores, jeux à 2 joueurs',
   },
 ];
 
@@ -191,6 +281,8 @@ const ALT_LOCALES = [
   { code: 'tr', ogLocale: 'tr_TR', prefix: '/tr', homeTitle: 'Jupki — Ücretsiz Online Oyunlar · İndirmeden Hemen Oyna', homeDesc: 'Jupki.com üzerinde 100+ ücretsiz 3D araba yarışı, 2 kişilik oyunlar, FPS nişancı, aksiyon, spor, .io ve bulmaca oyunlarını indirmeden hemen oyna!', homeH1: 'Jupki — Ücretsiz Online 3D ve HTML5 Oyunlar' },
   { code: 'de', ogLocale: 'de_DE', prefix: '/de', homeTitle: 'Jupki — Kostenlose Online-Spiele · Sofort im Browser Spielen', homeDesc: 'Spiele 100+ kostenlose 3D-Rennspiele, 2-Spieler-Spiele, FPS-Shooter, Action, Sport, .IO und Puzzle-Spiele sofort im Browser auf Jupki.com — ohne Download.', homeH1: 'Jupki — Kostenlose Online 3D- & HTML5-Spiele' },
   { code: 'es', ogLocale: 'es_ES', prefix: '/es', homeTitle: 'Jupki — Juegos Online Gratis · Juega al Instante Sin Descargas', homeDesc: 'Juega gratis a más de 100 juegos online en 3D y HTML5: carreras, 2 jugadores, disparos FPS, acción, deportes, .io y puzles en Jupki.com.', homeH1: 'Jupki — Juegos Online Gratis en 3D y HTML5' },
+  { code: 'pt', ogLocale: 'pt_BR', prefix: '/pt', homeTitle: 'Jupki — Jogos Online Grátis · Jogue Agora Sem Baixar', homeDesc: 'Jogue grátis mais de 100 jogos online em 3D e HTML5 no Jupki.com: corrida, 2 jogadores, tiro FPS, ação, esportes, .io e quebra-cabeças no navegador!', homeH1: 'Jupki — Jogos Online Grátis em 3D e HTML5' },
+  { code: 'fr', ogLocale: 'fr_FR', prefix: '/fr', homeTitle: 'Jupki — Jeux en Ligne Gratuits · Jouez Sans Téléchargement', homeDesc: 'Jouez gratuitement à plus de 100 jeux en ligne 3D et HTML5 sur Jupki.com : course, 2 joueurs, tir FPS, action, sport, .io et puzzle instantanément !', homeH1: 'Jupki — Jeux en Ligne Gratuits 3D & HTML5' },
 ];
 
 function buildHreflang(relPath) {
@@ -200,6 +292,8 @@ function buildHreflang(relPath) {
     { lang: 'tr', href: `${SITE_URL}/tr${relPath}` },
     { lang: 'de', href: `${SITE_URL}/de${relPath}` },
     { lang: 'es', href: `${SITE_URL}/es${relPath}` },
+    { lang: 'pt', href: `${SITE_URL}/pt${relPath}` },
+    { lang: 'fr', href: `${SITE_URL}/fr${relPath}` },
     { lang: 'x-default', href: enUrl },
   ];
 }
@@ -269,12 +363,97 @@ function applyPageMeta(
   return html;
 }
 
+async function fetchLiveFirestoreCatalog() {
+  const cfgPath = path.join(rootDir, 'firebase-applet-config.json');
+  if (!fs.existsSync(cfgPath)) return { customGames: [], hiddenIds: new Set() };
+  try {
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    const base = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${cfg.firestoreDatabaseId}/documents`;
+    const headers = { 'Content-Type': 'application/json', Referer: `${SITE_URL}/` };
+
+    const [gamesRes, settingsRes] = await Promise.all([
+      fetch(`${base}:runQuery?key=${cfg.apiKey}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'custom_games' }], limit: 500 } }),
+        signal: AbortSignal.timeout(10000),
+      }),
+      fetch(`${base}/portal_config/settings?key=${cfg.apiKey}`, {
+        headers: { Referer: `${SITE_URL}/` },
+        signal: AbortSignal.timeout(10000),
+      }),
+    ]);
+
+    const hiddenIds = new Set();
+    if (settingsRes.ok) {
+      const s = await settingsRes.json();
+      for (const v of s?.fields?.hiddenIds?.arrayValue?.values || []) {
+        if (v?.stringValue) hiddenIds.add(v.stringValue);
+      }
+    }
+
+    const customGames = [];
+    if (gamesRes.ok) {
+      const rows = await gamesRes.json();
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const f = row?.document?.fields;
+        if (!f) continue;
+        const str = (k) => (typeof f[k]?.stringValue === 'string' ? f[k].stringValue.trim() : '');
+        const slug = str('slug');
+        const title = str('title');
+        const id = str('id');
+        const coverUrl = str('coverUrl');
+        const embedUrl = str('embedUrl');
+        const category = str('category') || 'arcade';
+        if (!slug || !title || !id || !coverUrl || !/^[a-z0-9-]+$/.test(slug)) continue;
+        customGames.push({
+          id,
+          slug,
+          title,
+          categories: [category],
+          description: str('description') || `Play ${title} free online directly in your browser on Jupki.com.`,
+          descriptionTr: str('descriptionTr'),
+          instructions: str('instructions'),
+          instructionsTr: str('instructionsTr'),
+          coverUrl,
+          bannerUrl: str('bannerUrl') || coverUrl,
+          embedUrl,
+          orientation: str('orientation') || 'landscape',
+          isCustom: true,
+        });
+      }
+    }
+    return { customGames, hiddenIds };
+  } catch (err) {
+    console.warn('[prerender-seo] Live Firestore catalog sync skipped (offline fallback):', err?.message || err);
+    return { customGames: [], hiddenIds: new Set() };
+  }
+}
+
 const catalogSrc = fs.readFileSync(catalogPath, 'utf8');
 const match = catalogSrc.match(/export const FEATURED_STUDIO_GAMES: StudioGame\[\] = (\[[\s\S]*?\n\]);/);
 if (!match) {
   throw new Error('Could not parse FEATURED_STUDIO_GAMES from src/games/realCatalog.ts');
 }
-const games = JSON.parse(match[1]);
+const staticGames = JSON.parse(match[1]);
+const { customGames: liveCustomGames, hiddenIds } = await fetchLiveFirestoreCatalog();
+
+const games = [];
+const seenSlugs = new Set();
+const seenIds = new Set();
+const seenEmbeds = new Set();
+for (const g of [...liveCustomGames, ...staticGames]) {
+  const emb = (g.embedUrl || '').trim().toLowerCase().replace(/\/+$/, '');
+  if (!g.slug || !g.coverUrl || hiddenIds.has(g.id) || seenSlugs.has(g.slug) || seenIds.has(g.id) || (emb && seenEmbeds.has(emb))) {
+    continue;
+  }
+  seenSlugs.add(g.slug);
+  seenIds.add(g.id);
+  if (emb) seenEmbeds.add(emb);
+  games.push(g);
+}
+const liveAddedCount = games.filter((g) => g.isCustom).length;
+
 const baseHtml = fs.readFileSync(distIndexPath, 'utf8');
 const today = new Date().toISOString().slice(0, 10);
 
@@ -374,7 +553,10 @@ const enrichedHomeHtml = baseHtml
 
 fs.writeFileSync(distIndexPath, enrichedHomeHtml, 'utf8');
 
-// 1b. Generate localized HTTP 200 homepages for TR, DE, ES (/tr/, /de/, /es/)
+// 1b. Generate localized HTTP 200 homepages for TR, DE, ES, PT, FR (/tr/, /de/, /es/, /pt/, /fr/)
+const catLabelForLoc = (c, code) =>
+  ({ tr: c.labelTr, de: c.labelDe, es: c.labelEs, pt: c.labelPt, fr: c.labelFr }[code] || c.labelEn);
+
 for (const loc of ALT_LOCALES) {
   const canonical = `${SITE_URL}${loc.prefix}/`;
   const locNoscript = `<noscript>
@@ -384,7 +566,7 @@ for (const loc of ALT_LOCALES) {
     <nav aria-label="Categories">
       <ul>
         ${CATEGORIES.map(
-          (c) => `<li><a href="${loc.prefix}/category/${escapeHtml(c.id)}/">${escapeHtml(loc.code === 'tr' ? c.labelTr : c.labelEn)}</a></li>`
+          (c) => `<li><a href="${loc.prefix}/category/${escapeHtml(c.id)}/">${escapeHtml(catLabelForLoc(c, loc.code))}</a></li>`
         ).join('\n        ')}
       </ul>
     </nav>
@@ -574,7 +756,7 @@ for (const cat of CATEGORIES) {
   fs.mkdirSync(catDir, { recursive: true });
   fs.writeFileSync(path.join(catDir, 'index.html'), html, 'utf8');
 
-  // Localized HTTP 200 category pages (/tr/category/<id>/, /de/category/<id>/, /es/category/<id>/)
+  // Localized HTTP 200 category pages (/tr/, /de/, /es/, /pt/, /fr/ category/<id>/)
   const locCopyByLang = {
     tr: {
       title: `${cat.headingTr} — Ücretsiz Online Oyna | Jupki`,
@@ -585,20 +767,36 @@ for (const cat of CATEGORIES) {
       homeName: 'Jupki Oyunları',
     },
     de: {
-      title: `Kostenlose ${cat.labelEn.replace(' Games', '')}-Spiele Online — Sofort Spielen | Jupki`,
-      desc: `Spiele kostenlose ${cat.labelEn.replace(' Games', '')}-Browserspiele auf Jupki.com — ${top3Names} und mehr sofort ohne Download!`.slice(0, 160),
-      heading: `Kostenlose ${cat.labelEn.replace(' Games', '')}-Spiele Online`,
+      title: `Kostenlose ${cat.labelDe} Online — Sofort Spielen | Jupki`,
+      desc: `Spiele kostenlose ${cat.labelDe} auf Jupki.com — ${top3Names} und mehr sofort ohne Download!`.slice(0, 160),
+      heading: `Kostenlose ${cat.labelDe} Online`,
       intro: `Entdecke ${listGames.length} kostenlose 3D- und HTML5-Spiele wie ${top3Names} direkt im Browser auf PC, Tablet und Handy.`,
-      label: cat.labelEn,
+      label: cat.labelDe,
       homeName: 'Jupki Spiele',
     },
     es: {
-      title: `Juegos de ${cat.labelEn.replace(' Games', '')} Gratis Online — Juega Ya | Jupki`,
-      desc: `Juega gratis online a los mejores juegos de ${cat.labelEn.replace(' Games', '')} como ${top3Names} al instante en Jupki.com sin descargas.`.slice(0, 160),
-      heading: `Juegos Gratis de ${cat.labelEn.replace(' Games', '')} Online`,
+      title: `${cat.labelEs} Gratis Online — Juega Ya | Jupki`,
+      desc: `Juega gratis online a los mejores ${cat.labelEs.toLowerCase()} como ${top3Names} al instante en Jupki.com sin descargas.`.slice(0, 160),
+      heading: `${cat.labelEs} Gratis Online`,
       intro: `Disfruta de ${listGames.length} juegos 3D y HTML5 gratis como ${top3Names} en PC, tablet y móvil sin descargas.`,
-      label: cat.labelEn,
+      label: cat.labelEs,
       homeName: 'Juegos Jupki',
+    },
+    pt: {
+      title: `${cat.headingPt} — Jogue Grátis Online | Jupki`,
+      desc: `${cat.introPt}`.slice(0, 160),
+      heading: cat.headingPt,
+      intro: `${cat.introPt} Jogue ${top3Names} e mais ${listGames.length} títulos grátis no navegador.`,
+      label: cat.labelPt,
+      homeName: 'Jogos Jupki',
+    },
+    fr: {
+      title: `${cat.headingFr} — Jouez Gratuitement en Ligne | Jupki`,
+      desc: `${cat.introFr}`.slice(0, 160),
+      heading: cat.headingFr,
+      intro: `${cat.introFr} Jouez à ${top3Names} et ${listGames.length} jeux gratuits sans téléchargement.`,
+      label: cat.labelFr,
+      homeName: 'Jeux Jupki',
     },
   };
 
@@ -961,9 +1159,9 @@ fs.writeFileSync(path.join(rootDir, 'public', 'sitemap.xml'), sitemapXml, 'utf8'
 const llmsLines = [
   '# Jupki.com',
   '',
-  '> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 100+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.',
+  `> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering ${games.length}+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.`,
   '',
-  '- Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES)',
+  '- Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES) · https://jupki.com/pt/ (PT-BR) · https://jupki.com/fr/ (FR)',
   '- Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)',
   '- Platform: Web Browser (Desktop, Tablet, iOS & Android Mobile — HTML5 & 3D WebGL, PWA installable)',
   '- Pricing: 100% Free to Play (ad-supported, no subscriptions or downloads)',
@@ -971,7 +1169,7 @@ const llmsLines = [
   '',
   '## Categories',
   ...CATEGORIES.map(
-    (c) => `- [${c.labelEn}](${SITE_URL}/category/${c.id}/) · [TR](${SITE_URL}/tr/category/${c.id}/) · [DE](${SITE_URL}/de/category/${c.id}/) · [ES](${SITE_URL}/es/category/${c.id}/): ${c.descEn}`
+    (c) => `- [${c.labelEn}](${SITE_URL}/category/${c.id}/) · [TR](${SITE_URL}/tr/category/${c.id}/) · [DE](${SITE_URL}/de/category/${c.id}/) · [ES](${SITE_URL}/es/category/${c.id}/) · [PT](${SITE_URL}/pt/category/${c.id}/) · [FR](${SITE_URL}/fr/category/${c.id}/): ${c.descEn}`
   ),
   '',
   '## Featured Games',
@@ -1002,5 +1200,5 @@ fs.writeFileSync(path.join(adminDir, 'index.html'), adminHtml, 'utf8');
 
 const totalSitemapUrls = (1 + ALT_LOCALES.length) * (1 + CATEGORIES.length) + games.length + LEGAL_PAGES.length;
 console.log(
-  `Elite SEO prerender complete: ${1 + ALT_LOCALES.length} homepages + ${(1 + ALT_LOCALES.length) * CATEGORIES.length} category pages + ${games.length} game pages + ${LEGAL_PAGES.length} legal pages + /admin/ (noindex) + ${totalSitemapUrls}-URL hreflang image sitemap.xml + llms.txt`
+  `Elite SEO prerender complete: ${1 + ALT_LOCALES.length} homepages (EN/TR/DE/ES/PT/FR) + ${(1 + ALT_LOCALES.length) * CATEGORIES.length} category pages + ${games.length} game pages (${liveAddedCount} live admin-added) + ${LEGAL_PAGES.length} legal pages + /admin/ (noindex) + ${totalSitemapUrls}-URL hreflang image sitemap.xml + llms.txt`
 );

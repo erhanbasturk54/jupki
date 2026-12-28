@@ -1931,7 +1931,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="text-[#0d223b] font-extrabold">Aktif Entegrasyonlar &amp; Güvenlik</div>
               <div>• Bot &amp; Reklam Tıklama Koruması (IVT): <span className="text-[#059669]">Aktif (WebDriver/Headless engel · isTrusted tıklama · Click-Bomb 30dk kilit · İframe gizleme engel · robots.txt)</span></div>
               <div>• Google Analytics 4: <span className="text-[#059669]">G-MS96CK4PVM (Aktif)</span></div>
-              <div>• Google Search Console: <span className="text-[#059669]">Doğrulandı · 144 HTTP 200 URL (EN/TR/DE/ES)</span></div>
+              <div>• Google Search Console: <span className="text-[#059669]">Doğrulandı · {64 + FEATURED_STUDIO_GAMES.length + customGames.length} HTTP 200 URL (EN/TR/DE/ES/PT/FR + Oto SEO)</span></div>
               <div>• GameMonetize ads.txt: <a href="/ads.txt" target="_blank" rel="noreferrer" className="text-[#0b8da3] underline">jupki.com/ads.txt</a></div>
               <div>• XML Site Haritası: <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="text-[#0b8da3] underline">jupki.com/sitemap.xml</a></div>
               <div>• Yetkili Admin Hesapları: {ADMIN_EMAILS.join(', ')}</div>

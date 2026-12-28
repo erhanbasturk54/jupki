@@ -3,6 +3,9 @@ name: Deploy Jupki to GitHub Pages
 on:
   push:
     branches: ["main"]
+  schedule:
+    # Daily 00:15 UTC (03:15 Europe/Istanbul): auto-prerender SEO pages & sitemap for newly added admin games
+    - cron: "15 0 * * *"
   workflow_dispatch:
 
 permissions:

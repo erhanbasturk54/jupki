@@ -110,20 +110,20 @@ function trackAnalytics(path: string, title: string, game?: { id: string; title:
   }
 }
 
-function getLangPrefixFromPath(): 'tr' | 'de' | 'es' | null {
-  const m = window.location.pathname.match(/^\/(tr|de|es)(?:\/|$)/);
-  return m ? (m[1] as 'tr' | 'de' | 'es') : null;
+function getLangPrefixFromPath(): 'tr' | 'de' | 'es' | 'pt' | 'fr' | null {
+  const m = window.location.pathname.match(/^\/(tr|de|es|pt|fr)(?:\/|$)/);
+  return m ? (m[1] as 'tr' | 'de' | 'es' | 'pt' | 'fr') : null;
 }
 
 function getSlugFromPath(): string | null {
-  const m = window.location.pathname.match(/^(?:\/(?:tr|de|es))?\/game\/([a-z0-9-]+)\/?$/);
+  const m = window.location.pathname.match(/^(?:\/(?:tr|de|es|pt|fr))?\/game\/([a-z0-9-]+)\/?$/);
   return m ? m[1] : null;
 }
 
 function getCategoryFromPath(): FilterCat {
   if (window.location.hash === '#favorites') return 'favorites';
   const m = window.location.pathname.match(
-    /^(?:\/(?:tr|de|es))?\/category\/(popular|racing|shooter|action|sports|io|puzzle|arcade|two-player)\/?$/
+    /^(?:\/(?:tr|de|es|pt|fr))?\/category\/(popular|racing|shooter|action|sports|io|puzzle|arcade|two-player)\/?$/
   );
   return m ? (m[1] as FilterCat) : 'all';
 }
@@ -136,6 +136,52 @@ function getLegalFromPath(): LegalTab | null {
 const RECENT_STORAGE_KEY = 'jupki_recent_slugs';
 const VOTES_STORAGE_KEY = 'jupki_my_votes';
 const FAVORITES_STORAGE_KEY = 'jupki_favorite_ids';
+const STREAK_STORAGE_KEY = 'jupki_play_streak_v1';
+
+interface PlayStreak {
+  count: number;
+  lastDay: string;
+  best: number;
+}
+
+function getPrevIstanbulDayKey(now = new Date()): string {
+  return getIstanbulDayKey(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+}
+
+function loadPlayStreak(): PlayStreak {
+  try {
+    const raw = window.localStorage.getItem(STREAK_STORAGE_KEY);
+    if (!raw) return { count: 0, lastDay: '', best: 0 };
+    const parsed = JSON.parse(raw) as Partial<PlayStreak>;
+    const lastDay = typeof parsed.lastDay === 'string' ? parsed.lastDay : '';
+    const savedCount = typeof parsed.count === 'number' && parsed.count > 0 ? Math.floor(parsed.count) : 0;
+    const best = typeof parsed.best === 'number' && parsed.best > 0 ? Math.floor(parsed.best) : savedCount;
+    const today = getIstanbulDayKey();
+    const yesterday = getPrevIstanbulDayKey();
+    const activeCount = lastDay === today || lastDay === yesterday ? savedCount : 0;
+    return { count: activeCount, lastDay, best };
+  } catch {
+    return { count: 0, lastDay: '', best: 0 };
+  }
+}
+
+function recordDailyPlayStreak(prev: PlayStreak): PlayStreak {
+  const today = getIstanbulDayKey();
+  const yesterday = getPrevIstanbulDayKey();
+  if (prev.lastDay === today && prev.count > 0) return prev;
+  const nextCount = prev.lastDay === yesterday ? prev.count + 1 : 1;
+  const next: PlayStreak = {
+    count: nextCount,
+    lastDay: today,
+    best: Math.max(prev.best, nextCount),
+  };
+  try {
+    window.localStorage.setItem(STREAK_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore storage quota */
+  }
+  return next;
+}
 
 function loadLocalFavorites(): Set<string> {
   try {
@@ -281,7 +327,10 @@ export default function App() {
   const [systemLang, setSystemLang] = useState<LangCode>(() => detectSystemLang());
   const lang: LangCode = langSetting === 'auto' ? systemLang : langSetting;
   const t = COPY[lang];
-  const langUrlPrefix = lang === 'tr' || lang === 'de' || lang === 'es' ? `/${lang}` : '';
+  const langUrlPrefix =
+    lang === 'tr' || lang === 'de' || lang === 'es' || lang === 'pt' || lang === 'fr'
+      ? `/${lang}`
+      : '';
   const getCategoryHref = (cid: string) => `${langUrlPrefix}/category/${cid}/`;
 
   useEffect(() => {
@@ -355,6 +404,7 @@ export default function App() {
 
   const [legalTab, setLegalTab] = useState<LegalTab | null>(() => getLegalFromPath());
   const [recentSlugs, setRecentSlugs] = useState<string[]>(() => loadRecentSlugs());
+  const [playStreak, setPlayStreak] = useState<PlayStreak>(() => loadPlayStreak());
   const [shareCopied, setShareCopied] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [voteStats, setVoteStats] = useState<Record<string, { likes: number; dislikes: number }>>({});
@@ -963,6 +1013,7 @@ export default function App() {
     setIframeNonce(0);
     setActiveGameSlug(g.slug);
     setRecentSlugs((prev) => saveRecentSlug(g.slug, prev));
+    setPlayStreak((prev) => recordDailyPlayStreak(prev));
     const nextPath = `/game/${g.slug}/`;
     window.history.pushState({}, '', nextPath);
     trackAnalytics(nextPath, `${g.title} — Jupki`, g);
@@ -1230,12 +1281,34 @@ export default function App() {
     return seededShuffle(portalPool, `jupki-${dailySeedKey}`).slice(0, HOME_DAILY_LIMIT);
   }, [allGames, extraStudioGames, dailySeedKey]);
 
+  const getGameTrendScore = (g: StudioGame): number => {
+    const st = voteStats[g.id];
+    const likes = st?.likes || 0;
+    const dislikes = st?.dislikes || 0;
+    const total = likes + dislikes;
+    if (total > 0) {
+      const pct = (likes / total) * 100;
+      return 10000 + (likes - dislikes * 1.5) * 100 + pct;
+    }
+    return g.categories.includes('popular') ? 500 : 100;
+  };
+
+  // Top 10 live trending games ranked by real player votes (with smooth popular fallback)
+  const trendingGames = useMemo(() => {
+    const extraIdSet = new Set(extraStudioGames.map((ex) => ex.id));
+    const pool = allGames.filter((g) => !extraIdSet.has(g.id));
+    return pool
+      .slice()
+      .sort((a, b) => getGameTrendScore(b) - getGameTrendScore(a))
+      .slice(0, 10);
+  }, [allGames, extraStudioGames, voteStats]);
+
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (activeCategory === 'all' && !q) {
       return dailyHomeGames;
     }
-    return allGames.filter((g) => {
+    const list = allGames.filter((g) => {
       if (activeCategory === 'favorites' && !favoriteIds.has(g.id)) return false;
       if (activeCategory !== 'all' && activeCategory !== 'favorites') {
         if (!g.categories.includes(activeCategory)) return false;
@@ -1248,7 +1321,11 @@ export default function App() {
         (g.descriptionTr || '').toLowerCase().includes(q)
       );
     });
-  }, [allGames, dailyHomeGames, activeCategory, searchQuery, favoriteIds]);
+    if (activeCategory === 'popular' && !q) {
+      return list.slice().sort((a, b) => getGameTrendScore(b) - getGameTrendScore(a));
+    }
+    return list;
+  }, [allGames, dailyHomeGames, activeCategory, searchQuery, favoriteIds, voteStats]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1556,6 +1633,17 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {playStreak.count > 0 && (
+                <div
+                  className="inline-flex items-center gap-1 px-2.5 h-9 rounded-full bg-gradient-to-r from-[#fff4e5] to-[#ffe4cc] border border-[#ffd0a1] text-[#c2410c] text-xs font-extrabold shadow-sm select-none"
+                  title={`${t.streakBest}: ${playStreak.best}`}
+                >
+                  <Flame className="w-4 h-4 text-[#f97316] fill-[#f97316]" />
+                  <span>{playStreak.count}</span>
+                  <span className="hidden xl:inline text-[11px] font-bold">{t.streakDay}</span>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={openRandomGame}
@@ -1698,13 +1786,22 @@ export default function App() {
                   {renderGameTileArtwork(mobileHeroGame, true, true)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1 text-xs font-extrabold text-[#1488f5]">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#1488f5]">
                     {mobileHeroIsRecent ? (
                       <RotateCcw className="w-3.5 h-3.5 stroke-[2.5]" />
                     ) : (
                       <Flame className="w-3.5 h-3.5 stroke-[2.5]" />
                     )}
                     <span>{mobileHeroIsRecent ? t.playAgain : t.playNow}</span>
+                    {playStreak.count > 0 && (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#fff3e0] text-[#c2410c] text-[10px] font-black leading-none"
+                        title={`${t.streakBest}: ${playStreak.best}`}
+                      >
+                        <Flame className="w-3 h-3 text-[#f97316] fill-[#f97316]" />
+                        <span>{playStreak.count}</span>
+                      </span>
+                    )}
                   </div>
                   <div className="font-display text-[17px] font-bold text-[#0d223b] leading-snug truncate mt-0.5">
                     {mobileHeroGame.title}
@@ -1995,6 +2092,90 @@ export default function App() {
               )}
             </section>
 
+            {/* LIVE TOP RATED & TRENDING GAMES STRIP (ranked by real player votes) */}
+            {isDefaultBento && trendingGames.length > 0 && (
+              <section
+                aria-label={t.trendingTitle}
+                className="mt-7 bg-white/95 rounded-3xl p-4 sm:p-5 shadow-lg"
+              >
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#ff7b00] to-[#ff3b5c] text-white flex items-center justify-center shadow-sm shrink-0">
+                      <Flame className="w-4 h-4 fill-current" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-display text-sm sm:text-base font-bold text-[#0d223b] leading-tight truncate">
+                        {t.trendingTitle}
+                      </h2>
+                      <p className="text-[11px] font-semibold text-[#5a7fa6] truncate">
+                        {t.trendingSubtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={getCategoryHref('popular')}
+                    onClick={(e) => {
+                      if (isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        selectCategory('popular');
+                      }
+                    }}
+                    className="btn-jupki bg-[#eff8fb] hover:bg-[#ddf3f9] text-[#0b8da3] px-3 py-1.5 text-xs no-underline shrink-0"
+                  >
+                    <span>{t.seeAll}</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+
+                <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1">
+                  {trendingGames.map((g, idx) => {
+                    const st = voteStats[g.id];
+                    const total = (st?.likes || 0) + (st?.dislikes || 0);
+                    const pct = total > 0 ? Math.round(((st?.likes || 0) / total) * 100) : null;
+                    const rankBg =
+                      idx === 0
+                        ? 'bg-[#f59e0b] text-white'
+                        : idx === 1
+                          ? 'bg-[#64748b] text-white'
+                          : idx === 2
+                            ? 'bg-[#c2410c] text-white'
+                            : 'bg-[#0d223b]/85 text-white';
+
+                    return (
+                      <a
+                        key={`trend-${g.id}`}
+                        href={`/game/${g.slug}/`}
+                        onClick={(e) => {
+                          if (isPlainLeftClick(e)) {
+                            e.preventDefault();
+                            openGame(g, e);
+                          }
+                        }}
+                        aria-label={`Play ${g.title}`}
+                        className="game-tile w-24 h-24 sm:w-28 sm:h-28 shrink-0 text-left"
+                      >
+                        {renderGameTileArtwork(g)}
+                        <span
+                          className={`absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none shadow-sm pointer-events-none ${rankBg}`}
+                        >
+                          #{idx + 1}
+                        </span>
+                        {pct !== null && (
+                          <span className="absolute top-1.5 right-1.5 z-10 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#10b981] text-white text-[9px] font-black leading-none shadow-sm pointer-events-none">
+                            <ThumbsUp className="w-2.5 h-2.5" />
+                            <span>%{pct}</span>
+                          </span>
+                        )}
+                        <div className="tile-overlay">
+                          <div className="tile-title">{g.title}</div>
+                        </div>
+                      </a>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {/* SIGNATURE POKI CATEGORY CARDS STRIP (CRAWLABLE LINKS) */}
             <section aria-label="Game Categories" className="mt-7">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -2275,6 +2456,7 @@ export default function App() {
                             if (!isTrustedInteraction(e)) return;
                             SFX.play('click');
                             setHumanVerified(true);
+                            setPlayStreak((prev) => recordDailyPlayStreak(prev));
                           }}
                           className="btn-jupki bg-[#1488f5] hover:bg-[#0d77dc] text-white px-7 py-3 text-sm shadow-2xl"
                         >
