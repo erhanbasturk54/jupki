@@ -85,13 +85,6 @@ const AdminPanel = lazy(() =>
   import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
 );
 
-const ADMIN_EMAILS = ['admin@jupki.com', 'erhan5432@gmail.com', 'rossoeko@gmail.com'];
-
-function isAdminUser(u: User | null): boolean {
-  if (!u || !u.email) return false;
-  return ADMIN_EMAILS.includes(u.email.toLowerCase());
-}
-
 type FilterCat = 'all' | 'popular' | StudioCategory | 'favorites';
 
 const GA_MEASUREMENT_ID = 'G-MS96CK4PVM';
@@ -1107,15 +1100,6 @@ export default function App() {
     }
   }
 
-  function openAdmin() {
-    SFX.play('click');
-    setLegalTab(null);
-    setActiveGameSlug(null);
-    setAdminMode(true);
-    window.history.pushState({}, '', '/admin/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
   function unlockOrientationSafe() {
     try {
       (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
@@ -1507,19 +1491,6 @@ export default function App() {
                   ))}
                 </div>
 
-                {isAdminUser(user) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileLangOpen(false);
-                      openAdmin();
-                    }}
-                    className="btn-jupki w-full bg-[#0d223b] text-white py-2 text-xs"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-[#2dd4bf]" />
-                    <span>Admin Paneli</span>
-                  </button>
-                )}
               </div>
             )}
           </div>
@@ -1623,18 +1594,6 @@ export default function App() {
                   </span>
                 )}
               </button>
-
-              {isAdminUser(user) && (
-                <button
-                  type="button"
-                  onClick={openAdmin}
-                  className="poki-icon-btn px-3 h-9 bg-[#0d223b] hover:bg-[#16365c] text-white text-xs font-extrabold gap-1.5 shadow-sm"
-                  title="Admin Paneli"
-                >
-                  <ShieldCheck className="w-4 h-4 text-[#2dd4bf]" />
-                  <span>Admin</span>
-                </button>
-              )}
 
               <div className="inline-flex items-center bg-[#eff8fb] rounded-full px-2.5 h-9">
                 <Globe className="w-3.5 h-3.5 text-[#0ca6c2] mr-1" />
