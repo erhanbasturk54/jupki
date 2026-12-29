@@ -431,18 +431,30 @@ async function fetchLiveFirestoreCatalog() {
 }
 
 const catalogSrc = fs.readFileSync(catalogPath, 'utf8');
-const match = catalogSrc.match(/export const FEATURED_STUDIO_GAMES: StudioGame\[\] = (\[[\s\S]*?\n\]);/);
+const match = catalogSrc.match(/export const FEATURED_STUDIO_GAMES: StudioGame\[\] = (\[[\s\S]*?\]);/);
 if (!match) {
   throw new Error('Could not parse FEATURED_STUDIO_GAMES from src/games/realCatalog.ts');
 }
 const staticGames = JSON.parse(match[1]);
+
+const aiCatalogPath = path.join(rootDir, 'src', 'games', 'aiCatalog.json');
+let aiGames = [];
+if (fs.existsSync(aiCatalogPath)) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(aiCatalogPath, 'utf8'));
+    if (Array.isArray(parsed)) aiGames = parsed;
+  } catch {
+    aiGames = [];
+  }
+}
+
 const { customGames: liveCustomGames, hiddenIds } = await fetchLiveFirestoreCatalog();
 
 const games = [];
 const seenSlugs = new Set();
 const seenIds = new Set();
 const seenEmbeds = new Set();
-for (const g of [...liveCustomGames, ...staticGames]) {
+for (const g of [...liveCustomGames, ...aiGames, ...staticGames]) {
   const emb = (g.embedUrl || '').trim().toLowerCase().replace(/\/+$/, '');
   if (!g.slug || !g.coverUrl || hiddenIds.has(g.id) || seenSlugs.has(g.slug) || seenIds.has(g.id) || (emb && seenEmbeds.has(emb))) {
     continue;
@@ -611,10 +623,11 @@ for (const cat of CATEGORIES) {
       : games.filter((g) => Array.isArray(g.categories) && g.categories.includes(cat.id));
   const listGames = catGames.length ? catGames : games.slice(0, 12);
   const cover = listGames[0]?.coverUrl || `${SITE_URL}/icon-512.png`;
-  const top3Names = listGames
-    .slice(0, 3)
-    .map((g) => g.title)
-    .join(', ');
+  const top3Names =
+    listGames
+      .slice(0, 3)
+      .map((g) => g.title)
+      .join(', ') || 'Jupki Originals';
 
   categorySitemapMeta.push({
     id: cat.id,

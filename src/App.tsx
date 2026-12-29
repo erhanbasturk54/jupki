@@ -357,7 +357,7 @@ export default function App() {
   const [extraStudioGames, setExtraStudioGames] = useState<StudioGame[]>([]);
   const [feedPage, setFeedPage] = useState(2);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMoreFeed, setHasMoreFeed] = useState(true);
+  const [hasMoreFeed, setHasMoreFeed] = useState(false);
 
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => loadLocalFavorites());
 
@@ -1341,21 +1341,21 @@ export default function App() {
   }, [allGames, searchQuery]);
 
   const catThumb = (cat: StudioCategory | 'popular', fallbackIdx: number) =>
-    FEATURED_STUDIO_GAMES.find((g) => g.categories.includes(cat))?.coverUrl ||
-    FEATURED_STUDIO_GAMES[fallbackIdx]?.coverUrl ||
-    '/logo.webp';
+    allGames.find((g) => g.categories.includes(cat))?.coverUrl ||
+    allGames[fallbackIdx]?.coverUrl ||
+    '/icon-512.png';
 
   const pokiCategories: { id: FilterCat; label: string; thumb: string }[] = [
-    { id: 'popular', label: t.popular, thumb: FEATURED_STUDIO_GAMES[0]?.coverUrl || '/logo.webp' },
-    { id: 'two-player', label: t['two-player'], thumb: catThumb('two-player', 20) },
-    { id: 'racing', label: t.racing, thumb: FEATURED_STUDIO_GAMES[4]?.coverUrl || catThumb('racing', 0) },
-    { id: 'shooter', label: t.shooter, thumb: catThumb('shooter', 1) },
-    { id: 'action', label: t.action, thumb: FEATURED_STUDIO_GAMES[5]?.coverUrl || catThumb('action', 5) },
-    { id: 'sports', label: t.sports, thumb: catThumb('sports', 6) },
-    { id: 'io', label: t.io, thumb: catThumb('io', 2) },
-    { id: 'puzzle', label: t.puzzle, thumb: catThumb('puzzle', 3) },
-    { id: 'arcade', label: t.arcade, thumb: catThumb('arcade', 7) },
-    { id: 'favorites', label: t.favorites, thumb: FEATURED_STUDIO_GAMES[7]?.coverUrl || '/logo.webp' },
+    { id: 'popular', label: t.popular, thumb: allGames[0]?.coverUrl || '/icon-512.png' },
+    { id: 'two-player', label: t['two-player'], thumb: catThumb('two-player', 0) },
+    { id: 'racing', label: t.racing, thumb: catThumb('racing', 0) },
+    { id: 'shooter', label: t.shooter, thumb: catThumb('shooter', 0) },
+    { id: 'action', label: t.action, thumb: catThumb('action', 0) },
+    { id: 'sports', label: t.sports, thumb: catThumb('sports', 0) },
+    { id: 'io', label: t.io, thumb: catThumb('io', 0) },
+    { id: 'puzzle', label: t.puzzle, thumb: catThumb('puzzle', 0) },
+    { id: 'arcade', label: t.arcade, thumb: catThumb('arcade', 0) },
+    { id: 'favorites', label: t.favorites, thumb: allGames[0]?.coverUrl || '/icon-512.png' },
   ];
 
   const relatedGames = useMemo(
@@ -2041,36 +2041,54 @@ export default function App() {
 
               {filteredGames.length === 0 && !loadingMore && (
                 <div className="mt-8 bg-white rounded-3xl p-8 text-center shadow-xl max-w-md mx-auto">
-                  {activeCategory === 'favorites' && (
-                    <div className="w-12 h-12 rounded-2xl bg-[#fff0f5] text-[#d61c5c] mx-auto mb-3 flex items-center justify-center">
-                      <Heart className="w-6 h-6" />
-                    </div>
+                  {allGames.length === 0 ? (
+                    <>
+                      <div className="w-12 h-12 rounded-2xl bg-[#e6f9fc] text-[#0dbbd8] mx-auto mb-3 flex items-center justify-center">
+                        <Gamepad2 className="w-6 h-6" />
+                      </div>
+                      <h2 className="font-display text-xl font-bold text-[#0d223b] mb-1.5">
+                        {lang === 'tr' ? 'Yeni Oyunlar Çok Yakında!' : 'New Games Coming Soon!'}
+                      </h2>
+                      <p className="text-xs font-semibold text-[#5a7fa6] leading-relaxed">
+                        {lang === 'tr'
+                          ? 'Jupki oyun kütüphanesi yenileniyor. Reklamsız ve özel oyunlarımız çok yakında burada olacak.'
+                          : 'Our game library is being refreshed. Fresh new games are arriving soon on Jupki.com.'}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      {activeCategory === 'favorites' && (
+                        <div className="w-12 h-12 rounded-2xl bg-[#fff0f5] text-[#d61c5c] mx-auto mb-3 flex items-center justify-center">
+                          <Heart className="w-6 h-6" />
+                        </div>
+                      )}
+                      <h2 className="font-display text-xl font-bold text-[#0d223b] mb-1.5">
+                        {activeCategory === 'favorites' ? t.favEmptyTitle || t.emptyTitle : t.emptyTitle}
+                      </h2>
+                      <p className="text-xs font-semibold text-[#5a7fa6] mb-5 leading-relaxed">
+                        {activeCategory === 'favorites' ? t.favSignInHint : t.emptyDesc}
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => goHome(true)}
+                          className="btn-jupki bg-[#0dbbd8] text-white px-5 py-2 text-xs"
+                        >
+                          {t.showAll}
+                        </button>
+                        {activeCategory === 'favorites' && (
+                          <button
+                            type="button"
+                            onClick={openRandomGame}
+                            className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-4 py-2 text-xs"
+                          >
+                            <Dices className="w-3.5 h-3.5" />
+                            <span>{t.random}</span>
+                          </button>
+                        )}
+                      </div>
+                    </>
                   )}
-                  <h2 className="font-display text-xl font-bold text-[#0d223b] mb-1.5">
-                    {activeCategory === 'favorites' ? t.favEmptyTitle || t.emptyTitle : t.emptyTitle}
-                  </h2>
-                  <p className="text-xs font-semibold text-[#5a7fa6] mb-5 leading-relaxed">
-                    {activeCategory === 'favorites' ? t.favSignInHint : t.emptyDesc}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => goHome(true)}
-                      className="btn-jupki bg-[#0dbbd8] text-white px-5 py-2 text-xs"
-                    >
-                      {t.showAll}
-                    </button>
-                    {activeCategory === 'favorites' && (
-                      <button
-                        type="button"
-                        onClick={openRandomGame}
-                        className="btn-jupki bg-[#ffe03b] text-[#0d223b] px-4 py-2 text-xs"
-                      >
-                        <Dices className="w-3.5 h-3.5" />
-                        <span>{t.random}</span>
-                      </button>
-                    )}
-                  </div>
                 </div>
               )}
 
