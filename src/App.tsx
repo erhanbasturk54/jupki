@@ -76,6 +76,7 @@ import {
 import {
   allowAction,
   allowGameOpen,
+  clearIvtCooldown,
   detectAutomatedBot,
   getIvtLockRemainingMs,
   isThirdPartyFramed,
@@ -595,6 +596,12 @@ export default function App() {
 
   useEffect(() => {
     if (!activeGame || botCheck.isBot || thirdPartyFramed || ivtLocked) return;
+    // Never track iframe blur bounces on our own same-origin ad-free Jupki Studio games!
+    const embedUrl = activeGame.embedUrl || '';
+    const isExternalThirdParty =
+      /^https?:\/\//i.test(embedUrl) && !embedUrl.includes(window.location.hostname);
+    if (!isExternalThirdParty) return;
+
     const onWindowBlur = () => {
       if (gameIframeRef.current && document.activeElement === gameIframeRef.current) {
         const tripped = recordIframeBlurBounce();
@@ -2576,6 +2583,21 @@ export default function App() {
                             ? 'Otomatik veya çok hızlı tıklama algılandı. Reklam ve oyun güvenliği için erişim geçici olarak duraklatıldı.'
                             : 'Automated or unusually rapid click activity was detected. Game loading is temporarily paused for safety.'}
                         </p>
+                        {!botCheck.isBot && ivtLocked && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              if (!isTrustedInteraction(e)) return;
+                              clearIvtCooldown();
+                              setIvtLocked(false);
+                              setHumanVerified(true);
+                            }}
+                            className="btn-jupki bg-[#1488f5] hover:bg-[#0d77dc] text-white px-5 py-2.5 text-xs mt-4 shadow-lg"
+                          >
+                            <Play className="w-4 h-4 fill-current" />
+                            <span>{lang === 'tr' ? 'Oyuna Devam Et' : 'Continue Playing'}</span>
+                          </button>
+                        )}
                       </div>
                     ) : !humanVerified ? (
                       <div className="relative z-20 flex flex-col items-center justify-center text-center p-6">

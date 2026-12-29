@@ -51,6 +51,24 @@
     button *, .tbtn *, .mbtn *, .pbtn *, .ctrl-btn *, .touch-btn * {
       pointer-events: none !important;
     }
+  
+    .joy-base {
+      position: fixed; left: 20px; bottom: 20px; z-index: 15;
+      width: 112px; height: 112px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.54);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 2px solid rgba(56, 189, 248, 0.42);
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none; box-shadow: 0 10px 26px rgba(0,0,0,0.42);
+    }
+    .joy-knob {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      border: 2px solid rgba(255,255,255,0.75);
+      box-shadow: 0 4px 14px rgba(56,189,248,0.55);
+      pointer-events: none; transition: transform 0.04s linear;
+    }
+    @media (hover: hover) and (pointer: fine) { .joy-base { display: none !important; } }
   </style>
 </head>
 <body>
@@ -69,6 +87,7 @@
   </div>
 </div>
 
+<div class="joy-base" id="snakeJoy"><div class="joy-knob" id="snakeKnob"></div></div>
 <button class="boost-btn" id="btnBoost">⚡<span>HIZLAN</span></button>
 
 <div class="overlay" id="overlayStart">
@@ -176,6 +195,34 @@
     if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.d = false;
     if (e.code === 'Space' || e.code === 'ShiftLeft') boosting = false;
   });
+
+  
+  const snakeJoy = document.getElementById('snakeJoy');
+  const snakeKnob = document.getElementById('snakeKnob');
+  let joyId = null;
+  function updateSnakeJoy(e) {
+    const r = snakeJoy.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    const maxR = r.width * 0.34;
+    const dist = Math.min(maxR, Math.hypot(dx, dy));
+    const ang = Math.atan2(dy, dx);
+    snakeKnob.style.transform = `translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px)`;
+    if (dist > 6) targetAngle = ang;
+  }
+  snakeJoy.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  snakeJoy.addEventListener('pointerdown', e => {
+    e.preventDefault(); joyId = e.pointerId;
+    try { snakeJoy.setPointerCapture(e.pointerId); } catch {}
+    updateSnakeJoy(e);
+  });
+  snakeJoy.addEventListener('pointermove', e => { if (e.pointerId === joyId) updateSnakeJoy(e); });
+  const endSnakeJoy = e => {
+    if (e.pointerId !== joyId) return;
+    joyId = null; snakeKnob.style.transform = 'translate(0px, 0px)';
+  };
+  snakeJoy.addEventListener('pointerup', endSnakeJoy);
+  snakeJoy.addEventListener('pointercancel', endSnakeJoy);
 
   const btnBoost = document.getElementById('btnBoost');
   btnBoost.addEventListener('pointerdown', e => { e.preventDefault(); boosting = true; btnBoost.classList.add('on'); });

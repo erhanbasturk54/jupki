@@ -15,9 +15,19 @@
 const BOT_UA_RE =
   /(headlesschrome|phantomjs|slimerjs|puppeteer|playwright|selenium|webdriver|nightmare|scrapy|python-requests|python-urllib|aiohttp|curl\/|wget\/|go-http-client|java\/|axios\/|node-fetch|libwww-perl|httrack|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|bytespider|petalbot|dataforseobot|ccbot|gptbot|claudebot|lighthouse|gtmetrix|pingdom|pagespeed|uptimerobot|statuscake|bot\b|crawler|spider)/i;
 
-const IVT_LOCK_KEY = 'jupki_ivt_guard_until';
-const IVT_CLICKS_KEY = 'jupki_ivt_ad_bounces';
-const GAME_OPENS_KEY = 'jupki_ivt_game_opens';
+const IVT_LOCK_KEY = 'jupki_ivt_guard_until_v2';
+const IVT_CLICKS_KEY = 'jupki_ivt_ad_bounces_v2';
+const GAME_OPENS_KEY = 'jupki_ivt_game_opens_v2';
+
+// Clear any legacy false-positive 30-minute locks from older versions immediately
+if (typeof window !== 'undefined') {
+  try {
+    window.localStorage.removeItem('jupki_ivt_guard_until');
+    window.localStorage.removeItem('jupki_ivt_ad_bounces');
+  } catch {
+    /* ignore */
+  }
+}
 
 export interface BotCheckResult {
   isBot: boolean;
@@ -164,9 +174,21 @@ export function triggerIvtCooldown(durationMs: number): void {
   }
 }
 
+export function clearIvtCooldown(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(IVT_LOCK_KEY);
+    window.localStorage.removeItem(IVT_CLICKS_KEY);
+    window.sessionStorage.removeItem(GAME_OPENS_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
- * Sliding-window rate limiter for opening games to prevent automated traffic/ad-refresh spam.
- * Allows normal human browsing (up to 10 game switches/min and 35 per 15 min) while blocking bots.
+ * Human-friendly sliding-window rate limiter for opening games.
+ * Allows real players to freely try out dozens of games back-to-back while still stopping
+ * inhuman automated click-flooding scripts.
  */
 export function allowGameOpen(): boolean {
   if (typeof window === 'undefined') return true;
@@ -180,12 +202,12 @@ export function allowGameOpen(): boolean {
   const lastMinute = list.filter((ts) => now - ts < 60 * 1000);
   const lastEvent = list[list.length - 1] || 0;
 
-  // Reject inhuman sub-350ms double-click spam
-  if (now - lastEvent < 350) return false;
+  // Ignore accidental sub-120ms double-taps without triggering any lock
+  if (now - lastEvent < 120) return false;
 
-  // Burst detection: >10 game switches in 60s or >35 in 15m -> short 60s safety cooldown
-  if (lastMinute.length >= 10 || list.length >= 35) {
-    triggerIvtCooldown(60 * 1000);
+  // Only trip on extreme inhuman bursts (>45 game switches in 60s or >160 in 15m)
+  if (lastMinute.length >= 45 || list.length >= 160) {
+    triggerIvtCooldown(15 * 1000);
     return false;
   }
 
@@ -195,16 +217,14 @@ export function allowGameOpen(): boolean {
 }
 
 /**
- * Tracks rapid external ad-iframe click-out bounces (window.blur while game iframe is focused).
- * Normal players rarely click ads 5+ times within 2 minutes; rapid repeated ad clicks are the
- * #1 cause of GameMonetize / Google AdSense Invalid Traffic bans.
- * Returns true if click-bombing threshold was tripped (locks ad/game iframe for 30 minutes).
+ * Tracks rapid external third-party ad-iframe click-out bounces (NEVER called on same-origin
+ * ad-free Jupki Studio games). Only trips on sustained rapid ad click-bombing (12+ in 60s).
  */
 export function recordIframeBlurBounce(): boolean {
   if (typeof window === 'undefined') return false;
   const now = Date.now();
   const list = readTimestamps(IVT_CLICKS_KEY, window.localStorage).filter(
-    (ts) => now - ts < 120 * 1000
+    (ts) => now - ts < 60 * 1000
   );
   // Debounce within 1.5s so a single normal click doesn't count twice
   if (list.length > 0 && now - list[list.length - 1] < 1500) {
@@ -213,9 +233,8 @@ export function recordIframeBlurBounce(): boolean {
   list.push(now);
   writeTimestamps(IVT_CLICKS_KEY, window.localStorage, list);
 
-  if (list.length >= 5) {
-    // 30-minute ad/game iframe safety shield against click-bombing
-    triggerIvtCooldown(30 * 60 * 1000);
+  if (list.length >= 12) {
+    triggerIvtCooldown(2 * 60 * 1000);
     return true;
   }
   return false;
