@@ -2,16 +2,16 @@
   {
     "id": "jupki-turbo-drift-rush",
     "slug": "turbo-drift-rush",
-    "title": "Turbo Drift Rush",
+    "title": "Turbo Drift Rush 3D",
     "categories": [
       "popular",
       "racing"
     ],
     "size": "tile-2x2",
-    "badge": "YENİ",
-    "badgeColor": "#10b981",
-    "description": "Burn rubber down a sunset coastal highway! Dodge traffic, pull off near-miss combos, collect gold coins, and trigger blue Nitro boosts across 3 selectable sports cars.",
-    "descriptionTr": "Gün batımı sahil otoyolunda tam gaz drift yap! Trafikten sıyrıl, yakın geçişlerle kombo puanları topla, altınları kap ve 3 farklı spor arabayla Nitro'yu ateşle.",
+    "badge": "3D YENİ",
+    "badgeColor": "#f97316",
+    "description": "True 3D WebGL coastal highway racing built with Blender 3D models! Carve through traffic on cracked sunset asphalt, pull off near-miss combos, collect 3D gold coins, and ignite twin blue Nitro flames.",
+    "descriptionTr": "Blender 3D modellerle hazırlanmış gerçek 3D WebGL sahil otoyolu yarışı! Çatlak gün batımı asfaltında drift yap, trafikten sıyrılıp yakın geçiş komboları topla ve çift mavi Nitro alevlerini ateşle.",
     "instructions": "Desktop: A/D or Left/Right Arrow to steer, Space / Shift / W / Up Arrow for Nitro Boost. Mobile: Use the on-screen Left/Right steering buttons and Nitro button.",
     "instructionsTr": "Bilgisayar: A / D veya Sol / Sağ Ok tuşları ile yön ver, Boşluk / Shift / W / Yukarı Ok ile Nitro kullan. Mobil: Ekrandaki Sol / Sağ yön tuşları ve Nitro butonunu kullan.",
     "coverUrl": "/ai-games/turbo-drift-rush/cover.jpg",
