@@ -440,6 +440,7 @@ export default function App() {
         !hasCover ||
         brokenGameIds.has(g.id) ||
         hidden.has(g.id) ||
+        hidden.has(`del:${g.id}`) ||
         seenSlugs.has(g.slug) ||
         seenIds.has(g.id) ||
         (emb && seenEmbeds.has(emb))

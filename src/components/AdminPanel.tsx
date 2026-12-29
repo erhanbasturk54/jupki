@@ -712,27 +712,48 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const normalizeEmbed = (u: string) => u.trim().toLowerCase().replace(/\/+$/, '');
 
+  const deletedIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const id of portalConfig.hiddenIds) {
+      if (id.startsWith('del:')) set.add(id.slice(4));
+    }
+    return set;
+  }, [portalConfig.hiddenIds]);
+
+  const hiddenOnlyCount = useMemo(
+    () => portalConfig.hiddenIds.filter((id) => !id.startsWith('del:')).length,
+    [portalConfig.hiddenIds]
+  );
+
   const allPortalGames = useMemo(() => {
     const seenIds = new Set<string>();
     const seenEmbeds = new Set<string>();
     const list: StudioGame[] = [];
     for (const g of [...customGames, ...AI_STUDIO_GAMES, ...FEATURED_STUDIO_GAMES]) {
       const emb = normalizeEmbed(g.embedUrl || '');
-      if (seenIds.has(g.id) || (emb && seenEmbeds.has(emb))) continue;
+      if (deletedIds.has(g.id) || seenIds.has(g.id) || (emb && seenEmbeds.has(emb))) continue;
       seenIds.add(g.id);
       if (emb) seenEmbeds.add(emb);
       list.push(g);
     }
     return list;
-  }, [customGames]);
+  }, [customGames, deletedIds]);
 
-  async function handleRemoveCustomGame(gameId: string) {
+  async function handleDeletePortalGame(g: StudioGame) {
     if (!isAdmin) return;
+    if (!window.confirm(`"${g.title}" oyununu siteden kalıcı olarak silmek istiyor musun?`)) return;
+    const isCustom = customGames.some((c) => c.id === g.id);
     try {
-      await deleteDoc(doc(db, 'custom_games', gameId));
-      showToast('Özel vitrin oyunu kaldırıldı.');
+      if (isCustom) {
+        await deleteDoc(doc(db, 'custom_games', g.id));
+      } else {
+        const delKey = `del:${g.id}`;
+        const cleaned = portalConfig.hiddenIds.filter((id) => id !== g.id && id !== delKey);
+        await handleSavePortalConfig([...cleaned, delKey]);
+      }
+      showToast(`"${g.title}" siteden silindi.`);
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `custom_games/${gameId}`);
+      handleFirestoreError(err, OperationType.DELETE, `custom_games/${g.id}`);
     }
   }
 
@@ -1555,8 +1576,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </h2>
                   <p className="text-[11px] font-bold text-[#6082a5]">
                     Ana sayfada her gece 00:00’da değişen 100 oyun gösterilir; yeni eklenen tüm oyunlar kendi kategorilerinde otomatik listelenir.
-                    {portalConfig.hiddenIds.length > 0
-                      ? ` · Aktif: ${Math.max(0, allPortalGames.length - portalConfig.hiddenIds.length)} · Gizli: ${portalConfig.hiddenIds.length}`
+                    {hiddenOnlyCount > 0
+                      ? ` · Aktif: ${Math.max(0, allPortalGames.length - hiddenOnlyCount)} · Gizli: ${hiddenOnlyCount}`
                       : ''}
                   </p>
                 </div>
@@ -1630,16 +1651,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       >
                         {isHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
-                      {isCustom && (
-                        <button
-                          type="button"
-                          onClick={() => void handleRemoveCustomGame(g.id)}
-                          className="p-2 rounded-full bg-[#ffe8ef] text-[#d61c5c] cursor-pointer shrink-0"
-                          title="Kaldır"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleDeletePortalGame(g)}
+                        className="p-2 rounded-full bg-[#ffe8ef] hover:bg-[#ffd6e3] text-[#d61c5c] cursor-pointer shrink-0 transition"
+                        title="Oyunu Sil"
+                        aria-label="Oyunu Sil"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   );
                 })}

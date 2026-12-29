@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="/favicon.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Snake Arena .IO — Jupki</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100dvh; overflow: hidden; background: #071226; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; touch-action: none; user-select: none; color: #fff; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 76px; right: 12px; display: flex; align-items: flex-start; justify-content: flex-end; gap: 8px; pointer-events: none; z-index: 10; }
+  @media (min-width: 768px) { .hud { left: 16px; justify-content: space-between; } }
+  .hud-col { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .hud-row { display: flex; align-items: center; gap: 6px; }
+  .pill { background: rgba(7, 18, 38, 0.78); backdrop-filter: blur(8px); border: 1.5px solid rgba(56, 189, 248, 0.28); border-radius: 999px; padding: 5px 11px; font-size: clamp(11px, 2.2vw, 13px); font-weight: 800; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .pill .lbl { color: #34d399; font-size: 0.86em; }
+  .lb { background: rgba(7, 18, 38, 0.75); border: 1.5px solid rgba(255,255,255,0.16); border-radius: 14px; padding: 7px 10px; font-size: 11px; font-weight: 800; min-width: 132px; display: none; }
+  @media (min-width: 640px) { .lb { display: block; } }
+  .lb-row { display: flex; justify-content: space-between; gap: 10px; padding: 1.5px 0; color: #cbd5e1; }
+  .lb-row.me { color: #fde047; }
+  .btn-icon { pointer-events: auto; cursor: pointer; background: rgba(7, 18, 38, 0.82); border: 1.5px solid rgba(255,255,255,0.22); color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+  @media (hover: hover) and (pointer: fine) { .boost-btn { display: none !important; } }
+  .boost-btn { position: fixed; right: 18px; bottom: max(18px, env(safe-area-inset-bottom)); width: clamp(66px, 17vw, 80px); height: clamp(66px, 17vw, 80px); border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.35); background: radial-gradient(circle at 30% 30%, #34d399, #0284c7); color: #fff; font-size: 12px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 10px 26px rgba(2,132,199,0.5); z-index: 10; }
+  .boost-btn:active, .boost-btn.on { transform: scale(0.92); filter: brightness(1.2); }
+  .overlay { position: fixed; inset: 0; background: rgba(5, 13, 28, 0.78); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 20; }
+  .overlay.hidden { display: none; }
+  .card { background: linear-gradient(160deg, #0e2242, #071226); border: 2px solid rgba(52, 211, 153, 0.42); border-radius: 28px; padding: 24px 22px; max-width: 390px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.55); }
+  .card h1 { font-size: clamp(22px, 5vw, 28px); font-weight: 900; margin-bottom: 8px; background: linear-gradient(90deg, #34d399, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .card p { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 18px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat { background: rgba(255,255,255,0.07); border-radius: 16px; padding: 10px; }
+  .stat .k { font-size: 11px; color: #34d399; font-weight: 700; }
+  .stat .v { font-size: 20px; font-weight: 900; }
+  .play-btn { width: 100%; padding: 14px; border: 0; border-radius: 999px; background: linear-gradient(90deg, #10b981, #06b6d4); color: #051326; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 10px 24px rgba(16,185,129,0.42); }
+  .play-btn:active { transform: scale(0.97); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <div class="hud-row">
+    <div class="pill"><span class="lbl">UZUNLUK</span><span id="uiLen">20</span></div>
+    <div class="pill"><span class="lbl">AV</span><span id="uiKills">0</span></div>
+  </div>
+  <div class="hud-col">
+    <div class="hud-row">
+      <button class="btn-icon" id="btnMute" aria-label="Ses">🔊</button>
+    </div>
+    <div class="lb" id="uiLb"></div>
+  </div>
+</div>
+
+<button class="boost-btn" id="btnBoost">⚡<span>HIZLAN</span></button>
+
+<div class="overlay" id="overlayStart">
+  <div class="card">
+    <h1>🐍 SNAKE ARENA .IO</h1>
+    <p>Parlayan enerji kürelerini topla, rakip yılanların önünü keserek onları patlat ve arenanın <strong>#1 Lideri</strong> ol!</p>
+    <button class="play-btn" id="btnPlay">ARENAYA GİR</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlayOver">
+  <div class="card">
+    <h1>💥 ELENDİN!</h1>
+    <p id="overMsg">Büyük bir yılan oluşturmuştun! Tekrar arenaya dön.</p>
+    <div class="stats">
+      <div class="stat"><div class="k">UZUNLUK</div><div class="v" id="endScore">0</div></div>
+      <div class="stat"><div class="k">EN İYİ</div><div class="v" id="endBest">0</div></div>
+    </div>
+    <button class="play-btn" id="btnRestart">TEKRAR OYNA</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const uiLen = document.getElementById('uiLen');
+  const uiKills = document.getElementById('uiKills');
+  const uiLb = document.getElementById('uiLb');
+  const overlayStart = document.getElementById('overlayStart');
+  const overlayOver = document.getElementById('overlayOver');
+  const endScore = document.getElementById('endScore');
+  const endBest = document.getElementById('endBest');
+
+  let W = 0, H = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let muted = false, audioCtx = null;
+  function sfx(type) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+      o.connect(g); g.connect(audioCtx.destination);
+      if (type === 'eat') { o.type='sine'; o.frequency.setValueAtTime(640 + Math.random()*260, t); g.gain.setValueAtTime(0.06,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07); o.start(t); o.stop(t+0.07); }
+      else if (type === 'kill') { o.type='triangle'; o.frequency.setValueAtTime(420,t); o.frequency.exponentialRampToValueAtTime(880,t+0.18); g.gain.setValueAtTime(0.14,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.2); o.start(t); o.stop(t+0.2); }
+      else if (type === 'die') { o.type='sawtooth'; o.frequency.setValueAtTime(170,t); o.frequency.exponentialRampToValueAtTime(45,t+0.28); g.gain.setValueAtTime(0.18,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.3); o.start(t); o.stop(t+0.3); }
+    } catch {}
+  }
+  document.getElementById('btnMute').onclick = () => {
+    muted = !muted;
+    document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
+  };
+
+  const ARENA_R = 1350;
+  const BEST_KEY = 'jupki_snake_arena_best';
+  let bestLen = Number(localStorage.getItem(BEST_KEY) || 0);
+
+  const BOT_NAMES = ['NeonViper', 'KobraTR', 'TurboYılan', 'Zümrüt', 'ApexIO', 'AteşKuyruk', 'MaviŞimşek', 'Gölge', 'KralBoğa', 'LazerX', 'Yıldız', 'Fırtına'];
+  const SKINS = [
+    ['#2dd4bf', '#a3e635'],
+    ['#f43f5e', '#fb923c'],
+    ['#a855f7', '#38bdf8'],
+    ['#facc15', '#f97316'],
+    ['#ec4899', '#818cf8'],
+    ['#22c55e', '#10b981'],
+  ];
+  const ORB_COLORS = ['#38bdf8', '#fde047', '#f472b6', '#4ade80', '#fb923c', '#c084fc'];
+
+  let state = 'menu';
+  let snakes = [], orbs = [], kills = 0, lbTimer = 0;
+  let targetAngle = 0, boosting = false;
+  let cam = { x: 0, y: 0 };
+
+  function updatePointer(cx, cy) {
+    targetAngle = Math.atan2(cy - H / 2, cx - W / 2);
+  }
+  canvas.addEventListener('pointerdown', e => updatePointer(e.clientX, e.clientY));
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' || e.buttons > 0) updatePointer(e.clientX, e.clientY);
+  });
+
+  const keys = { l: false, r: false, u: false, d: false };
+  window.addEventListener('keydown', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = true;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.u = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.d = true;
+    if (e.code === 'Space' || e.code === 'ShiftLeft') boosting = true;
+    if (state === 'over' && e.code === 'Enter') startGame();
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = false;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.u = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.d = false;
+    if (e.code === 'Space' || e.code === 'ShiftLeft') boosting = false;
+  });
+
+  const btnBoost = document.getElementById('btnBoost');
+  btnBoost.addEventListener('pointerdown', e => { e.preventDefault(); boosting = true; btnBoost.classList.add('on'); });
+  const endB = e => { e.preventDefault(); boosting = false; btnBoost.classList.remove('on'); };
+  btnBoost.addEventListener('pointerup', endB); btnBoost.addEventListener('pointercancel', endB); btnBoost.addEventListener('pointerleave', endB);
+
+  function createSnake(isPlayer, name, skinIdx) {
+    const a = Math.random() * Math.PI * 2;
+    const dist = isPlayer ? 0 : 460 + Math.random() * (ARENA_R - 580);
+    const x = Math.cos(a) * dist, y = Math.sin(a) * dist;
+    const angle = Math.random() * Math.PI * 2;
+    const segs = [];
+    const initLen = isPlayer ? 22 : 16 + Math.floor(Math.random() * 26);
+    for (let i = 0; i < initLen; i++) {
+      segs.push({ x: x - Math.cos(angle) * i * 7, y: y - Math.sin(angle) * i * 7 });
+    }
+    return {
+      isPlayer, name, skin: SKINS[skinIdx % SKINS.length],
+      angle, segs, mass: initLen, boost: false, alive: true, aiTimer: 0, aiTarget: angle, dropTimer: 0, grace: isPlayer ? 1.8 : 0,
+    };
+  }
+
+  function spawnOrb(x, y, val = 1) {
+    if (x === undefined) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (ARENA_R - 50);
+      x = Math.cos(a) * r; y = Math.sin(a) * r;
+    }
+    orbs.push({ x, y, val, r: val > 1 ? 9.5 : 5.5, color: ORB_COLORS[Math.floor(Math.random() * ORB_COLORS.length)] });
+  }
+
+  function startGame() {
+    state = 'play';
+    kills = 0;
+    snakes = [createSnake(true, 'Sen', 0)];
+    for (let i = 0; i < 12; i++) snakes.push(createSnake(false, BOT_NAMES[i], i + 1));
+    orbs = [];
+    for (let i = 0; i < 240; i++) spawnOrb();
+    cam = { x: 0, y: 0 };
+    overlayStart.classList.add('hidden');
+    overlayOver.classList.add('hidden');
+  }
+  document.getElementById('btnPlay').onclick = startGame;
+  document.getElementById('btnRestart').onclick = startGame;
+
+  function killSnake(s, killer) {
+    s.alive = false;
+    for (let i = 0; i < s.segs.length; i += 2) {
+      spawnOrb(s.segs[i].x + (Math.random()-0.5)*12, s.segs[i].y + (Math.random()-0.5)*12, 2.5);
+    }
+    if (killer && killer.isPlayer) { kills++; sfx('kill'); }
+    if (s.isPlayer) {
+      state = 'over'; sfx('die');
+      const finalLen = Math.floor(s.mass);
+      if (finalLen > bestLen) { bestLen = finalLen; localStorage.setItem(BEST_KEY, String(bestLen)); }
+      endScore.textContent = finalLen;
+      endBest.textContent = bestLen;
+      overlayOver.classList.remove('hidden');
+    }
+  }
+
+  function update(dt) {
+    if (state !== 'play') return;
+
+    // Keyboard directional override
+    const kx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    const ky = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
+    if (kx !== 0 || ky !== 0) targetAngle = Math.atan2(ky, kx);
+
+    // Maintain bot & orb population
+    while (orbs.length < 220) spawnOrb();
+    const aliveBots = snakes.filter(s => !s.isPlayer && s.alive).length;
+    if (aliveBots < 11) {
+      snakes.push(createSnake(false, BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)], Math.floor(Math.random()*SKINS.length)));
+    }
+
+    for (const s of snakes) {
+      if (!s.alive) continue;
+      if (s.grace > 0) s.grace = Math.max(0, s.grace - dt);
+      const head = s.segs[0];
+
+      if (s.isPlayer) {
+        const diff = Math.atan2(Math.sin(targetAngle - s.angle), Math.cos(targetAngle - s.angle));
+        s.angle += Math.max(-4.6 * dt, Math.min(4.6 * dt, diff));
+        s.boost = boosting && s.mass > 14;
+      } else {
+        s.aiTimer -= dt;
+        const distCenter = Math.hypot(head.x, head.y);
+        if (distCenter > ARENA_R - 180) {
+          s.aiTarget = Math.atan2(-head.y, -head.x);
+        } else if (s.aiTimer <= 0) {
+          // Seek nearest big orb or wander
+          let bestO = null, bestD = 320;
+          for (let i = 0; i < orbs.length; i += 2) {
+            const d = Math.hypot(orbs[i].x - head.x, orbs[i].y - head.y);
+            if (d < bestD) { bestD = d; bestO = orbs[i]; }
+          }
+          s.aiTarget = bestO ? Math.atan2(bestO.y - head.y, bestO.x - head.x) : s.angle + (Math.random()-0.5)*1.8;
+          s.boost = Math.random() < 0.14 && s.mass > 22;
+          s.aiTimer = 0.45 + Math.random() * 0.65;
+        }
+        const diff = Math.atan2(Math.sin(s.aiTarget - s.angle), Math.cos(s.aiTarget - s.angle));
+        s.angle += Math.max(-3.6 * dt, Math.min(3.6 * dt, diff));
+      }
+
+      const spd = s.boost ? 295 : 178;
+      if (s.boost) {
+        s.mass = Math.max(12, s.mass - 3.6 * dt);
+        s.dropTimer += dt;
+        if (s.dropTimer > 0.22) {
+          s.dropTimer = 0;
+          const tail = s.segs[s.segs.length - 1];
+          spawnOrb(tail.x, tail.y, 1);
+        }
+      }
+
+      const nx = head.x + Math.cos(s.angle) * spd * dt;
+      const ny = head.y + Math.sin(s.angle) * spd * dt;
+
+      // Arena boundary wall
+      if (Math.hypot(nx, ny) > ARENA_R - 16) {
+        killSnake(s, null);
+        continue;
+      }
+
+      // Advance segments smoothly
+      const targetSegs = Math.max(10, Math.min(180, Math.floor(s.mass)));
+      const segGap = 8;
+      head.x = nx; head.y = ny;
+      for (let i = 1; i < s.segs.length; i++) {
+        const prev = s.segs[i - 1], cur = s.segs[i];
+        const dx = cur.x - prev.x, dy = cur.y - prev.y;
+        const d = Math.hypot(dx, dy) || 0.001;
+        if (d > segGap) {
+          cur.x = prev.x + (dx / d) * segGap;
+          cur.y = prev.y + (dy / d) * segGap;
+        }
+      }
+      while (s.segs.length < targetSegs) {
+        const t = s.segs[s.segs.length - 1];
+        s.segs.push({ x: t.x, y: t.y });
+      }
+      if (s.segs.length > targetSegs) s.segs.length = targetSegs;
+
+      // Eat orbs
+      const headR = 11 + Math.min(8, s.mass * 0.04);
+      for (let i = orbs.length - 1; i >= 0; i--) {
+        const o = orbs[i];
+        if (Math.hypot(head.x - o.x, head.y - o.y) < headR + o.r + 8) {
+          s.mass += o.val * 0.7;
+          if (s.isPlayer) sfx('eat');
+          orbs.splice(i, 1);
+        }
+      }
+    }
+
+    // Snake-vs-snake body collision
+    for (const a of snakes) {
+      if (!a.alive || a.grace > 0) continue;
+      const ah = a.segs[0];
+      for (const b of snakes) {
+        if (!b.alive || a === b) continue;
+        const br = 11 + Math.min(7, b.mass * 0.035);
+        for (let i = 2; i < b.segs.length; i += 2) {
+          if (Math.hypot(ah.x - b.segs[i].x, ah.y - b.segs[i].y) < br + 8) {
+            killSnake(a, b);
+            break;
+          }
+        }
+        if (!a.alive) break;
+      }
+    }
+
+    snakes = snakes.filter(s => s.alive || s.isPlayer);
+    const me = snakes.find(s => s.isPlayer);
+    if (me && me.alive) {
+      cam.x += (me.segs[0].x - cam.x) * Math.min(1, dt * 8);
+      cam.y += (me.segs[0].y - cam.y) * Math.min(1, dt * 8);
+      uiLen.textContent = Math.floor(me.mass);
+      uiKills.textContent = kills;
+    }
+
+    lbTimer -= dt;
+    if (lbTimer <= 0) {
+      lbTimer = 0.4;
+      const top = snakes.filter(s => s.alive).sort((a, b) => b.mass - a.mass).slice(0, 5);
+      uiLb.innerHTML = top.map((s, i) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span>${i+1}. ${s.name}</span><span>${Math.floor(s.mass)}</span></div>`).join('');
+    }
+  }
+
+  function render() {
+    ctx.fillStyle = '#071226';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W / 2 - cam.x, H / 2 - cam.y);
+
+    // Subtle hex/grid background
+    const gSize = 56;
+    const gx0 = Math.floor((cam.x - W/2) / gSize) * gSize;
+    const gy0 = Math.floor((cam.y - H/2) / gSize) * gSize;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = gx0; x < cam.x + W/2 + gSize; x += gSize) { ctx.moveTo(x, cam.y - H/2); ctx.lineTo(x, cam.y + H/2); }
+    for (let y = gy0; y < cam.y + H/2 + gSize; y += gSize) { ctx.moveTo(cam.x - W/2, y); ctx.lineTo(cam.x + W/2, y); }
+    ctx.stroke();
+
+    // Arena ring boundary
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.arc(0, 0, ARENA_R, 0, Math.PI*2); ctx.stroke();
+
+    // Glowing energy orbs with soft bloom halo
+    for (const o of orbs) {
+      if (Math.abs(o.x - cam.x) > W/2 + 34 || Math.abs(o.y - cam.y) > H/2 + 34) continue;
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = o.color;
+      ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.9, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = o.color;
+      ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.beginPath(); ctx.arc(o.x - o.r*0.3, o.y - o.r*0.3, o.r*0.32, 0, Math.PI*2); ctx.fill();
+    }
+
+    // 3D glossy shaded snakes with scale highlights & tongue flick
+    for (const s of snakes) {
+      if (!s.alive) continue;
+      const baseR = 11 + Math.min(8, s.mass * 0.04);
+      for (let i = s.segs.length - 1; i >= 0; i--) {
+        const seg = s.segs[i];
+        if (Math.abs(seg.x - cam.x) > W/2 + 40 || Math.abs(seg.y - cam.y) > H/2 + 40) continue;
+        const r = i === 0 ? baseR * 1.15 : baseR * (0.7 + 0.3 * (1 - i / s.segs.length));
+        const col = i % 2 === 0 ? s.skin[0] : s.skin[1];
+        // Drop shadow + glossy sphere gradient
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath(); ctx.arc(seg.x + 2, seg.y + 4, r, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(seg.x, seg.y, r, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.beginPath(); ctx.arc(seg.x - r*0.28, seg.y - r*0.28, r*0.44, 0, Math.PI*2); ctx.fill();
+        if (s.boost && i % 2 === 0) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+        }
+      }
+      // Eyes on head
+      const h = s.segs[0];
+      const ex1 = h.x + Math.cos(s.angle - 0.55) * baseR * 0.55;
+      const ey1 = h.y + Math.sin(s.angle - 0.55) * baseR * 0.55;
+      const ex2 = h.x + Math.cos(s.angle + 0.55) * baseR * 0.55;
+      const ey2 = h.y + Math.sin(s.angle + 0.55) * baseR * 0.55;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex1, ey1, 4.2, 0, Math.PI*2); ctx.arc(ex2, ey2, 4.2, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(ex1 + Math.cos(s.angle)*1.5, ey1 + Math.sin(s.angle)*1.5, 2.2, 0, Math.PI*2);
+      ctx.arc(ex2 + Math.cos(s.angle)*1.5, ey2 + Math.sin(s.angle)*1.5, 2.2, 0, Math.PI*2); ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Minimap bottom-left
+    if (state === 'play') {
+      const mr = 42, mx = 16 + mr, my = H - Math.max(18, 18) - mr;
+      ctx.fillStyle = 'rgba(7, 18, 38, 0.72)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      for (const s of snakes) {
+        if (!s.alive) continue;
+        const px = mx + (s.segs[0].x / ARENA_R) * (mr - 4);
+        const py = my + (s.segs[0].y / ARENA_R) * (mr - 4);
+        ctx.fillStyle = s.isPlayer ? '#fde047' : '#38bdf8';
+        ctx.beginPath(); ctx.arc(px, py, s.isPlayer ? 3.5 : 2, 0, Math.PI*2); ctx.fill();
+      }
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

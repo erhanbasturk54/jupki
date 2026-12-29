@@ -1,6 +1,6 @@
 # Jupki.com
 
-> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 1+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
+> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 10+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
 
 - Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES) · https://jupki.com/pt/ (PT-BR) · https://jupki.com/fr/ (FR)
 - Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)
@@ -20,4 +20,13 @@
 - [2 Player Games](https://jupki.com/category/two-player/) · [TR](https://jupki.com/tr/category/two-player/) · [DE](https://jupki.com/de/category/two-player/) · [ES](https://jupki.com/es/category/two-player/) · [PT](https://jupki.com/pt/category/two-player/) · [FR](https://jupki.com/fr/category/two-player/): Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.
 
 ## Featured Games
-- [Neon Drift İstanbul](https://jupki.com/game/neon-drift-istanbul-9497/): Neon Drift İstanbul, İstanbul’un kalabalık ve neon ışıklı otoyollarında adrenalin dolu bir drift yarış deneyimi sunuyor. Şehrin gece hayatını yansıtan
+- [Turbo Drift Rush](https://jupki.com/game/turbo-drift-rush/): Burn rubber down a sunset coastal highway! Dodge traffic, pull off near-miss combos, collect gold coins, and trigger blue Nitro boosts across 3 select
+- [Drive Climb Mad](https://jupki.com/game/drive-climb-mad/): Conquer 10 handcrafted off-road physics stages in a giant monster truck! Balance over wooden bridges, steep ramps, and boost pads without flipping ove
+- [Subway Dash Neon](https://jupki.com/game/subway-dash-neon/): Sprint across 3 bustling neon city metro tracks! Leap over barriers, slide under beams, dodge incoming trains, and grab Shields and Coin Magnets.
+- [Snake Arena .IO](https://jupki.com/game/snake-arena-io/): Slither through a glowing neon arena, devour energy orbs to grow huge, outmaneuver 12 rival snakes, and climb to #1 on the live leaderboard!
+- [Zombie Sniper 3D](https://jupki.com/game/zombie-sniper-3d/): Defend the neon twilight plaza against endless zombie waves and giant bosses! Shoot explosive barrels, grab medkits, and unlock Shotgun, Assault Rifle
+- [Penaltı Kralı](https://jupki.com/game/penalti-krali/): Step up to the penalty spot in a packed stadium! Bend curving shots past the diving goalkeeper and smash the 2X golden corner targets to build an unst
+- [2048 Küp Patlat](https://jupki.com/game/2048-kup-patlat/): Slide and merge glossy 3D crystal cubes to reach the legendary 2048 tile! Includes 3 strategic Undo moves and automatic high-score tracking.
+- [Obby Parkur Kulesi](https://jupki.com/game/obby-parkur-kulesi/): Jump across rainbow sky platforms, spring trampolines, moving blocks, and lava hazards through 6 checkpoints to claim the Golden Crown at the summit!
+- [2 Kişilik Tank Düellosu](https://jupki.com/game/2-kisilik-tank-duellosu/): Battle a friend on the same keyboard or take on a smart AI bot in a sandstone maze! Bounce laser shells off walls — first tank to 5 points wins.
+- [Blok Patlatma Blast](https://jupki.com/game/blok-patlatma-blast/): Drag glossy jewel blocks onto the 8x8 board, clear full rows and columns simultaneously for huge Combo multipliers, and beat your all-time high score!

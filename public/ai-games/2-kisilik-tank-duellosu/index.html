@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="/favicon.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>2 Kişilik Tank Düellosu — Jupki</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100dvh; overflow: hidden; background: #1e293b; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; touch-action: none; user-select: none; color: #fff; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 76px; right: 12px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; pointer-events: none; z-index: 10; }
+  @media (min-width: 768px) { .hud { left: 16px; justify-content: space-between; } }
+  .hud-group { display: flex; align-items: center; gap: 6px; }
+  .pill { background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(8px); border: 1.5px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 5px 12px; font-size: clamp(11px, 2.2vw, 13px); font-weight: 900; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn-icon { pointer-events: auto; cursor: pointer; background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(255,255,255,0.22); color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+  .touch-ui { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10; }
+  @media (hover: hover) and (pointer: fine) { .touch-ui { display: none; } }
+  .pad { display: flex; gap: 6px; pointer-events: auto; align-items: center; }
+  .tbtn { width: 48px; height: 48px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.3); background: rgba(15,23,42,0.72); color: #fff; font-size: 18px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .tbtn.fire { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #38bdf8, #2563eb); font-size: 13px; }
+  .tbtn:active, .tbtn.on { transform: scale(0.92); filter: brightness(1.2); }
+  .overlay { position: fixed; inset: 0; background: rgba(10, 18, 34, 0.8); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 20; }
+  .overlay.hidden { display: none; }
+  .card { background: linear-gradient(160deg, #1e293b, #0f172a); border: 2px solid rgba(56, 189, 248, 0.45); border-radius: 28px; padding: 24px 22px; max-width: 390px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.55); }
+  .card h1 { font-size: clamp(21px, 5vw, 27px); font-weight: 900; margin-bottom: 8px; color: #fde047; }
+  .card p { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 16px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .play-btn { width: 100%; padding: 13px 10px; border: 0; border-radius: 18px; color: #fff; font-size: 14px; font-weight: 900; cursor: pointer; }
+  .p1 { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+  .p2 { background: linear-gradient(135deg, #f97316, #ef4444); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <div class="hud-group">
+    <div class="pill" style="border-color:#38bdf8;color:#7dd3fc">🔵 MAVİ: <span id="uiP1">0</span></div>
+    <div class="pill" style="border-color:#fb7185;color:#fda4af">🔴 KIRMIZI: <span id="uiP2">0</span></div>
+  </div>
+  <div class="hud-group">
+    <button class="btn-icon" id="btnMute" aria-label="Ses">🔊</button>
+  </div>
+</div>
+
+<div class="touch-ui">
+  <div class="pad">
+    <button class="tbtn" id="mL">◀</button>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <button class="tbtn" id="mU">▲</button>
+      <button class="tbtn" id="mD">▼</button>
+    </div>
+    <button class="tbtn" id="mR">▶</button>
+  </div>
+  <button class="tbtn fire" id="mF">ATEŞ</button>
+</div>
+
+<div class="overlay" id="overlayStart">
+  <div class="card">
+    <h1>🛡️ 2 KİŞİLİK TANK DÜELLOSU</h1>
+    <p>Duvarlardan seken lazer mermileriyle rakibini vur! İlk <strong>5 puana</strong> ulaşan kazanır.</p>
+    <div class="modes">
+      <button class="play-btn p1" id="btn1P">🤖 1 OYUNCU<br><span style="font-size:11px;opacity:.85">Bota Karşı</span></button>
+      <button class="play-btn p2" id="btn2P">👥 2 OYUNCU<br><span style="font-size:11px;opacity:.85">Aynı Ekran</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlayWin">
+  <div class="card">
+    <h1 id="winTitle">🏆 MAVİ TANK KAZANDI!</h1>
+    <p id="winDesc">Muhteşem isabet!</p>
+    <button class="play-btn p1" id="btnRestart">YENİ MAÇ</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const uiP1 = document.getElementById('uiP1');
+  const uiP2 = document.getElementById('uiP2');
+  const overlayStart = document.getElementById('overlayStart');
+  const overlayWin = document.getElementById('overlayWin');
+  const winTitle = document.getElementById('winTitle');
+  const winDesc = document.getElementById('winDesc');
+
+  let W = 0, H = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let muted = false, audioCtx = null;
+  function sfx(type) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+      o.connect(g); g.connect(audioCtx.destination);
+      if (type === 'shoot') { o.type='square'; o.frequency.setValueAtTime(420,t); o.frequency.exponentialRampToValueAtTime(140,t+0.09); g.gain.setValueAtTime(0.09,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.1); o.start(t); o.stop(t+0.1); }
+      else if (type === 'bounce') { o.type='sine'; o.frequency.setValueAtTime(680,t); g.gain.setValueAtTime(0.06,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.05); o.start(t); o.stop(t+0.05); }
+      else if (type === 'boom') { o.type='sawtooth'; o.frequency.setValueAtTime(130,t); o.frequency.exponentialRampToValueAtTime(34,t+0.3); g.gain.setValueAtTime(0.2,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.32); o.start(t); o.stop(t+0.32); }
+    } catch {}
+  }
+  document.getElementById('btnMute').onclick = () => {
+    muted = !muted;
+    document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
+  };
+
+  // Fixed logical arena 840x540 scaled cleanly inside viewport
+  const AW = 840, AH = 540;
+  const WALLS = [
+    { x: 0, y: 0, w: AW, h: 18 },
+    { x: 0, y: AH - 18, w: AW, h: 18 },
+    { x: 0, y: 0, w: 18, h: AH },
+    { x: AW - 18, y: 0, w: 18, h: AH },
+    { x: 210, y: 95, w: 22, h: 155 },
+    { x: 608, y: 290, w: 22, h: 155 },
+    { x: 345, y: 258, w: 150, h: 24 },
+    { x: 210, y: 375, w: 130, h: 22 },
+    { x: 500, y: 145, w: 130, h: 22 },
+  ];
+
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (state === 'play') {
+      if (e.code === 'Space') fireTank(tanks[0]);
+      if (twoPlayer && (e.code === 'Enter' || e.code === 'ShiftRight')) fireTank(tanks[1]);
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  function hold(el, code) {
+    const d = e => { e.preventDefault(); keys[code] = true; el.classList.add('on'); };
+    const u = e => { e.preventDefault(); keys[code] = false; el.classList.remove('on'); };
+    el.addEventListener('pointerdown', d); el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u); el.addEventListener('pointerleave', u);
+  }
+  hold(document.getElementById('mL'), 'KeyA');
+  hold(document.getElementById('mR'), 'KeyD');
+  hold(document.getElementById('mU'), 'KeyW');
+  hold(document.getElementById('mD'), 'KeyS');
+  document.getElementById('mF').addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'play') fireTank(tanks[0]); });
+
+  let state = 'menu', twoPlayer = false, scores = [0, 0], roundPause = 0;
+  let tanks = [], bullets = [], particles = [];
+
+  function makeSandPattern() {
+    const tc = document.createElement('canvas'); tc.width = 64; tc.height = 64;
+    const tx = tc.getContext('2d');
+    tx.fillStyle = '#e5cfab'; tx.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 120; i++) {
+      tx.fillStyle = i % 2 ? 'rgba(146,64,14,0.1)' : 'rgba(255,255,255,0.22)';
+      tx.fillRect(Math.random()*64, Math.random()*64, 2, 2);
+    }
+    tx.strokeStyle = 'rgba(120,80,40,0.16)'; tx.strokeRect(0.5, 0.5, 63, 63);
+    // Sandstone floor cracks & weathered chips
+    tx.strokeStyle = 'rgba(92, 56, 24, 0.34)'; tx.lineWidth = 1.2;
+    tx.beginPath(); tx.moveTo(10,16); tx.lineTo(22,25); tx.lineTo(18,36); tx.moveTo(42,46); tx.lineTo(54,53); tx.stroke();
+    tx.fillStyle = 'rgba(101, 163, 13, 0.25)'; tx.beginPath(); tx.arc(6, 56, 3.5, 0, Math.PI*2); tx.fill();
+    return ctx.createPattern(tc, 'repeat');
+  }
+  const sandPat = makeSandPattern();
+
+  function resetRound() {
+    tanks = [
+      { id: 0, x: 96, y: AH / 2, a: 0, color: '#38bdf8', dark: '#0284c7', cd: 0, alive: true },
+      { id: 1, x: AW - 96, y: AH / 2, a: Math.PI, color: '#fb7185', dark: '#dc2626', cd: 0, alive: true, aiT: 0, aiTurn: 0 },
+    ];
+    bullets = [];
+    roundPause = 0;
+    state = 'play';
+  }
+
+  function startMatch(is2P) {
+    twoPlayer = is2P;
+    scores = [0, 0];
+    uiP1.textContent = '0'; uiP2.textContent = '0';
+    particles = [];
+    overlayStart.classList.add('hidden');
+    overlayWin.classList.add('hidden');
+    resetRound();
+  }
+  document.getElementById('btn1P').onclick = () => startMatch(false);
+  document.getElementById('btn2P').onclick = () => startMatch(true);
+  document.getElementById('btnRestart').onclick = () => startMatch(twoPlayer);
+
+  function fireTank(t) {
+    if (!t || !t.alive || t.cd > 0) return;
+    const activeOwn = bullets.filter(b => b.owner === t.id).length;
+    if (activeOwn >= 4) return;
+    t.cd = 0.36;
+    bullets.push({
+      owner: t.id,
+      x: t.x + Math.cos(t.a) * 26,
+      y: t.y + Math.sin(t.a) * 26,
+      vx: Math.cos(t.a) * 340,
+      vy: Math.sin(t.a) * 340,
+      life: 5.5,
+      color: t.id === 0 ? '#7dd3fc' : '#fca5a5',
+    });
+    sfx('shoot');
+  }
+
+  function circleHitsRect(cx, cy, r, w) {
+    const nx = Math.max(w.x, Math.min(cx, w.x + w.w));
+    const ny = Math.max(w.y, Math.min(cy, w.y + w.h));
+    return Math.hypot(cx - nx, cy - ny) < r;
+  }
+
+  function burst(x, y, color, n = 20) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 210;
+      particles.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, r: 3 + Math.random()*4, color, life: 0.5 });
+    }
+  }
+
+  function moveTank(t, turn, thrust, dt) {
+    t.a += turn * 3.1 * dt;
+    const nx = t.x + Math.cos(t.a) * thrust * 165 * dt;
+    const ny = t.y + Math.sin(t.a) * thrust * 165 * dt;
+    if (!WALLS.some(w => circleHitsRect(nx, t.y, 17, w))) t.x = nx;
+    if (!WALLS.some(w => circleHitsRect(t.x, ny, 17, w))) t.y = ny;
+  }
+
+  function update(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    if (state !== 'play') return;
+    if (roundPause > 0) {
+      roundPause -= dt;
+      if (roundPause <= 0) {
+        if (scores[0] >= 5 || scores[1] >= 5) {
+          state = 'over';
+          winTitle.textContent = scores[0] >= 5 ? '🏆 MAVİ TANK KAZANDI!' : '🏆 KIRMIZI TANK KAZANDI!';
+          winDesc.textContent = `Final Skoru: Mavi ${scores[0]} - ${scores[1]} Kırmızı`;
+          overlayWin.classList.remove('hidden');
+        } else {
+          resetRound();
+        }
+      }
+      return;
+    }
+
+    // Player 1 (WASD + Arrows in 1P mode)
+    const p1 = tanks[0], p2 = tanks[1];
+    if (p1.cd > 0) p1.cd -= dt;
+    if (p2.cd > 0) p2.cd -= dt;
+
+    if (p1.alive) {
+      const t1 = ((keys.KeyD || (!twoPlayer && keys.ArrowRight)) ? 1 : 0) - ((keys.KeyA || (!twoPlayer && keys.ArrowLeft)) ? 1 : 0);
+      const m1 = ((keys.KeyW || (!twoPlayer && keys.ArrowUp)) ? 1 : 0) - ((keys.KeyS || (!twoPlayer && keys.ArrowDown)) ? 1 : 0);
+      moveTank(p1, t1, m1, dt);
+    }
+
+    if (p2.alive) {
+      if (twoPlayer) {
+        const t2 = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+        const m2 = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+        moveTank(p2, t2, m2, dt);
+      } else {
+        // Smart AI opponent
+        const toP1 = Math.atan2(p1.y - p2.y, p1.x - p2.x);
+        const diff = Math.atan2(Math.sin(toP1 - p2.a), Math.cos(toP1 - p2.a));
+        const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        const turn = Math.abs(diff) > 0.1 ? Math.sign(diff) : 0;
+        const thrust = dist > 180 ? 0.85 : -0.35;
+        moveTank(p2, turn, thrust, dt);
+        if (Math.abs(diff) < 0.25 && p2.cd <= 0 && Math.random() < 0.08) fireTank(p2);
+      }
+    }
+
+    // Ricochet bullets
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.life -= dt;
+      if (b.life <= 0) { bullets.splice(i, 1); continue; }
+      const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
+      let bounced = false;
+      if (WALLS.some(w => circleHitsRect(nx, b.y, 5, w))) { b.vx = -b.vx; bounced = true; } else b.x = nx;
+      if (WALLS.some(w => circleHitsRect(b.x, ny, 5, w))) { b.vy = -b.vy; bounced = true; } else b.y = ny;
+      if (bounced) sfx('bounce');
+
+      for (const t of tanks) {
+        if (!t.alive) continue;
+        // Brief grace so own barrel doesn't self-hit on frame 0
+        if (b.owner === t.id && b.life > 5.25) continue;
+        if (Math.hypot(b.x - t.x, b.y - t.y) < 19) {
+          t.alive = false;
+          const winner = t.id === 0 ? 1 : 0;
+          scores[winner]++;
+          uiP1.textContent = scores[0];
+          uiP2.textContent = scores[1];
+          sfx('boom');
+          burst(t.x, t.y, t.color, 28);
+          burst(t.x, t.y, '#fde047', 16);
+          bullets.splice(i, 1);
+          roundPause = 1.2;
+          break;
+        }
+      }
+    }
+  }
+
+  function render() {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, W, H);
+
+    const padTop = 54, padBot = 16;
+    const scale = Math.min((W - 20) / AW, (H - padTop - padBot) / AH);
+    const ox = (W - AW * scale) / 2;
+    const oy = padTop + ((H - padTop - padBot) - AH * scale) / 2;
+
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+
+    // Textured desert-sandstone arena floor
+    ctx.fillStyle = sandPat || '#e7d5b5';
+    ctx.fillRect(0, 0, AW, AH);
+    ctx.strokeStyle = 'rgba(120, 80, 40, 0.14)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < AW; x += 42) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, AH); ctx.stroke(); }
+    for (let y = 0; y < AH; y += 42) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(AW, y); ctx.stroke(); }
+
+    // Textured stone brick maze walls with mortar joints & bevels
+    for (const w of WALLS) {
+      ctx.fillStyle = 'rgba(15,23,42,0.34)';
+      ctx.fillRect(w.x + 4, w.y + 6, w.w, w.h);
+      const wg = ctx.createLinearGradient(w.x, w.y, w.x, w.y + w.h);
+      wg.addColorStop(0, '#d97706'); wg.addColorStop(1, '#92400e');
+      ctx.fillStyle = wg;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeStyle = 'rgba(69,26,3,0.45)'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+      // Brick seams
+      for (let bx = w.x + 24; bx < w.x + w.w - 6; bx += 26) {
+        ctx.beginPath(); ctx.moveTo(bx, w.y); ctx.lineTo(bx, w.y + w.h); ctx.stroke();
+      }
+      for (let by = w.y + 24; by < w.y + w.h - 6; by += 26) {
+        ctx.beginPath(); ctx.moveTo(w.x, by); ctx.lineTo(w.x + w.w, by); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(254,243,199,0.28)';
+      ctx.fillRect(w.x + 2, w.y + 2, w.w - 4, 4);
+    }
+
+    // Bullets
+    for (const b of bullets) {
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Tanks
+    for (const t of tanks) {
+      if (!t.alive) continue;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(t.a);
+      // Tracks
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.roundRect(-18, -17, 36, 8, 3); ctx.roundRect(-18, 9, 36, 8, 3); ctx.fill();
+      // Hull
+      ctx.fillStyle = t.dark;
+      ctx.beginPath(); ctx.roundRect(-16, -13, 32, 26, 6); ctx.fill();
+      ctx.fillStyle = t.color;
+      ctx.beginPath(); ctx.roundRect(-13, -10, 26, 20, 5); ctx.fill();
+      // Barrel
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(4, -3.5, 22, 7);
+      // Armored turret cupola + rivets + metallic specular highlight
+      ctx.fillStyle = t.dark;
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.38)';
+      ctx.beginPath(); ctx.arc(-3, -3, 4, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(22, -4.5, 5, 9); // muzzle brake
+      ctx.restore();
+    }
+
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life * 2);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.04, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

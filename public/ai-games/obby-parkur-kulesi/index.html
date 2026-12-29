@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="/favicon.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Obby Parkur Kulesi — Jupki</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100dvh; overflow: hidden; background: #38bdf8; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; touch-action: none; user-select: none; color: #fff; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 76px; right: 12px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; pointer-events: none; z-index: 10; }
+  @media (min-width: 768px) { .hud { left: 16px; justify-content: space-between; } }
+  .hud-group { display: flex; align-items: center; gap: 6px; }
+  .pill { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px); border: 1.5px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 5px 11px; font-size: clamp(11px, 2.2vw, 13px); font-weight: 800; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .pill .lbl { color: #fde047; font-size: 0.86em; }
+  .btn-icon { pointer-events: auto; cursor: pointer; background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(255,255,255,0.22); color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+  .touch-ui { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10; }
+  @media (hover: hover) and (pointer: fine) { .touch-ui { display: none; } }
+  .pair { display: flex; gap: 10px; pointer-events: auto; }
+  .tbtn { width: 62px; height: 62px; border-radius: 20px; border: 2px solid rgba(255,255,255,0.32); background: rgba(15,23,42,0.68); color: #fff; font-size: 22px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .tbtn.jump { width: 76px; height: 76px; border-radius: 50%; background: linear-gradient(135deg, #f97316, #eab308); color: #0f172a; font-size: 14px; pointer-events: auto; }
+  .tbtn:active, .tbtn.on { transform: scale(0.92); filter: brightness(1.15); }
+  .overlay { position: fixed; inset: 0; background: rgba(9, 20, 42, 0.74); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 20; }
+  .overlay.hidden { display: none; }
+  .card { background: linear-gradient(160deg, #1d4ed8, #0f172a); border: 2px solid rgba(253, 224, 71, 0.45); border-radius: 28px; padding: 24px 22px; max-width: 390px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+  .card h1 { font-size: clamp(22px, 5vw, 28px); font-weight: 900; margin-bottom: 8px; color: #fde047; }
+  .card p { font-size: 13px; color: #e0f2fe; line-height: 1.5; margin-bottom: 18px; }
+  .play-btn { width: 100%; padding: 14px; border: 0; border-radius: 999px; background: linear-gradient(90deg, #facc15, #f97316); color: #0f172a; font-size: 16px; font-weight: 900; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <div class="hud-group">
+    <div class="pill"><span class="lbl">BAYRAK</span><span id="uiCp">1/6</span></div>
+    <div class="pill"><span class="lbl">🪙</span><span id="uiCoins">0</span></div>
+    <div class="pill"><span class="lbl">SÜRE</span><span id="uiTime">0s</span></div>
+  </div>
+  <div class="hud-group">
+    <button class="btn-icon" id="btnMute" aria-label="Ses">🔊</button>
+  </div>
+</div>
+
+<div class="touch-ui">
+  <div class="pair">
+    <button class="tbtn" id="btnL">◀</button>
+    <button class="tbtn" id="btnR">▶</button>
+  </div>
+  <button class="tbtn jump" id="btnJ">ZIPLA</button>
+</div>
+
+<div class="overlay" id="overlayStart">
+  <div class="card">
+    <h1>👑 OBBY PARKUR KULESİ</h1>
+    <p>Gökkuşağı blokları, zıplatan yaylar ve hareketli platformlardan geçip zirvedeki <strong>Altın Taca</strong> ulaş!</p>
+    <button class="play-btn" id="btnPlay">PARKURA BAŞLA</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlayWin">
+  <div class="card">
+    <h1>👑 ZİRVEYE ULAŞTIN!</h1>
+    <p id="winMsg">Harika parkur performansı!</p>
+    <button class="play-btn" id="btnRestart">TEKRAR OYNA</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const uiCp = document.getElementById('uiCp');
+  const uiCoins = document.getElementById('uiCoins');
+  const uiTime = document.getElementById('uiTime');
+  const overlayStart = document.getElementById('overlayStart');
+  const overlayWin = document.getElementById('overlayWin');
+  const winMsg = document.getElementById('winMsg');
+
+  let W = 0, H = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let muted = false, audioCtx = null;
+  function sfx(type) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+      o.connect(g); g.connect(audioCtx.destination);
+      if (type === 'jump') { o.type='triangle'; o.frequency.setValueAtTime(320,t); o.frequency.exponentialRampToValueAtTime(640,t+0.12); g.gain.setValueAtTime(0.12,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.14); o.start(t); o.stop(t+0.14); }
+      else if (type === 'bounce') { o.type='sine'; o.frequency.setValueAtTime(260,t); o.frequency.exponentialRampToValueAtTime(920,t+0.18); g.gain.setValueAtTime(0.16,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.2); o.start(t); o.stop(t+0.2); }
+      else if (type === 'coin') { o.type='sine'; o.frequency.setValueAtTime(880,t); o.frequency.exponentialRampToValueAtTime(1320,t+0.09); g.gain.setValueAtTime(0.1,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.1); o.start(t); o.stop(t+0.1); }
+      else if (type === 'cp') { o.type='triangle'; o.frequency.setValueAtTime(523,t); o.frequency.setValueAtTime(784,t+0.1); g.gain.setValueAtTime(0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.28); o.start(t); o.stop(t+0.28); }
+      else if (type === 'fall') { o.type='sawtooth'; o.frequency.setValueAtTime(220,t); o.frequency.exponentialRampToValueAtTime(80,t+0.2); g.gain.setValueAtTime(0.14,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.22); o.start(t); o.stop(t+0.22); }
+    } catch {}
+  }
+  document.getElementById('btnMute').onclick = () => {
+    muted = !muted;
+    document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
+  };
+
+  const keys = { l: false, r: false };
+  let jumpBuffer = 0;
+  function pressJump() { jumpBuffer = 0.14; }
+  window.addEventListener('keydown', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = true;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); pressJump(); }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = false;
+  });
+  function hold(el, k) {
+    const d = e => { e.preventDefault(); keys[k] = true; el.classList.add('on'); };
+    const u = e => { e.preventDefault(); keys[k] = false; el.classList.remove('on'); };
+    el.addEventListener('pointerdown', d); el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u); el.addEventListener('pointerleave', u);
+  }
+  hold(document.getElementById('btnL'), 'l');
+  hold(document.getElementById('btnR'), 'r');
+  document.getElementById('btnJ').addEventListener('pointerdown', e => { e.preventDefault(); pressJump(); });
+
+  const PLAT_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#a855f7', '#ec4899'];
+  let platforms = [], coins = [], particles = [], crown = { x: 0, y: 0 };
+  let state = 'menu', elapsed = 0, coinCount = 0, cpIdx = 1, timeAcc = 0;
+  let spawn = { x: 90, y: 340 };
+  let p = { x: 90, y: 340, vx: 0, vy: 0, w: 28, h: 38, grounded: false, jumps: 0, coyote: 0, facing: 1 };
+  let cam = { x: 0, y: 0 };
+
+  function buildCourse() {
+    platforms = []; coins = [];
+    // Stage 1: Starting island
+    platforms.push({ x: 20, y: 400, w: 180, h: 28, type: 'cp', cp: 1, color: '#22c55e' });
+    let cx = 250, cy = 385;
+    const steps = [
+      // Stage 1 -> 2
+      { dx: 120, dy: -20, w: 95, type: 'solid' },
+      { dx: 135, dy: -25, w: 90, type: 'solid' },
+      { dx: 140, dy: -15, w: 90, type: 'bounce' },
+      { dx: 155, dy: -105, w: 110, type: 'cp', cp: 2 },
+      // Stage 2 -> 3 (moving platforms)
+      { dx: 150, dy: -10, w: 92, type: 'move', range: 55, speed: 1.9 },
+      { dx: 165, dy: -30, w: 92, type: 'move', range: 60, speed: 2.2 },
+      { dx: 160, dy: -20, w: 85, type: 'lava_top' },
+      { dx: 145, dy: -25, w: 115, type: 'cp', cp: 3 },
+      // Stage 3 -> 4 (vertical climb)
+      { dx: 125, dy: -45, w: 88, type: 'solid' },
+      { dx: 125, dy: -55, w: 84, type: 'bounce' },
+      { dx: 155, dy: -115, w: 88, type: 'solid' },
+      { dx: 140, dy: -35, w: 115, type: 'cp', cp: 4 },
+      // Stage 4 -> 5 (moving + lava)
+      { dx: 155, dy: 10, w: 88, type: 'move', range: 68, speed: 2.5 },
+      { dx: 155, dy: -35, w: 92, type: 'lava_top' },
+      { dx: 150, dy: -30, w: 88, type: 'move', range: 60, speed: 2.7 },
+      { dx: 155, dy: -25, w: 115, type: 'cp', cp: 5 },
+      // Stage 5 -> 6 (final sprint)
+      { dx: 130, dy: -30, w: 82, type: 'solid' },
+      { dx: 130, dy: -35, w: 82, type: 'bounce' },
+      { dx: 165, dy: -110, w: 88, type: 'move', range: 55, speed: 2.6 },
+      { dx: 165, dy: -20, w: 160, type: 'cp', cp: 6 },
+    ];
+    steps.forEach((st, idx) => {
+      cx += st.dx; cy += st.dy;
+      const plat = {
+        x: cx, y: cy, baseX: cx, baseY: cy, w: st.w, h: 24,
+        type: st.type, cp: st.cp || 0, range: st.range || 0, speed: st.speed || 0,
+        phase: idx * 1.1, color: PLAT_COLORS[idx % PLAT_COLORS.length], prevX: cx,
+      };
+      platforms.push(plat);
+      if (st.type !== 'cp' && st.type !== 'lava_top') {
+        coins.push({ x: cx + st.w / 2, y: cy - 36, taken: false });
+      }
+    });
+    const lastP = platforms[platforms.length - 1];
+    crown = { x: lastP.x + lastP.w / 2, y: lastP.y - 46 };
+  }
+
+  function respawn() {
+    p.x = spawn.x; p.y = spawn.y; p.vx = 0; p.vy = 0; p.jumps = 0;
+  }
+
+  function startGame() {
+    buildCourse();
+    state = 'play'; elapsed = 0; coinCount = 0; cpIdx = 1; particles = [];
+    spawn = { x: 90, y: 340 };
+    respawn();
+    cam = { x: p.x - W * 0.3, y: p.y - H * 0.55 };
+    overlayStart.classList.add('hidden');
+    overlayWin.classList.add('hidden');
+    uiCp.textContent = '1/6';
+    uiCoins.textContent = '0';
+  }
+  document.getElementById('btnPlay').onclick = startGame;
+  document.getElementById('btnRestart').onclick = startGame;
+
+  function burst(x, y, color, n = 12) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 170;
+      particles.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 40, r: 3 + Math.random()*3, color, life: 0.45 });
+    }
+  }
+
+  function update(dt) {
+    timeAcc += dt;
+    if (state !== 'play') return;
+    elapsed += dt;
+    uiTime.textContent = Math.floor(elapsed) + 's';
+
+    for (const pl of platforms) {
+      pl.prevX = pl.x;
+      if (pl.type === 'move') pl.x = pl.baseX + Math.sin(timeAcc * pl.speed + pl.phase) * pl.range;
+    }
+
+    const dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    if (dir !== 0) p.facing = dir;
+    p.vx += (dir * 270 - p.vx) * Math.min(1, dt * 14);
+    p.vy += 1280 * dt;
+
+    if (jumpBuffer > 0) jumpBuffer -= dt;
+    if (p.coyote > 0) p.coyote -= dt;
+
+    if (jumpBuffer > 0 && (p.coyote > 0 || p.jumps < 2)) {
+      p.vy = -515;
+      p.jumps = p.coyote > 0 ? 1 : 2;
+      p.coyote = 0;
+      jumpBuffer = 0;
+      p.grounded = false;
+      sfx('jump');
+      burst(p.x + p.w/2, p.y + p.h, '#ffffff', 6);
+    }
+
+    const prevBottom = p.y + p.h;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.grounded = false;
+
+    for (const pl of platforms) {
+      const overlapX = p.x + p.w - 4 > pl.x && p.x + 4 < pl.x + pl.w;
+      if (overlapX && p.vy >= 0 && prevBottom <= pl.y + 10 && p.y + p.h >= pl.y) {
+        p.y = pl.y - p.h;
+        p.vy = 0;
+        p.grounded = true;
+        p.jumps = 0;
+        p.coyote = 0.12;
+        if (pl.type === 'move') p.x += (pl.x - pl.prevX);
+        if (pl.type === 'bounce') {
+          p.vy = -760; p.grounded = false; p.jumps = 1;
+          sfx('bounce'); burst(p.x + p.w/2, pl.y, '#facc15', 12);
+        } else if (pl.type === 'lava_top') {
+          // Safe outer edges, hot glowing center strip!
+          const mid = pl.x + pl.w / 2;
+          if (Math.abs((p.x + p.w/2) - mid) < 16) {
+            sfx('fall'); burst(p.x + p.w/2, p.y + p.h, '#ef4444', 14); respawn(); return;
+          }
+        } else if (pl.type === 'cp' && pl.cp > cpIdx) {
+          cpIdx = pl.cp;
+          spawn = { x: pl.x + pl.w / 2 - p.w / 2, y: pl.y - p.h - 4 };
+          uiCp.textContent = `${cpIdx}/6`;
+          sfx('cp'); burst(pl.x + pl.w/2, pl.y - 20, '#4ade80', 18);
+        }
+      }
+    }
+
+    // Fall into clouds -> respawn at checkpoint
+    if (p.y > spawn.y + 420) {
+      sfx('fall');
+      respawn();
+    }
+
+    // Coins
+    for (const c of coins) {
+      if (!c.taken && Math.hypot((p.x + p.w/2) - c.x, (p.y + p.h/2) - c.y) < 30) {
+        c.taken = true; coinCount++; uiCoins.textContent = coinCount;
+        sfx('coin'); burst(c.x, c.y, '#fde047', 8);
+      }
+    }
+
+    // Reach Golden Crown
+    if (Math.hypot((p.x + p.w/2) - crown.x, (p.y + p.h/2) - crown.y) < 42) {
+      state = 'win';
+      sfx('cp');
+      winMsg.textContent = `Süre: ${Math.floor(elapsed)} saniye · Toplanan Altın: ${coinCount}`;
+      overlayWin.classList.remove('hidden');
+    }
+
+    cam.x += (p.x - W * 0.34 - cam.x) * Math.min(1, dt * 7);
+    cam.y += (p.y - H * 0.56 - cam.y) * Math.min(1, dt * 6);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function render() {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0284c7');
+    sky.addColorStop(0.65, '#38bdf8');
+    sky.addColorStop(1, '#e0f2fe');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Fluffy parallax clouds
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let i = 0; i < 8; i++) {
+      const cx = ((i * 260 - cam.x * 0.18) % (W + 320) + (W + 320)) % (W + 320) - 120;
+      const cy = 90 + (i % 4) * 95;
+      ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI*2); ctx.arc(cx+24, cy-8, 22, 0, Math.PI*2); ctx.arc(cx+46, cy+2, 20, 0, Math.PI*2); ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(-cam.x, -cam.y);
+
+    // Textured 3D voxel platforms with checkered studs & side depth
+    for (const pl of platforms) {
+      ctx.fillStyle = 'rgba(15,23,42,0.28)';
+      ctx.beginPath(); ctx.roundRect(pl.x, pl.y + 9, pl.w, pl.h, 8); ctx.fill();
+      const baseC = pl.type === 'cp' ? '#16a34a' : pl.color;
+      ctx.fillStyle = baseC;
+      ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 8); ctx.fill();
+      // Checkered voxel texture tiles along platform top
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      for (let tx = pl.x + 4; tx < pl.x + pl.w - 10; tx += 18) {
+        ctx.fillRect(tx, pl.y + 3, 9, 8);
+        ctx.fillRect(tx + 9, pl.y + 11, 9, 7);
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 8); ctx.stroke();
+
+      if (pl.type === 'bounce') {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.roundRect(pl.x + pl.w/2 - 22, pl.y - 10, 44, 10, 5); ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(pl.x + pl.w/2 - 14, pl.y - 7, 28, 4);
+      } else if (pl.type === 'lava_top') {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(pl.x + pl.w/2 - 16, pl.y - 4, 32, 8);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(pl.x + pl.w/2 - 10, pl.y - 2, 20, 3);
+      } else if (pl.type === 'cp') {
+        const fx = pl.x + pl.w/2;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(fx - 2, pl.y - 44, 4, 44);
+        ctx.fillStyle = pl.cp <= cpIdx ? '#fde047' : '#94a3b8';
+        ctx.beginPath(); ctx.moveTo(fx + 2, pl.y - 44); ctx.lineTo(fx + 26, pl.y - 34); ctx.lineTo(fx + 2, pl.y - 24); ctx.closePath(); ctx.fill();
+      }
+    }
+
+    // Golden Crown at summit
+    const bob = Math.sin(timeAcc * 4) * 6;
+    ctx.font = '38px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('👑', crown.x, crown.y + bob + 14);
+
+    // Coins
+    for (const c of coins) {
+      if (c.taken) continue;
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(c.x, c.y + Math.sin(timeAcc*5 + c.x)*4, 11, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(c.x, c.y + Math.sin(timeAcc*5 + c.x)*4, 7.5, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Detailed animated Voxel Obby Character (sneakers, swinging limbs, hoodie, cap brim, expression)
+    const walk = Math.abs(p.vx) > 20 ? Math.sin(timeAcc * 14) * 5 : 0;
+    // Backpack
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath(); ctx.roundRect(p.facing > 0 ? p.x - 4 : p.x + p.w - 3, p.y + 12, 7, 13, 3); ctx.fill();
+    // Legs + sneakers
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(p.x + 4, p.y + 24 + walk*0.4, 9, 10);
+    ctx.fillRect(p.x + 15, p.y + 24 - walk*0.4, 9, 10);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(p.x + 3, p.y + 33 + walk*0.4, 11, 5);
+    ctx.fillRect(p.x + 14, p.y + 33 - walk*0.4, 11, 5);
+    // Shaded hoodie torso
+    const hg = ctx.createLinearGradient(p.x, p.y + 10, p.x, p.y + 27);
+    hg.addColorStop(0, '#38bdf8'); hg.addColorStop(1, '#0284c7');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(p.x + 2, p.y + 10, p.w - 4, 16, 4); ctx.fill();
+    // Voxel head with blush & smile
+    ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.roundRect(p.x + 4, p.y - 6, p.w - 8, 17, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 1.5; ctx.stroke();
+    // Red cap + visor brim
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(p.x + 3, p.y - 9, p.w - 6, 6, 2); ctx.fill();
+    ctx.fillRect(p.facing > 0 ? p.x + p.w - 5 : p.x - 3, p.y - 6, 8, 3);
+    // Expressive eyes
+    ctx.fillStyle = '#0f172a';
+    const eyeOff = p.facing > 0 ? 15 : 7;
+    ctx.fillRect(p.x + eyeOff, p.y + 1, 3, 4.5);
+    ctx.fillRect(p.x + eyeOff + 5, p.y + 1, 3, 4.5);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(p.x + eyeOff, p.y + 1, 1.4, 1.4);
+    ctx.fillRect(p.x + eyeOff + 5, p.y + 1, 1.4, 1.4);
+
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life * 2);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.04, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

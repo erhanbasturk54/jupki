@@ -456,7 +456,7 @@ const seenIds = new Set();
 const seenEmbeds = new Set();
 for (const g of [...liveCustomGames, ...aiGames, ...staticGames]) {
   const emb = (g.embedUrl || '').trim().toLowerCase().replace(/\/+$/, '');
-  if (!g.slug || !g.coverUrl || hiddenIds.has(g.id) || seenSlugs.has(g.slug) || seenIds.has(g.id) || (emb && seenEmbeds.has(emb))) {
+  if (!g.slug || !g.coverUrl || hiddenIds.has(g.id) || hiddenIds.has(`del:${g.id}`) || seenSlugs.has(g.slug) || seenIds.has(g.id) || (emb && seenEmbeds.has(emb))) {
     continue;
   }
   seenSlugs.add(g.slug);
