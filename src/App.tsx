@@ -62,6 +62,8 @@ import {
   type StudioCategory,
   type StudioGame,
 } from './games/realCatalog';
+import aiCatalogRaw from './games/aiCatalog.json';
+const AI_STUDIO_GAMES: StudioGame[] = aiCatalogRaw as StudioGame[];
 import { SFX } from './games/sfx';
 import { LegalModal, type LegalTab } from './components/LegalModal';
 import type { PortalConfigDoc } from './components/AdminPanel';
@@ -430,7 +432,7 @@ export default function App() {
     const seenIds = new Set<string>();
     const seenEmbeds = new Set<string>();
     const list: StudioGame[] = [];
-    for (const g of [...customGames, ...FEATURED_STUDIO_GAMES, ...extraStudioGames]) {
+    for (const g of [...customGames, ...AI_STUDIO_GAMES, ...FEATURED_STUDIO_GAMES, ...extraStudioGames]) {
       const hasCover = Boolean(g.coverUrl && g.coverUrl.trim());
       const emb = (g.embedUrl || '').trim().toLowerCase().replace(/\/+$/, '');
       if (
