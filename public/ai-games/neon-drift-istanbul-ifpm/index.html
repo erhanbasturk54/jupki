@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Drift İstanbul</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            touch-action: none;
+            font-family: 'Arial', sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            text-align: center;
+        }
+        .start-screen h1 {
+            font-size: 4em;
+        }
+        .start-screen p {
+            font-size: 2em;
+            margin: 20px 0;
+        }
+        .controls {
+            margin-top: 20px;
+            font-size: 1.5em;
+        }
+        .play-button {
+            margin-top: 40px;
+            padding: 10px 20px;
+            font-size: 2em;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <div class="start-screen" id="startScreen">
+        <h1>Neon Drift İstanbul</h1>
+        <p>Gece neon ışıklı İstanbul otoyolunda engellerden kaçıp drift puanı ve altın toplayan hızlı 2D araba yarışı</p>
+        <div class="controls">
+            <p>🎮 Oynanış Tuşları</p>
+            <p>Drift yapmak için hızlan ve aynı anda sağa veya sola doğru kaydır.</p>
+            <p>Engelleri geçmek için hızını artır ve doğru zamanda manevra yap.</p>
+            <p>Altın parçalarını toplamak için yaklaştıkça frenle ve yön değiş</p>
+        </div>
+        <button class="play-button" onclick="startGame()">▶ OYNA</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let gameRunning = false;
+        let score = 0;
+        let bestScore = 0;
+        let lives = 3;
+        let car = { x: canvas.width / 2, y: canvas.height - 100, width: 50, height: 100, speed: 0, drift: false };
+        let obstacles = [];
+        let goldPieces = [];
+        let lastObstacleTime = 0;
+        let lastGoldPieceTime = 0;
+        let lastDriftTime = 0;
+        let driftMultiplier = 1;
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw background
+            ctx.fillStyle = `linear-gradient(135deg, #00ff00, #008000)`;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw car
+            ctx.fillStyle = `rgba(255, 255, 255, 0.5)`;
+            ctx.fillRect(car.x, car.y, car.width, car.height);
+
+            // Draw obstacles
+            obstacles.forEach(obstacle => {
+                ctx.fillStyle = `rgba(255, 0, 0, 0.8)`;
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+            });
+
+            // Draw gold pieces
+            goldPieces.forEach(goldPiece => {
+                ctx.fillStyle = `rgba(255, 255, 0, 0.8)`;
+                ctx.beginPath();
+                ctx.arc(goldPiece.x, goldPiece.y, goldPiece.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw score and lives
+            ctx.fillStyle = '#fff';
+            ctx.font = '20px Arial';
+            ctx.fillText(`SKOR: ${score}`, 10, 30);
+            ctx.fillText(`EN İYİ: ${bestScore}`, 10, 50);
+            ctx.fillText(`CAN: ${lives}`, 10, 70);
+
+            if (!gameRunning) {
+                ctx.font = '40px Arial';
+                ctx.fillText('OYUN BİTTİ', canvas.width / 2 - 100, canvas.height / 2);
+                ctx.font = '20px Arial';
+                ctx.fillText('🔄 TEKRAR OYNA', canvas.width / 2 - 100, canvas.height / 2 + 40);
+            }
+        }
+
+        function update() {
+            if (gameRunning) {
+                // Update car position
+                car.y -= car.speed;
+                if (car.y + car.height < 0) {
+                    car.y = canvas.height - car.height;
+                }
+
+                // Update obstacles
+                for (let i = 0; i < obstacles.length; i++) {
+                    obstacles[i].y += 5;
+                    if (obstacles[i].y > canvas.height) {
+                        obstacles.splice(i, 1);
+                        i--;
+                    }
+                }
+
+                // Update gold pieces
+                for (let i = 0; i < goldPieces.length; i++) {
+                    goldPieces[i].y += 5;
+                    if (goldPieces[i].y > canvas.height) {
+                        goldPieces.splice(i, 1);
+                        i--;
+                    }
+                }
+
+                // Check for collisions
+                for (let obstacle of obstacles) {
+                    if (car.x < obstacle.x + obstacle.width &&
+                        car.x + car.width > obstacle.x &&
+                        car.y < obstacle.y + obstacle.height &&
+                        car.y + car.height > obstacle.y) {
+                        lives--;
+                        if (lives <= 0) {
+                            gameRunning = false;
+                            if (score > bestScore) {
+                                bestScore = score;
+                            }
+                        }
+                        car.y = canvas.height - car.height;
+                    }
+                }
+
+                for (let goldPiece of goldPieces) {
+                    if (car.x < goldPiece.x + goldPiece.size &&
+                        car.x + car.width > goldPiece.x &&
+                        car.y < goldPiece.y + goldPiece.size &&
+                        car.y + car.height > goldPiece.y) {
+                        score += 10;
+                        goldPieces.splice(goldPieces.indexOf(goldPiece), 1);
+                    }
+                }
+
+                // Spawn obstacles and gold pieces
+                if (Date.now() - lastObstacleTime > 2000) {
+                    lastObstacleTime = Date.now();
+                    obstacles.push({ x: Math.random() * (canvas.width - 50), y: -50, width: 50, height: 50 });
+                }
+
+                if (Date.now() - lastGoldPieceTime > 3000) {
+                    lastGoldPieceTime = Date.now();
+                    goldPieces.push({ x: Math.random() * (canvas.width - 20), y: -50, size: 20 });
+                }
+
+                // Handle drift
+                if (car.drift) {
+                    car.speed *= driftMultiplier;
+                    driftMultiplier += 0.01;
+                    if (driftMultiplier > 1.5) driftMultiplier = 1.5;
+                } else {
+                    car.speed *= 0.9;
+                    driftMultiplier = 1;
+                }
+            }
+        }
+
+        function startGame() {
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            obstacles = [];
+            goldPieces = [];
+            lastObstacleTime = 0;
+            lastGoldPieceTime = 0;
+            lastDriftTime = 0;
+            driftMultiplier = 1;
+            document.getElementById('startScreen').style.display = 'none';
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop() {
+            if (gameRunning) {
+                update();
+                draw();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                car.speed = 10;
+            }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                car.x += 10;
+            }
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                car.x -= 10;
+            }
+            if (e.key === ' ') {
+                if (Date.now() - lastDriftTime > 500) {
+                    car.drift = true;
+                    lastDriftTime = Date.now();
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                car.speed = 0;
+            }
+            if (e.key === ' ') {
+                car.drift = false;
+            }
+        });
+
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                const touch = e.touches[0];
+                if (touch.clientX > canvas.width / 2) {
+                    car.x += 10;
+                } else {
+                    car.x -= 10;
+                }
+            }
+        });
+
+        document.addEventListener('touchend', (e) => {
+            car.speed = 0;
+            car.drift = false;
+        });
+
+        document.getElementById('startScreen').addEventListener('click', (e) => {
+            if (e.target.classList.contains('play-button')) {
+                startGame();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        gameLoop();
+    </script>
+</body>
+</html>
