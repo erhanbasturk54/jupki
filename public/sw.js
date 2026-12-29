@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jupki-shell-v1';
+const CACHE_NAME = 'jupki-shell-v2';
 const CORE_ASSETS = [
   '/',
   '/manifest.webmanifest',

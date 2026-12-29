@@ -87,7 +87,7 @@ const AdminPanel = lazy(() =>
   import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
 );
 
-type FilterCat = 'all' | 'popular' | StudioCategory | 'favorites';
+type FilterCat = 'all' | 'new' | 'popular' | StudioCategory | 'favorites';
 
 const GA_MEASUREMENT_ID = 'G-MS96CK4PVM';
 
@@ -124,8 +124,9 @@ function getSlugFromPath(): string | null {
 
 function getCategoryFromPath(): FilterCat {
   if (window.location.hash === '#favorites') return 'favorites';
+  if (window.location.hash === '#new') return 'new';
   const m = window.location.pathname.match(
-    /^(?:\/(?:tr|de|es|pt|fr))?\/category\/(popular|racing|shooter|action|sports|io|puzzle|arcade|two-player)\/?$/
+    /^(?:\/(?:tr|de|es|pt|fr))?\/category\/(new|popular|racing|shooter|action|sports|io|puzzle|arcade|two-player)\/?$/
   );
   return m ? (m[1] as FilterCat) : 'all';
 }
@@ -467,7 +468,7 @@ export default function App() {
   }, [activeGameSlug, allGames]);
 
   const activeCatSeo =
-    !activeGame && activeCategory !== 'all' && activeCategory !== 'favorites'
+    !activeGame && activeCategory !== 'all' && activeCategory !== 'new' && activeCategory !== 'favorites'
       ? CATEGORY_SEO[activeCategory as SeoCategoryId]
       : null;
 
@@ -935,7 +936,7 @@ export default function App() {
     setLoadingMore(true);
     SFX.play('click');
     try {
-      const targetCat = activeCategory === 'favorites' ? 'all' : activeCategory;
+      const targetCat = activeCategory === 'favorites' || activeCategory === 'new' ? 'all' : activeCategory;
       const nextPage = feedPage + 1;
       const { games, hasMore } = await fetchMoreStudioGames(nextPage, targetCat);
       setFeedPage(nextPage);
@@ -1224,21 +1225,25 @@ export default function App() {
     const nextPath =
       nextCat === 'favorites'
         ? `${homePath}#favorites`
-        : nextCat !== 'all'
-          ? getCategoryHref(nextCat)
-          : homePath;
+        : nextCat === 'new'
+          ? `${homePath}#new`
+          : nextCat !== 'all'
+            ? getCategoryHref(nextCat)
+            : homePath;
     window.history.pushState({}, '', nextPath);
     const seoInfo =
-      nextCat !== 'all' && nextCat !== 'favorites'
+      nextCat !== 'all' && nextCat !== 'new' && nextCat !== 'favorites'
         ? CATEGORY_SEO[nextCat as SeoCategoryId]
         : null;
     trackAnalytics(
       nextPath,
       nextCat === 'favorites'
         ? `${t.favorites} — Jupki`
-        : seoInfo
-          ? getCategorySeoCopy(seoInfo, lang).title
-          : t.pageTitle
+        : nextCat === 'new'
+          ? `${t.new} — Jupki`
+          : seoInfo
+            ? getCategorySeoCopy(seoInfo, lang).title
+            : t.pageTitle
     );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1305,14 +1310,26 @@ export default function App() {
       .slice(0, 10);
   }, [allGames, extraStudioGames, voteStats]);
 
+  // Newly added games (Jupki Studio AI catalog + Admin custom games + YENİ/NEW badged titles)
+  const newGames = useMemo(() => {
+    const aiIds = new Set(AI_STUDIO_GAMES.map((g) => g.id));
+    const customIds = new Set(customGames.map((g) => g.id));
+    const marked = allGames.filter((g) => {
+      const b = (g.badge || '').trim().toUpperCase();
+      return aiIds.has(g.id) || customIds.has(g.id) || b === 'YENİ' || b === 'YENI' || b === 'NEW';
+    });
+    return (marked.length ? marked : allGames).slice(0, 36);
+  }, [allGames, customGames]);
+
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (activeCategory === 'all' && !q) {
       return dailyHomeGames;
     }
-    const list = allGames.filter((g) => {
+    const source = activeCategory === 'new' ? newGames : allGames;
+    const list = source.filter((g) => {
       if (activeCategory === 'favorites' && !favoriteIds.has(g.id)) return false;
-      if (activeCategory !== 'all' && activeCategory !== 'favorites') {
+      if (activeCategory !== 'all' && activeCategory !== 'new' && activeCategory !== 'favorites') {
         if (!g.categories.includes(activeCategory)) return false;
       }
       if (!q) return true;
@@ -1327,7 +1344,7 @@ export default function App() {
       return list.slice().sort((a, b) => getGameTrendScore(b) - getGameTrendScore(a));
     }
     return list;
-  }, [allGames, dailyHomeGames, activeCategory, searchQuery, favoriteIds, voteStats]);
+  }, [allGames, dailyHomeGames, newGames, activeCategory, searchQuery, favoriteIds, voteStats]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1346,6 +1363,7 @@ export default function App() {
     '/icon-512.png';
 
   const pokiCategories: { id: FilterCat; label: string; thumb: string }[] = [
+    { id: 'new', label: t.new, thumb: newGames[0]?.coverUrl || allGames[0]?.coverUrl || '/icon-512.png' },
     { id: 'popular', label: t.popular, thumb: allGames[0]?.coverUrl || '/icon-512.png' },
     { id: 'two-player', label: t['two-player'], thumb: catThumb('two-player', 0) },
     { id: 'racing', label: t.racing, thumb: catThumb('racing', 0) },
@@ -1470,12 +1488,21 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={openRandomGame}
-                  className="poki-icon-btn w-9 h-9 text-[#0d223b] hover:bg-[#f2fafc]"
-                  title={t.random}
-                  aria-label={t.random}
+                  onClick={() => selectCategory('new')}
+                  className={`relative poki-icon-btn w-9 h-9 ${
+                    activeCategory === 'new'
+                      ? 'bg-[#ecfdf5] text-[#059669]'
+                      : 'text-[#0d223b] hover:bg-[#f2fafc]'
+                  }`}
+                  title={t.new}
+                  aria-label={t.new}
                 >
                   <Sparkles className="w-5 h-5 stroke-[2.2]" />
+                  {newGames.length > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#10b981] text-white text-[9px] font-black flex items-center justify-center leading-none">
+                      {newGames.length}
+                    </span>
+                  )}
                 </button>
 
                 <button
@@ -1836,6 +1863,29 @@ export default function App() {
               >
                 {t.all}
               </a>
+              <button
+                type="button"
+                onClick={() => selectCategory('new')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition shadow-sm shrink-0 cursor-pointer ${
+                  activeCategory === 'new'
+                    ? 'bg-[#10b981] text-white'
+                    : 'bg-white/95 text-[#059669] hover:bg-white'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{t.new}</span>
+                {newGames.length > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-black ${
+                      activeCategory === 'new'
+                        ? 'bg-white/25 text-white'
+                        : 'bg-[#ecfdf5] text-[#059669]'
+                    }`}
+                  >
+                    {newGames.length}
+                  </span>
+                )}
+              </button>
               {(
                 ['two-player', 'racing', 'shooter', 'action', 'sports', 'io', 'puzzle', 'arcade'] as SeoCategoryId[]
               ).map((cid) => (
@@ -2000,7 +2050,7 @@ export default function App() {
 
                       {g.badge && (
                         <span
-                          className="hidden md:inline-block absolute bottom-2 right-2 z-10 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-white shadow-md uppercase pointer-events-none"
+                          className="inline-block absolute bottom-2 right-2 z-10 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-white shadow-md uppercase pointer-events-none"
                           style={{ background: g.badgeColor }}
                         >
                           {g.badge}
@@ -2112,6 +2162,66 @@ export default function App() {
               )}
             </section>
 
+            {/* NEWLY ADDED GAMES STRIP (Jupki Studio & Admin Additions) */}
+            {isDefaultBento && newGames.length > 0 && (
+              <section
+                aria-label={t.new}
+                className="mt-7 bg-white/95 rounded-3xl p-4 sm:p-5 shadow-lg"
+              >
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#10b981] to-[#0dbbd8] text-white flex items-center justify-center shadow-sm shrink-0">
+                      <Sparkles className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-display text-sm sm:text-base font-bold text-[#0d223b] leading-tight truncate">
+                        {t.new}
+                      </h2>
+                      <p className="text-[11px] font-semibold text-[#5a7fa6] truncate">
+                        {t.newSubtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => selectCategory('new')}
+                    className="btn-jupki bg-[#ecfdf5] hover:bg-[#d1fae5] text-[#059669] px-3 py-1.5 text-xs shrink-0 cursor-pointer"
+                  >
+                    <span>{t.seeAll}</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1">
+                  {newGames.slice(0, 12).map((g) => (
+                    <a
+                      key={`new-${g.id}`}
+                      href={`/game/${g.slug}/`}
+                      onClick={(e) => {
+                        if (isPlainLeftClick(e)) {
+                          e.preventDefault();
+                          openGame(g, e);
+                        }
+                      }}
+                      aria-label={`Play ${g.title}`}
+                      className="game-tile w-24 h-24 sm:w-28 sm:h-28 shrink-0 text-left"
+                    >
+                      {renderGameTileArtwork(g)}
+                      <span
+                        className="absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded-full text-[9px] font-black leading-none text-white shadow-sm uppercase pointer-events-none"
+                        style={{ background: g.badgeColor || '#10b981' }}
+                      >
+                        {g.badge || 'YENİ'}
+                      </span>
+                      <div className="tile-overlay">
+                        <div className="tile-title">{g.title}</div>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* LIVE TOP RATED & TRENDING GAMES STRIP (ranked by real player votes) */}
             {isDefaultBento && trendingGames.length > 0 && (
               <section
@@ -2200,7 +2310,7 @@ export default function App() {
             <section aria-label="Game Categories" className="mt-7">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 {pokiCategories.map((cat) =>
-                  cat.id === 'favorites' ? (
+                  cat.id === 'favorites' || cat.id === 'new' ? (
                     <button
                       key={cat.id}
                       type="button"
@@ -2222,7 +2332,11 @@ export default function App() {
                       />
                       <span className="font-display font-bold text-[12px] sm:text-[15px] leading-tight uppercase tracking-wide text-[#0d223b] line-clamp-2 break-words min-w-0">
                         {cat.label}
-                        {favoriteIds.size > 0 ? ` (${favoriteIds.size})` : ''}
+                        {cat.id === 'favorites' && favoriteIds.size > 0
+                          ? ` (${favoriteIds.size})`
+                          : cat.id === 'new' && newGames.length > 0
+                            ? ` (${newGames.length})`
+                            : ''}
                       </span>
                     </button>
                   ) : (
