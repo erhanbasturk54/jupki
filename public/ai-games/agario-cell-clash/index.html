@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Agar Cell Clash .IO — Jupki Stüdyo</title>
+  <link rel="icon" href="/favicon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #070d1f; color: #fff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 12px; left: 14px; right: 14px; z-index: 10; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+    .hg { display: flex; gap: 8px; align-items: center; }
+    .pill { background: rgba(10, 17, 36, 0.76); backdrop-filter: blur(10px); border: 1px solid rgba(56,189,248,0.28); border-radius: 14px; padding: 6px 13px; display: flex; flex-direction: column; pointer-events: auto; }
+    .pill .lbl { font-size: 10px; color: #94a3b8; font-weight: 800; }
+    .pill .val { font-size: 16px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .lb { background: rgba(10, 17, 36, 0.72); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 8px 11px; font-size: 11px; min-width: 136px; margin-top: 6px; }
+    .lb div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; color: #cbd5e1; font-weight: 700; }
+    .lb div.me { color: #38bdf8; font-weight: 900; }
+    .icon-btn { width: 38px; height: 38px; padding: 0; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; color: #fff; }
+    .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(6, 11, 24, 0.72); backdrop-filter: blur(5px); }
+    .card { width: 100%; max-width: 400px; background: rgba(12, 20, 40, 0.92); border: 1px solid rgba(56,189,248,0.3); border-radius: 24px; padding: 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .card h1 { font-size: 26px; font-weight: 900; margin-bottom: 8px; background: linear-gradient(135deg, #38bdf8, #a855f7, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .card p { font-size: 13px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.45; }
+    .cta { width: 100%; border: none; border-radius: 16px; padding: 14px; background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 10px 26px rgba(139,92,246,0.42); }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+    .sbox { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 10px; }
+    .sbox .k { font-size: 10px; color: #94a3b8; font-weight: 700; }
+    .sbox .v { font-size: 20px; font-weight: 900; color: #38bdf8; margin-top: 2px; }
+    .touch-controls { position: fixed; left: 18px; right: 18px; bottom: 18px; z-index: 14; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+    .joy-base { width: 112px; height: 112px; border-radius: 50%; background: rgba(15,23,42,0.58); border: 2px solid rgba(56,189,248,0.5); display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; }
+    .joy-knob { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #38bdf8, #8b5cf6); border: 2px solid #fff; pointer-events: none; }
+    .rg { display: flex; gap: 10px; pointer-events: auto; }
+    .tbtn { width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #6366f1); border: 2px solid #e0f2fe; color: #fff; font-size: 11px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
+    .tbtn.ej { width: 56px; height: 56px; background: linear-gradient(135deg, #10b981, #059669); }
+    .tbtn.pressed { transform: scale(0.92); }
+    @media (hover: hover) and (pointer: fine) { .touch-controls { display: none !important; } }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+      .hud { left: 76px; right: 10px; top: 10px; }
+      .lb { display: none; }
+      .pill { padding: 5px 9px; }
+    }
+    .hidden { display: none !important; }
+    *, *::before, *::after, html, body, button, span, div, canvas {
+      -webkit-user-select: none !important; -moz-user-select: none !important; user-select: none !important;
+      -webkit-touch-callout: none !important; -webkit-user-drag: none !important; -webkit-tap-highlight-color: transparent !important;
+    }
+    button { touch-action: manipulation; }
+    button *, .joy-base * { pointer-events: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud hidden" id="hud">
+    <div class="hg">
+      <div class="pill"><span class="lbl">KÜTLE</span><span class="val" id="uiMass">30</span></div>
+      <div class="pill"><span class="lbl">YUTULAN</span><span class="val" id="uiKills">0</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end">
+      <button class="pill icon-btn" id="btnMute" aria-label="Ses">🔊</button>
+      <div class="lb" id="uiLb"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <h1>🧬 AGAR CELL CLASH .IO</h1>
+      <p>Parlayan enerji kürelerini yutarak büyü, bölünme hamlesiyle küçük rakipleri avla ve dikenli yeşil virüslerden uzak dur!</p>
+      <button class="cta" id="btnPlay">ARENAYA KATIL</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="overOverlay">
+    <div class="card">
+      <h1>💥 YUTULDUN!</h1>
+      <p>Devasa bir hücreye dönüşmüştün! Tekrar liderliğe tırman.</p>
+      <div class="stats">
+        <div class="sbox"><div class="k">EN BÜYÜK KÜTLE</div><div class="v" id="ovMass">0</div></div>
+        <div class="sbox"><div class="k">REKOR</div><div class="v" id="ovBest">0</div></div>
+      </div>
+      <button class="cta" id="btnRetry">TEKRAR OYNA</button>
+    </div>
+  </div>
+
+  <div class="touch-controls hidden" id="touchControls">
+    <div class="joy-base" id="joyBase"><div class="joy-knob" id="joyKnob"></div></div>
+    <div class="rg">
+      <button class="tbtn ej" id="btnEject">🟢<span>AT</span></button>
+      <button class="tbtn" id="btnSplit">⚡<span>BÖLÜN</span></button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const hud = document.getElementById('hud');
+    const startOverlay = document.getElementById('startOverlay');
+    const overOverlay = document.getElementById('overOverlay');
+    const touchControls = document.getElementById('touchControls');
+    let W = 0, H = 0, dpr = 1;
+    function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; canvas.width = W*dpr; canvas.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    window.addEventListener('resize', resize); resize();
+
+    let muted = false, actx = null;
+    function sfx(f, d, t='sine', v=0.08, sl=null) {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const o = actx.createOscillator(), g = actx.createGain(), now = actx.currentTime;
+        o.type = t; o.frequency.setValueAtTime(f, now);
+        if (sl) o.frequency.exponentialRampToValueAtTime(sl, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
+        o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + d);
+      } catch {}
+    }
+    document.getElementById('btnMute').onclick = () => { muted = !muted; document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊'; };
+
+    const WORLD = 1700;
+    const COLORS = ['#38bdf8','#a855f7','#f43f5e','#facc15','#22c55e','#fb923c','#ec4899','#14b8a6'];
+    const NAMES = ['NovaCell','KobraIO','TitanTR','BioMax','Vortex','Lazer','Alfa','Yıldız','MegaHücre','Zümrüt','Gölge','Kral'];
+    let mode = 'menu', best = Number(localStorage.getItem('jupki_agar_best') || 0);
+    let cells = [], foods = [], viruses = [], kills = 0, maxMass = 30;
+    let cam = { x: 0, y: 0, zoom: 1 };
+    let aimAng = 0, aimMag = 0;
+
+    function massToR(m) { return 12 + Math.sqrt(m) * 4.4; }
+    function spawnFood(x, y, val = 2.2, col = null, vx = 0, vy = 0) {
+      if (x === undefined) { x = (Math.random()-0.5)*WORLD*1.9; y = (Math.random()-0.5)*WORLD*1.9; }
+      foods.push({ x, y, val, r: val > 5 ? 9.5 : 5.5, col: col || COLORS[Math.floor(Math.random()*COLORS.length)], vx, vy });
+    }
+    function spawnBot(idx) {
+      const m = 22 + Math.random() * 55;
+      cells.push({
+        id: 'b' + idx + '_' + Math.random(), owner: 'bot_' + idx, isPlayer: false,
+        name: NAMES[idx % NAMES.length], col: COLORS[(idx + 1) % COLORS.length],
+        x: (Math.random()-0.5)*WORLD*1.75, y: (Math.random()-0.5)*WORLD*1.75,
+        vx: 0, vy: 0, mass: m, mergeTimer: 0, aiAng: Math.random()*6.28, aiT: 0
+      });
+    }
+
+    function splitPlayer() {
+      const mine = cells.filter(c => c.isPlayer);
+      if (mine.length >= 8) return;
+      let did = false;
+      for (const c of mine) {
+        if (c.mass >= 40 && cells.filter(k => k.isPlayer).length < 8) {
+          c.mass *= 0.5; c.mergeTimer = 9;
+          cells.push({
+            id: 'p_' + Math.random(), owner: 'player', isPlayer: true, name: 'SEN', col: c.col,
+            x: c.x + Math.cos(aimAng) * massToR(c.mass), y: c.y + Math.sin(aimAng) * massToR(c.mass),
+            vx: Math.cos(aimAng) * 580, vy: Math.sin(aimAng) * 580, mass: c.mass, mergeTimer: 9
+          });
+          did = true;
+        }
+      }
+      if (did) sfx(460, 0.14, 'triangle', 0.12, 820);
+    }
+
+    function ejectMass() {
+      let did = false;
+      for (const c of cells.filter(k => k.isPlayer)) {
+        if (c.mass >= 34) {
+          c.mass -= 10;
+          const r = massToR(c.mass);
+          spawnFood(c.x + Math.cos(aimAng)*(r+10), c.y + Math.sin(aimAng)*(r+10), 9, c.col, Math.cos(aimAng)*540, Math.sin(aimAng)*540);
+          did = true;
+        }
+      }
+      if (did) sfx(320, 0.08, 'sine', 0.08, 220);
+    }
+
+    // Mouse steering on desktop + 360° Joystick on mobile
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse') {
+        const dx = e.clientX - W/2, dy = e.clientY - H/2;
+        aimAng = Math.atan2(dy, dx); aimMag = Math.min(1, Math.hypot(dx, dy) / 140);
+      }
+    });
+    window.addEventListener('keydown', e => {
+      if (mode !== 'play') return;
+      if (e.code === 'Space') { e.preventDefault(); splitPlayer(); }
+      if (e.code === 'KeyW') ejectMass();
+    });
+
+    const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+    let jId = null;
+    function updJoy(e) {
+      const r = joyBase.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width/2), dy = e.clientY - (r.top + r.height/2);
+      const maxR = r.width * 0.34, d = Math.min(maxR, Math.hypot(dx, dy));
+      aimAng = Math.atan2(dy, dx); aimMag = d / maxR;
+      joyKnob.style.transform = `translate(${Math.cos(aimAng)*d}px,${Math.sin(aimAng)*d}px)`;
+    }
+    joyBase.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    joyBase.addEventListener('pointerdown', e => { e.preventDefault(); jId = e.pointerId; try { joyBase.setPointerCapture(e.pointerId); } catch {} updJoy(e); });
+    joyBase.addEventListener('pointermove', e => { if (e.pointerId === jId) updJoy(e); });
+    const endJ = e => { if (e.pointerId !== jId) return; jId = null; aimMag = 0; joyKnob.style.transform = 'translate(0,0)'; };
+    joyBase.addEventListener('pointerup', endJ); joyBase.addEventListener('pointercancel', endJ);
+
+    const bSp = document.getElementById('btnSplit'), bEj = document.getElementById('btnEject');
+    bSp.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    bSp.addEventListener('pointerdown', e => { e.preventDefault(); bSp.classList.add('pressed'); splitPlayer(); });
+    bSp.addEventListener('pointerup', () => bSp.classList.remove('pressed'));
+    bEj.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    bEj.addEventListener('pointerdown', e => { e.preventDefault(); bEj.classList.add('pressed'); ejectMass(); });
+    bEj.addEventListener('pointerup', () => bEj.classList.remove('pressed'));
+
+    function startGame() {
+      mode = 'play'; cells = []; foods = []; viruses = []; kills = 0; maxMass = 32;
+      cells.push({ id: 'p0', owner: 'player', isPlayer: true, name: 'SEN', col: '#38bdf8', x: 0, y: 0, vx: 0, vy: 0, mass: 32, mergeTimer: 0 });
+      for (let i = 0; i < 16; i++) spawnBot(i);
+      for (let i = 0; i < 320; i++) spawnFood();
+      for (let i = 0; i < 10; i++) {
+        viruses.push({ x: (Math.random()-0.5)*WORLD*1.65, y: (Math.random()-0.5)*WORLD*1.65, r: 44 });
+      }
+      startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden');
+      hud.classList.remove('hidden'); touchControls.classList.remove('hidden');
+    }
+    document.getElementById('btnPlay').onclick = startGame;
+    document.getElementById('btnRetry').onclick = startGame;
+
+    let lbTick = 0, last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - last) / 1000, 0.045); last = now;
+
+      if (mode === 'play') {
+        while (foods.length < 320) spawnFood();
+        while (cells.filter(c => !c.isPlayer).length < 15) spawnBot(Math.floor(Math.random()*999));
+
+        // Update ejected foods
+        for (const f of foods) {
+          if (f.vx || f.vy) {
+            f.x = Math.max(-WORLD, Math.min(WORLD, f.x + f.vx * dt));
+            f.y = Math.max(-WORLD, Math.min(WORLD, f.y + f.vy * dt));
+            f.vx *= (1 - dt * 4); f.vy *= (1 - dt * 4);
+          }
+        }
+
+        // Update cells
+        for (const c of cells) {
+          if (c.mergeTimer > 0) c.mergeTimer -= dt;
+          const sp = Math.max(85, 255 - Math.sqrt(c.mass) * 7.5);
+          if (c.isPlayer) {
+            c.x += (Math.cos(aimAng) * sp * aimMag + c.vx) * dt;
+            c.y += (Math.sin(aimAng) * sp * aimMag + c.vy) * dt;
+          } else {
+            c.aiT -= dt;
+            if (c.aiT <= 0) {
+              c.aiT = 0.6 + Math.random() * 0.9;
+              // Chase smaller neighbor or flee bigger one
+              let bestA = c.aiAng + (Math.random()-0.5)*1.4;
+              for (const o of cells) {
+                if (o === c) continue;
+                const d = Math.hypot(o.x - c.x, o.y - c.y);
+                if (d < 340) {
+                  if (o.mass > c.mass * 1.18) { bestA = Math.atan2(c.y - o.y, c.x - o.x); break; }
+                  if (c.mass > o.mass * 1.22) { bestA = Math.atan2(o.y - c.y, o.x - c.x); break; }
+                }
+              }
+              c.aiAng = bestA;
+            }
+            c.x += (Math.cos(c.aiAng) * sp * 0.85 + c.vx) * dt;
+            c.y += (Math.sin(c.aiAng) * sp * 0.85 + c.vy) * dt;
+          }
+          c.vx *= (1 - dt * 5); c.vy *= (1 - dt * 5);
+          c.x = Math.max(-WORLD, Math.min(WORLD, c.x));
+          c.y = Math.max(-WORLD, Math.min(WORLD, c.y));
+
+          // Eat food
+          const r = massToR(c.mass);
+          for (let i = foods.length - 1; i >= 0; i--) {
+            const f = foods[i];
+            if (Math.hypot(f.x - c.x, f.y - c.y) < r + f.r * 0.5) {
+              c.mass += f.val;
+              if (c.isPlayer) sfx(620 + Math.random()*220, 0.05, 'sine', 0.04);
+              foods.splice(i, 1);
+            }
+          }
+
+          // Virus split if bigger than virus!
+          if (c.mass > 110) {
+            for (const v of viruses) {
+              if (Math.hypot(v.x - c.x, v.y - c.y) < r * 0.85) {
+                v.x = (Math.random()-0.5)*WORLD*1.65; v.y = (Math.random()-0.5)*WORLD*1.65;
+                const pieces = c.isPlayer ? Math.min(4, 8 - cells.filter(k=>k.isPlayer).length) : 2;
+                if (pieces > 0) {
+                  c.mass *= 0.45; c.mergeTimer = 10;
+                  for (let p = 0; p < pieces; p++) {
+                    const a = (p / pieces) * Math.PI * 2;
+                    cells.push({
+                      id: 'v_' + Math.random(), owner: c.owner, isPlayer: c.isPlayer, name: c.name, col: c.col,
+                      x: c.x + Math.cos(a)*20, y: c.y + Math.sin(a)*20,
+                      vx: Math.cos(a)*420, vy: Math.sin(a)*420, mass: c.mass * 0.5, mergeTimer: 10, aiAng: a, aiT: 0.5
+                    });
+                  }
+                  if (c.isPlayer) sfx(180, 0.22, 'sawtooth', 0.14, 70);
+                }
+                break;
+              }
+            }
+          }
+        }
+
+        // Cell-to-cell merging (same owner) & eating!
+        for (let i = cells.length - 1; i >= 0; i--) {
+          const a = cells[i]; if (!a) continue;
+          const ra = massToR(a.mass);
+          for (let j = cells.length - 1; j >= 0; j--) {
+            if (i === j || !cells[j]) continue;
+            const b = cells[j];
+            const rb = massToR(b.mass);
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (a.owner === b.owner) {
+              if (a.mergeTimer <= 0 && b.mergeTimer <= 0 && d < (ra + rb) * 0.55) {
+                a.mass += b.mass; cells.splice(j, 1); if (j < i) i--;
+              } else if (d < ra + rb && d > 0.1) {
+                const push = ((ra + rb) - d) * 0.12;
+                const ang = Math.atan2(b.y - a.y, b.x - a.x);
+                b.x += Math.cos(ang)*push; b.y += Math.sin(ang)*push;
+              }
+            } else if (a.mass > b.mass * 1.15 && d < ra - rb * 0.35) {
+              a.mass += b.mass * 0.88;
+              if (a.isPlayer) { kills++; sfx(440, 0.16, 'triangle', 0.13, 920); }
+              cells.splice(j, 1); if (j < i) i--;
+            }
+          }
+        }
+
+        const mine = cells.filter(c => c.isPlayer);
+        if (mine.length === 0) {
+          mode = 'over';
+          if (maxMass > best) { best = Math.floor(maxMass); localStorage.setItem('jupki_agar_best', String(best)); }
+          document.getElementById('ovMass').textContent = Math.floor(maxMass);
+          document.getElementById('ovBest').textContent = best;
+          hud.classList.add('hidden'); touchControls.classList.add('hidden'); overOverlay.classList.remove('hidden');
+          sfx(150, 0.3, 'sawtooth', 0.15, 45);
+        } else {
+          let totM = 0, cx = 0, cy = 0;
+          for (const c of mine) { totM += c.mass; cx += c.x * c.mass; cy += c.y * c.mass; }
+          cx /= totM; cy /= totM;
+          maxMass = Math.max(maxMass, totM);
+          cam.x += (cx - cam.x) * Math.min(1, dt * 7);
+          cam.y += (cy - cam.y) * Math.min(1, dt * 7);
+          const targetZ = Math.max(0.45, Math.min(1.05, 1.18 - Math.sqrt(totM) * 0.022));
+          cam.zoom += (targetZ - cam.zoom) * Math.min(1, dt * 3);
+          document.getElementById('uiMass').textContent = Math.floor(totM);
+          document.getElementById('uiKills').textContent = kills;
+
+          lbTick -= dt;
+          if (lbTick <= 0) {
+            lbTick = 0.5;
+            const totals = new Map();
+            for (const c of cells) totals.set(c.name, (totals.get(c.name) || 0) + c.mass);
+            const sorted = [...totals.entries()].sort((a,b) => b[1] - a[1]).slice(0, 5);
+            document.getElementById('uiLb').innerHTML = sorted.map(([n, m], idx) =>
+              `<div class="${n==='SEN'?'me':''}"><span>${idx+1}. ${n}</span><span>${Math.floor(m)}</span></div>`
+            ).join('');
+          }
+        }
+      }
+
+      // Render Bio Petri Grid + Glowing Cells + Spiky Viruses
+      ctx.fillStyle = '#070e21'; ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(W/2, H/2);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      // Subtle glowing lab grid
+      ctx.strokeStyle = 'rgba(56,189,248,0.09)'; ctx.lineWidth = 1.5;
+      const step = 90;
+      const sx = Math.floor((cam.x - W/cam.zoom) / step) * step;
+      const ex = cam.x + W/cam.zoom;
+      const sy = Math.floor((cam.y - H/cam.zoom) / step) * step;
+      const ey = cam.y + H/cam.zoom;
+      ctx.beginPath();
+      for (let x = Math.max(-WORLD, sx); x <= Math.min(WORLD, ex); x += step) { ctx.moveTo(x, -WORLD); ctx.lineTo(x, WORLD); }
+      for (let y = Math.max(-WORLD, sy); y <= Math.min(WORLD, ey); y += step) { ctx.moveTo(-WORLD, y); ctx.lineTo(WORLD, y); }
+      ctx.stroke();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6; ctx.strokeRect(-WORLD, -WORLD, WORLD*2, WORLD*2);
+
+      // Foods
+      for (const f of foods) {
+        ctx.fillStyle = f.col;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
+      }
+
+      // Cells sorted by mass
+      const drawOrder = [...cells].sort((a,b) => a.mass - b.mass);
+      for (const c of drawOrder) {
+        const r = massToR(c.mass);
+        const grad = ctx.createRadialGradient(c.x - r*0.28, c.y - r*0.28, r*0.1, c.x, c.y, r);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.22, c.col);
+        grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = c.col; ctx.lineWidth = 3.5; ctx.stroke();
+
+        // Expressive eyes facing movement!
+        const a = c.isPlayer ? aimAng : (c.aiAng || 0);
+        const eo = r * 0.28;
+        for (const side of [-0.45, 0.45]) {
+          const ex = c.x + Math.cos(a + side) * eo, ey = c.y + Math.sin(a + side) * eo;
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, Math.max(3, r*0.15), 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(ex + Math.cos(a)*r*0.05, ey + Math.sin(a)*r*0.05, Math.max(1.8, r*0.08), 0, Math.PI*2); ctx.fill();
+        }
+        ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.max(11, Math.min(24, r*0.36))}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(c.name, c.x, c.y + r * 0.22);
+      }
+
+      // Spiky Green Split-Viruses
+      for (const v of viruses) {
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.82)'; ctx.strokeStyle = '#86efac'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i < 28; i++) {
+          const a = (i / 28) * Math.PI * 2 + now * 0.0005;
+          const rr = i % 2 === 0 ? v.r + 8 : v.r - 4;
+          const vx = v.x + Math.cos(a)*rr, vy = v.y + Math.sin(a)*rr;
+          i === 0 ? ctx.moveTo(vx, vy) : ctx.lineTo(vx, vy);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+  <script>
+    (function(){ const s = e => { e.preventDefault(); return false; };
+      window.addEventListener('contextmenu', s, { passive: false });
+      window.addEventListener('selectstart', s, { passive: false });
+      document.addEventListener('dragstart', s, { passive: false });
+      document.addEventListener('gesturestart', s, { passive: false });
+    })();
+  </script>
+</body>
+</html>

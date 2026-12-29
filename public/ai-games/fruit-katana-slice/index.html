@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Fruit Katana Slice — Jupki Stüdyo</title>
+  <link rel="icon" href="/favicon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #2c1810; color: #fff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 12px; left: 14px; right: 14px; z-index: 10; display: flex; justify-content: space-between; pointer-events: none; }
+    .hg { display: flex; gap: 8px; align-items: center; }
+    .pill { background: rgba(28, 16, 10, 0.78); backdrop-filter: blur(8px); border: 1px solid rgba(251,191,36,0.38); border-radius: 14px; padding: 6px 13px; display: flex; flex-direction: column; pointer-events: auto; }
+    .pill .lbl { font-size: 10px; color: #fde68a; font-weight: 800; }
+    .pill .val { font-size: 17px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .icon-btn { width: 38px; height: 38px; padding: 0; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; color: #fff; }
+    .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(24, 12, 6, 0.72); backdrop-filter: blur(5px); }
+    .card { width: 100%; max-width: 400px; background: rgba(38, 22, 12, 0.94); border: 1px solid rgba(251,191,36,0.42); border-radius: 24px; padding: 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .card h1 { font-size: 27px; font-weight: 900; margin-bottom: 8px; background: linear-gradient(135deg, #fff, #fde047, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .card p { font-size: 13px; color: #e2e8f0; margin-bottom: 16px; line-height: 1.45; }
+    .cta { width: 100%; border: none; border-radius: 16px; padding: 14px; background: linear-gradient(135deg, #ef4444, #f97316); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) { .hud { left: 76px; right: 10px; top: 10px; } }
+    .hidden { display: none !important; }
+    *, *::before, *::after, html, body, button, span, div, canvas {
+      -webkit-user-select: none !important; -moz-user-select: none !important; user-select: none !important;
+      -webkit-touch-callout: none !important; -webkit-user-drag: none !important; -webkit-tap-highlight-color: transparent !important;
+    }
+    button { touch-action: manipulation; }
+    button * { pointer-events: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud hidden" id="hud">
+    <div class="hg">
+      <div class="pill"><span class="lbl">SKOR</span><span class="val" id="uiScore">0</span></div>
+      <div class="pill"><span class="lbl">CAN</span><span class="val" id="uiLives">❤️❤️❤️</span></div>
+    </div>
+    <div class="hg">
+      <div class="pill"><span class="lbl">REKOR</span><span class="val" id="uiBest">0</span></div>
+      <button class="pill icon-btn" id="btnMute" aria-label="Ses">🔊</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <h1>🍉 FRUIT KATANA SLICE</h1>
+      <p>Katananı savur, havada uçan meyveleri tek hamlede dilimleyerek kombo puanları topla! Dumanlı bombalardan sakın!</p>
+      <button class="cta" id="btnPlay">DOJOYA GİR</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="overOverlay">
+    <div class="card">
+      <h1>💥 KESİM BİTTİ!</h1>
+      <p id="ovMsg">Müthiş katana refleksleri!</p>
+      <button class="cta" id="btnRetry">TEKRAR KES</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const hud = document.getElementById('hud');
+    const startOverlay = document.getElementById('startOverlay');
+    const overOverlay = document.getElementById('overOverlay');
+    let W = 0, H = 0, dpr = 1;
+    function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; canvas.width = W*dpr; canvas.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    window.addEventListener('resize', resize); resize();
+
+    let muted = false, actx = null;
+    function sfx(f, d, t='sine', v=0.1, sl=null) {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const o = actx.createOscillator(), g = actx.createGain(), now = actx.currentTime;
+        o.type = t; o.frequency.setValueAtTime(f, now);
+        if (sl) o.frequency.exponentialRampToValueAtTime(sl, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
+        o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + d);
+      } catch {}
+    }
+    document.getElementById('btnMute').onclick = () => { muted = !muted; document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊'; };
+
+    const FRUITS = [
+      { outer: '#15803d', inner: '#ef4444', r: 36, pts: 10 }, // Watermelon
+      { outer: '#ea580c', inner: '#fb923c', r: 28, pts: 10 }, // Orange
+      { outer: '#ca8a04', inner: '#fde047', r: 31, pts: 15 }, // Pineapple
+      { outer: '#65a30d', inner: '#bef264', r: 26, pts: 12 }, // Kiwi
+      { outer: '#be185d', inner: '#fbcfe8', r: 30, pts: 20 }, // Dragonfruit
+    ];
+
+    let mode = 'menu', score = 0, lives = 3, best = Number(localStorage.getItem('jupki_katana_best') || 0);
+    let items = [], halves = [], splashes = [], stains = [], trail = [], popups = [];
+    let slicing = false, spawnT = 0, comboCount = 0, comboTimer = 0;
+
+    function spawnWave() {
+      const cnt = 2 + Math.floor(Math.random() * 3) + (score > 200 ? 1 : 0);
+      for (let i = 0; i < cnt; i++) {
+        const isBomb = Math.random() < 0.16;
+        const spec = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+        const x = W * 0.16 + Math.random() * W * 0.68;
+        items.push({
+          x, y: H + 40 + i * 24,
+          vx: (W * 0.5 - x) * (0.45 + Math.random() * 0.55) + (Math.random()-0.5)*140,
+          vy: -(Math.sqrt(H * 1.48 * 760) * (0.86 + Math.random() * 0.18)),
+          rot: Math.random() * 6.28, vr: (Math.random()-0.5) * 5,
+          isBomb, spec, r: isBomb ? 30 : spec.r, sliced: false
+        });
+      }
+    }
+
+    function startGame() {
+      mode = 'play'; score = 0; lives = 3; items = []; halves = []; splashes = []; stains = []; trail = []; popups = [];
+      spawnT = 0.35;
+      document.getElementById('uiScore').textContent = '0';
+      document.getElementById('uiLives').textContent = '❤️❤️❤️';
+      document.getElementById('uiBest').textContent = best;
+      startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden'); hud.classList.remove('hidden');
+    }
+    document.getElementById('btnPlay').onclick = startGame;
+    document.getElementById('btnRetry').onclick = startGame;
+
+    function addTrail(x, y) {
+      trail.push({ x, y, life: 0.18 });
+      if (trail.length > 2) {
+        const prev = trail[trail.length - 2];
+        checkSlice(prev.x, prev.y, x, y);
+      }
+    }
+    canvas.addEventListener('pointerdown', e => { if (mode !== 'play') return; e.preventDefault(); slicing = true; trail = []; addTrail(e.clientX, e.clientY); });
+    window.addEventListener('pointermove', e => { if (slicing && mode === 'play') addTrail(e.clientX, e.clientY); });
+    window.addEventListener('pointerup', () => { slicing = false; });
+
+    function endGame(reason) {
+      mode = 'over';
+      if (score > best) { best = score; localStorage.setItem('jupki_katana_best', String(best)); }
+      document.getElementById('ovMsg').textContent = `${reason} • Skorun: ${score} • Rekor: ${best}`;
+      hud.classList.add('hidden'); overOverlay.classList.remove('hidden');
+    }
+
+    function checkSlice(x1, y1, x2, y2) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      for (const it of items) {
+        if (it.sliced) continue;
+        const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1;
+        const t = Math.max(0, Math.min(1, ((it.x - x1)*dx + (it.y - y1)*dy) / l2));
+        const d = Math.hypot(it.x - (x1 + t*dx), it.y - (y1 + t*dy));
+        if (d < it.r + 8) {
+          it.sliced = true;
+          if (it.isBomb) {
+            sfx(110, 0.4, 'sawtooth', 0.22, 32);
+            for (let k = 0; k < 28; k++) { const a = Math.random()*6.28, sp = 90+Math.random()*320; splashes.push({ x: it.x, y: it.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, col: k%2?'#f97316':'#fde047', r: 7, life: 0.7 }); }
+            endGame('💣 Bombaya vurdun!');
+            return;
+          }
+          score += it.spec.pts;
+          comboCount++; comboTimer = 0.24;
+          document.getElementById('uiScore').textContent = score;
+          sfx(560 + Math.random()*280, 0.1, 'triangle', 0.11, 980);
+          stains.push({ x: it.x, y: it.y, r: it.r * 1.1, col: it.spec.inner, a: 0.34 });
+          if (stains.length > 14) stains.shift();
+          for (const side of [-1, 1]) {
+            halves.push({
+              x: it.x, y: it.y, vx: it.vx + Math.cos(ang + side*1.4)*140, vy: it.vy - 60,
+              rot: ang, vr: side * 5, side, spec: it.spec, r: it.r
+            });
+          }
+          for (let k = 0; k < 12; k++) {
+            const a = Math.random()*6.28, sp = 70+Math.random()*240;
+            splashes.push({ x: it.x, y: it.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, col: it.spec.inner, r: 4+Math.random()*4, life: 0.55 });
+          }
+        }
+      }
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - last) / 1000, 0.045); last = now;
+
+      if (mode === 'play') {
+        spawnT -= dt;
+        if (spawnT <= 0) { spawnWave(); spawnT = Math.max(0.95, 1.85 - score * 0.0015); }
+        if (comboTimer > 0) {
+          comboTimer -= dt;
+          if (comboTimer <= 0) {
+            if (comboCount >= 3) {
+              const bonus = comboCount * 15;
+              score += bonus; document.getElementById('uiScore').textContent = score;
+              popups.push({ x: W*0.5, y: H*0.35, txt: `⚡ ${comboCount}x KOMBO +${bonus}!`, life: 1.0 });
+              sfx(840, 0.18, 'sine', 0.14, 1340);
+            }
+            comboCount = 0;
+          }
+        }
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.vy += 760 * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.rot += it.vr * dt;
+          if (it.sliced) { items.splice(i, 1); continue; }
+          if (it.y > H + 75 && it.vy > 0) {
+            if (!it.isBomb) {
+              lives--;
+              document.getElementById('uiLives').textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+              sfx(160, 0.18, 'sawtooth', 0.1, 80);
+              if (lives <= 0) endGame('🍉 3 meyve kaçırdın!');
+            }
+            items.splice(i, 1);
+          }
+        }
+      }
+      for (let i = halves.length - 1; i >= 0; i--) { const h = halves[i]; h.vy += 840*dt; h.x += h.vx*dt; h.y += h.vy*dt; h.rot += h.vr*dt; if (h.y > H + 80) halves.splice(i, 1); }
+      for (let i = splashes.length - 1; i >= 0; i--) { const p = splashes[i]; p.life -= dt; p.vy += 500*dt; p.x += p.vx*dt; p.y += p.vy*dt; if (p.life <= 0) splashes.splice(i, 1); }
+      for (let i = trail.length - 1; i >= 0; i--) { trail[i].life -= dt; if (trail[i].life <= 0) trail.splice(i, 1); }
+      for (let i = popups.length - 1; i >= 0; i--) { popups[i].life -= dt; popups[i].y -= 36*dt; if (popups[i].life <= 0) popups.splice(i, 1); }
+
+      // Warm Dojo Wood Plank Background
+      const bg = ctx.createRadialGradient(W/2, H/2, 60, W/2, H/2, Math.max(W, H)*0.75);
+      bg.addColorStop(0, '#5c3317'); bg.addColorStop(1, '#261207');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 3;
+      for (let x = 0; x < W; x += 96) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+
+      // Juice Stains on wood wall
+      for (const st of stains) {
+        ctx.fillStyle = st.col; ctx.globalAlpha = st.a;
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Sliced Fruit Halves
+      for (const h of halves) {
+        ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.rot);
+        ctx.beginPath(); ctx.arc(0, 0, h.r, h.side > 0 ? 0 : Math.PI, h.side > 0 ? Math.PI : Math.PI*2); ctx.closePath();
+        ctx.fillStyle = h.spec.outer; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, h.r * 0.82, h.side > 0 ? 0 : Math.PI, h.side > 0 ? Math.PI : Math.PI*2); ctx.closePath();
+        ctx.fillStyle = h.spec.inner; ctx.fill();
+        ctx.restore();
+      }
+
+      // Whole Fruits & Bombs
+      for (const it of items) {
+        ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+        if (it.isBomb) {
+          const g = ctx.createRadialGradient(-8,-8,3,0,0,it.r);
+          g.addColorStop(0,'#475569'); g.addColorStop(1,'#090d16');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,it.r,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, -it.r - 4, 6 + Math.sin(now*0.03)*2, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#ef4444'; ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💣', 0, 2);
+        } else {
+          const g = ctx.createRadialGradient(-it.r*0.3, -it.r*0.3, 4, 0, 0, it.r);
+          g.addColorStop(0, '#fff'); g.addColorStop(0.24, it.spec.inner); g.addColorStop(1, it.spec.outer);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,it.r,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle = it.spec.outer; ctx.lineWidth = 5; ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Splashes
+      for (const p of splashes) { ctx.fillStyle = p.col; ctx.globalAlpha = Math.min(1, p.life*2); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+
+      // Glowing Katana Blade Trail
+      if (trail.length > 1) {
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 16;
+        for (let i = 1; i < trail.length; i++) {
+          const a = trail[i-1], b = trail[i];
+          ctx.strokeStyle = `rgba(224, 242, 254, ${b.life * 5})`;
+          ctx.lineWidth = b.life * 48;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      for (const p of popups) { ctx.fillStyle = '#fde047'; ctx.font = '900 24px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.txt, p.x, p.y); }
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+  <script>
+    (function(){ const s = e => { e.preventDefault(); return false; };
+      window.addEventListener('contextmenu', s, { passive: false });
+      window.addEventListener('selectstart', s, { passive: false });
+      document.addEventListener('dragstart', s, { passive: false });
+      document.addEventListener('gesturestart', s, { passive: false });
+    })();
+  </script>
+</body>
+</html>

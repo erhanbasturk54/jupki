@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Neon Pinball Deluxe — Jupki Stüdyo</title>
+  <link rel="icon" href="/favicon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #090617; color: #fff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 12px; left: 14px; right: 14px; z-index: 10; display: flex; justify-content: space-between; pointer-events: none; }
+    .hg { display: flex; gap: 8px; align-items: center; }
+    .pill { background: rgba(15, 10, 35, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(236,72,153,0.4); border-radius: 14px; padding: 6px 13px; display: flex; flex-direction: column; pointer-events: auto; }
+    .pill .lbl { font-size: 10px; color: #f472b6; font-weight: 800; }
+    .pill .val { font-size: 17px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .icon-btn { width: 38px; height: 38px; padding: 0; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; color: #fff; }
+    .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(8, 5, 22, 0.72); backdrop-filter: blur(5px); }
+    .card { width: 100%; max-width: 400px; background: rgba(18, 12, 42, 0.92); border: 1px solid rgba(236,72,153,0.4); border-radius: 24px; padding: 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+    .card h1 { font-size: 27px; font-weight: 900; margin-bottom: 8px; background: linear-gradient(135deg, #38bdf8, #f472b6, #facc15); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .card p { font-size: 13px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.45; }
+    .cta { width: 100%; border: none; border-radius: 16px; padding: 14px; background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 10px 26px rgba(236,72,153,0.45); }
+    .touch-controls { position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 14; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+    .tbtn { width: 84px; height: 64px; border-radius: 18px; background: rgba(24, 16, 54, 0.78); border: 2px solid rgba(56,189,248,0.6); color: #fff; font-size: 13px; font-weight: 900; pointer-events: auto; touch-action: none; }
+    .tbtn.r { border-color: rgba(244,114,182,0.7); }
+    .tbtn.launch { width: 66px; height: 66px; border-radius: 50%; background: linear-gradient(135deg, #f97316, #ec4899); border-color: #fde68a; font-size: 11px; }
+    .tbtn.pressed { transform: scale(0.93); filter: brightness(1.25); }
+    @media (hover: hover) and (pointer: fine) { .touch-controls { display: none !important; } }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) { .hud { left: 76px; right: 10px; top: 10px; } }
+    .hidden { display: none !important; }
+    *, *::before, *::after, html, body, button, span, div, canvas {
+      -webkit-user-select: none !important; -moz-user-select: none !important; user-select: none !important;
+      -webkit-touch-callout: none !important; -webkit-user-drag: none !important; -webkit-tap-highlight-color: transparent !important;
+    }
+    button { touch-action: manipulation; }
+    button * { pointer-events: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud hidden" id="hud">
+    <div class="hg">
+      <div class="pill"><span class="lbl">SKOR</span><span class="val" id="uiScore">0</span></div>
+      <div class="pill"><span class="lbl">TOP</span><span class="val" id="uiBalls">●●●</span></div>
+    </div>
+    <div class="hg">
+      <div class="pill"><span class="lbl">REKOR</span><span class="val" id="uiBest">0</span></div>
+      <button class="pill icon-btn" id="btnMute" aria-label="Ses">🔊</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <h1>⚡ NEON PINBALL DELUXE</h1>
+      <p>Krom çelik topu fırlat, parlayan neon tamponlardan yüksek kombo puanları topla ve paletlerle topu oyunda tut!</p>
+      <button class="cta" id="btnPlay">MASAYI BAŞLAT</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="overOverlay">
+    <div class="card">
+      <h1>🏁 OYUN BİTTİ!</h1>
+      <p id="ovMsg">Harika refleksler! Rekorunu kırmaya hazır mısın?</p>
+      <button class="cta" id="btnRetry">TEKRAR OYNA</button>
+    </div>
+  </div>
+
+  <div class="touch-controls hidden" id="touchControls">
+    <button class="tbtn" id="btnFL">◀ SOL</button>
+    <button class="tbtn launch" id="btnLaunch">🚀<br>FIRLAT</button>
+    <button class="tbtn r" id="btnFR">SAĞ ▶</button>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const hud = document.getElementById('hud');
+    const startOverlay = document.getElementById('startOverlay');
+    const overOverlay = document.getElementById('overOverlay');
+    const touchControls = document.getElementById('touchControls');
+    let W = 0, H = 0, dpr = 1;
+    function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; canvas.width = W*dpr; canvas.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    window.addEventListener('resize', resize); resize();
+
+    let muted = false, actx = null;
+    function sfx(f, d, t='sine', v=0.1, sl=null) {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const o = actx.createOscillator(), g = actx.createGain(), now = actx.currentTime;
+        o.type = t; o.frequency.setValueAtTime(f, now);
+        if (sl) o.frequency.exponentialRampToValueAtTime(sl, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
+        o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + d);
+      } catch {}
+    }
+    document.getElementById('btnMute').onclick = () => { muted = !muted; document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊'; };
+
+    // Logical table coordinates: 440 x 720
+    const TW = 440, TH = 720;
+    const BUMPERS = [
+      { x: 155, y: 210, r: 28, pts: 150, col: '#ec4899', hit: 0 },
+      { x: 265, y: 210, r: 28, pts: 150, col: '#38bdf8', hit: 0 },
+      { x: 210, y: 300, r: 32, pts: 250, col: '#facc15', hit: 0 },
+      { x: 120, y: 375, r: 20, pts: 100, col: '#a855f7', hit: 0 },
+      { x: 300, y: 375, r: 20, pts: 100, col: '#22c55e', hit: 0 },
+    ];
+    const WALLS = [
+      // Outer left, top arch & right lane divider
+      [28, 70, 28, 565], [28, 565, 118, 622],
+      [382, 165, 382, 565], [382, 565, 292, 622],
+      [414, 70, 414, 690], [28, 70, 120, 24], [120, 24, 320, 24], [320, 24, 414, 70],
+      // Slingshot triangles near flippers
+      [68, 490, 68, 550], [68, 550, 116, 578], [116, 578, 68, 490],
+      [342, 490, 342, 550], [342, 550, 294, 578], [294, 578, 342, 490],
+    ];
+
+    let mode = 'menu', score = 0, ballsLeft = 3, best = Number(localStorage.getItem('jupki_pinball_best') || 0);
+    let ball = { x: 398, y: 650, vx: 0, vy: 0, r: 12, inLane: true };
+    let flL = { x: 120, y: 625, len: 74, ang: 0.42, target: 0.42, prev: 0.42 };
+    let flR = { x: 290, y: 625, len: 74, ang: Math.PI - 0.42, target: Math.PI - 0.42, prev: Math.PI - 0.42 };
+    let inp = { l: false, r: false };
+    let sparks = [];
+
+    function spawnSparks(x, y, col, n = 10) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random()*6.28, sp = 60 + Math.random()*220;
+        sparks.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, col, life: 0.35 });
+      }
+    }
+
+    function launchBall() {
+      if (mode !== 'play' || !ball.inLane) return;
+      ball.vy = -(960 + Math.random() * 140);
+      ball.vx = -35;
+      ball.inLane = false;
+      sfx(240, 0.18, 'sawtooth', 0.12, 680);
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyZ') { if (!inp.l) sfx(210, 0.05, 'triangle', 0.06, 360); inp.l = true; }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'Slash') { if (!inp.r) sfx(210, 0.05, 'triangle', 0.06, 360); inp.r = true; }
+      if (e.code === 'Space' || e.code === 'ArrowDown') { e.preventDefault(); launchBall(); }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyZ') inp.l = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'Slash') inp.r = false;
+    });
+
+    function bindF(id, side) {
+      const el = document.getElementById(id);
+      const dn = e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} el.classList.add('pressed'); if (!inp[side]) sfx(210, 0.05, 'triangle', 0.06, 360); inp[side] = true; };
+      const up = e => { e.preventDefault(); el.classList.remove('pressed'); inp[side] = false; };
+      el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+      el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    }
+    bindF('btnFL', 'l'); bindF('btnFR', 'r');
+    const bL = document.getElementById('btnLaunch');
+    bL.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    bL.addEventListener('pointerdown', e => { e.preventDefault(); launchBall(); });
+
+    function resetBall() {
+      ball = { x: 398, y: 650, vx: 0, vy: 0, r: 12, inLane: true };
+    }
+    function startGame() {
+      mode = 'play'; score = 0; ballsLeft = 3;
+      resetBall();
+      document.getElementById('uiScore').textContent = '0';
+      document.getElementById('uiBalls').textContent = '●●●';
+      document.getElementById('uiBest').textContent = best.toLocaleString('tr-TR');
+      startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden');
+      hud.classList.remove('hidden'); touchControls.classList.remove('hidden');
+      // Auto-launch first ball after 0.55s so action starts right away!
+      setTimeout(() => { if (mode === 'play' && ball.inLane) launchBall(); }, 550);
+    }
+    document.getElementById('btnPlay').onclick = startGame;
+    document.getElementById('btnRetry').onclick = startGame;
+
+    function collideSegment(x1, y1, x2, y2, bounce = 0.82, extraVy = 0) {
+      const dx = x2 - x1, dy = y2 - y1, len2 = dx*dx + dy*dy || 1;
+      const t = Math.max(0, Math.min(1, ((ball.x - x1)*dx + (ball.y - y1)*dy) / len2));
+      const px = x1 + t * dx, py = y1 + t * dy;
+      const dist = Math.hypot(ball.x - px, ball.y - py);
+      if (dist < ball.r + 3 && dist > 0.001) {
+        const nx = (ball.x - px) / dist, ny = (ball.y - py) / dist;
+        ball.x = px + nx * (ball.r + 3.5);
+        ball.y = py + ny * (ball.r + 3.5);
+        const vn = ball.vx * nx + ball.vy * ny;
+        if (vn < 0 || extraVy !== 0) {
+          ball.vx -= (1 + bounce) * vn * nx;
+          ball.vy -= (1 + bounce) * vn * ny;
+          if (extraVy !== 0) {
+            ball.vy = Math.min(ball.vy, -620) - Math.abs(extraVy);
+            ball.vx += nx * 160;
+            spawnSparks(px, py, '#38bdf8', 7);
+          }
+        }
+        return true;
+      }
+      return false;
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - last) / 1000, 0.032); last = now;
+
+      if (mode === 'play') {
+        flL.prev = flL.ang; flR.prev = flR.ang;
+        flL.target = inp.l ? -0.48 : 0.42;
+        flR.target = inp.r ? Math.PI + 0.48 : Math.PI - 0.42;
+        flL.ang += (flL.target - flL.ang) * Math.min(1, dt * 28);
+        flR.ang += (flR.target - flR.ang) * Math.min(1, dt * 28);
+
+        if (!ball.inLane) {
+          const steps = 4;
+          const sdt = dt / steps;
+          for (let s = 0; s < steps; s++) {
+            ball.vy += 880 * sdt;
+            ball.x += ball.vx * sdt;
+            ball.y += ball.vy * sdt;
+
+            // Keep inside launch corridor if right of x=382 and below y=165
+            for (const [x1, y1, x2, y2] of WALLS) collideSegment(x1, y1, x2, y2, 0.78);
+
+            // Bumpers
+            for (const b of BUMPERS) {
+              const d = Math.hypot(ball.x - b.x, ball.y - b.y);
+              if (d < ball.r + b.r) {
+                const nx = (ball.x - b.x) / (d || 1), ny = (ball.y - b.y) / (d || 1);
+                ball.x = b.x + nx * (ball.r + b.r + 1);
+                ball.y = b.y + ny * (ball.r + b.r + 1);
+                const sp = Math.max(520, Math.hypot(ball.vx, ball.vy) * 1.12);
+                ball.vx = nx * Math.min(920, sp);
+                ball.vy = ny * Math.min(920, sp);
+                b.hit = 1;
+                score += b.pts;
+                document.getElementById('uiScore').textContent = score.toLocaleString('tr-TR');
+                spawnSparks(ball.x, ball.y, b.col, 14);
+                sfx(480 + b.pts, 0.11, 'triangle', 0.12, 880 + b.pts);
+              }
+            }
+
+            // Flippers
+            const lKick = (flL.ang < flL.prev - 0.02) ? 260 : 0;
+            const rKick = (flR.ang > flR.prev + 0.02) ? 260 : 0;
+            collideSegment(flL.x, flL.y, flL.x + Math.cos(flL.ang)*flL.len, flL.y + Math.sin(flL.ang)*flL.len, 0.72, lKick);
+            collideSegment(flR.x, flR.y, flR.x + Math.cos(flR.ang)*flR.len, flR.y + Math.sin(flR.ang)*flR.len, 0.72, rKick);
+          }
+
+          // Clamp max speed & check drain
+          const curSp = Math.hypot(ball.vx, ball.vy);
+          if (curSp > 1150) { ball.vx = (ball.vx / curSp) * 1150; ball.vy = (ball.vy / curSp) * 1150; }
+          if (ball.y > TH + 24) {
+            ballsLeft--;
+            document.getElementById('uiBalls').textContent = '●'.repeat(Math.max(0, ballsLeft));
+            sfx(140, 0.28, 'sawtooth', 0.13, 55);
+            if (ballsLeft <= 0) {
+              mode = 'over';
+              if (score > best) { best = score; localStorage.setItem('jupki_pinball_best', String(best)); }
+              document.getElementById('ovMsg').textContent = `Skorun: ${score.toLocaleString('tr-TR')} • En İyi: ${best.toLocaleString('tr-TR')}`;
+              hud.classList.add('hidden'); touchControls.classList.add('hidden'); overOverlay.classList.remove('hidden');
+            } else {
+              resetBall();
+              setTimeout(() => { if (mode === 'play' && ball.inLane) launchBall(); }, 700);
+            }
+          }
+        }
+        for (const b of BUMPERS) b.hit = Math.max(0, b.hit - dt * 5);
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i]; sp.life -= dt;
+        sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+        if (sp.life <= 0) sparks.splice(i, 1);
+      }
+
+      // Render scaled centered neon pinball cabinet
+      ctx.fillStyle = '#070414'; ctx.fillRect(0, 0, W, H);
+      const scale = Math.min((W - 16) / TW, (H - 24) / TH);
+      const ox = (W - TW * scale) / 2, oy = (H - TH * scale) / 2;
+      ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale);
+
+      // Metallic glossy table surface
+      const bg = ctx.createLinearGradient(0, 0, 0, TH);
+      bg.addColorStop(0, '#160d33'); bg.addColorStop(0.5, '#0d102b'); bg.addColorStop(1, '#1a0a28');
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(18, 14, TW - 36, TH - 28, 32); ctx.fill();
+      ctx.strokeStyle = 'rgba(56,189,248,0.45)'; ctx.lineWidth = 4; ctx.stroke();
+
+      // Subtle glowing arcade chevrons on table glass
+      ctx.strokeStyle = 'rgba(236,72,153,0.16)'; ctx.lineWidth = 3;
+      for (let y = 410; y <= 510; y += 34) {
+        ctx.beginPath(); ctx.moveTo(165, y); ctx.lineTo(210, y - 22); ctx.lineTo(255, y); ctx.stroke();
+      }
+
+      // Neon rails
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 12;
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of WALLS) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Glowing Bumpers
+      for (const b of BUMPERS) {
+        const rr = b.r + b.hit * 6;
+        ctx.shadowColor = b.col; ctx.shadowBlur = 18 + b.hit * 18;
+        const g = ctx.createRadialGradient(b.x - 6, b.y - 6, 4, b.x, b.y, rr);
+        g.addColorStop(0, '#fff'); g.addColorStop(0.45, b.col); g.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, rr, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(b.pts, b.x, b.y);
+      }
+
+      // Metallic Neon Flippers
+      for (const [fl, col] of [[flL, '#38bdf8'], [flR, '#f472b6']]) {
+        ctx.strokeStyle = col; ctx.lineWidth = 16; ctx.lineCap = 'round';
+        ctx.shadowColor = col; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.moveTo(fl.x, fl.y); ctx.lineTo(fl.x + Math.cos(fl.ang)*fl.len, fl.y + Math.sin(fl.ang)*fl.len); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Chrome Pinball
+      const bg2 = ctx.createRadialGradient(ball.x - 4, ball.y - 4, 2, ball.x, ball.y, ball.r);
+      bg2.addColorStop(0, '#ffffff'); bg2.addColorStop(0.4, '#cbd5e1'); bg2.addColorStop(1, '#334155');
+      ctx.fillStyle = bg2; ctx.shadowColor = '#e0f2fe'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Sparks
+      for (const sp of sparks) {
+        ctx.fillStyle = sp.col; ctx.globalAlpha = sp.life * 2.8;
+        ctx.fillRect(sp.x - 2.5, sp.y - 2.5, 5, 5);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+  <script>
+    (function(){ const s = e => { e.preventDefault(); return false; };
+      window.addEventListener('contextmenu', s, { passive: false });
+      window.addEventListener('selectstart', s, { passive: false });
+      document.addEventListener('dragstart', s, { passive: false });
+      document.addEventListener('gesturestart', s, { passive: false });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Castle Archer Defense — Jupki Stüdyo</title>
+  <link rel="icon" href="/favicon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #1c1427; color: #fff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 12px; left: 14px; right: 14px; z-index: 10; display: flex; justify-content: space-between; pointer-events: none; }
+    .hg { display: flex; gap: 8px; align-items: center; }
+    .pill { background: rgba(20, 14, 34, 0.78); backdrop-filter: blur(10px); border: 1px solid rgba(251,191,36,0.32); border-radius: 14px; padding: 6px 13px; display: flex; flex-direction: column; pointer-events: auto; }
+    .pill .lbl { font-size: 10px; color: #fbbf24; font-weight: 800; }
+    .pill .val { font-size: 16px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .hp-bar { width: 96px; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; margin-top: 3px; }
+    .hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ef4444, #22c55e); border-radius: 99px; }
+    .icon-btn { width: 38px; height: 38px; padding: 0; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; color: #fff; }
+    .skills { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 14; display: flex; gap: 10px; }
+    .sk-btn { background: rgba(15, 23, 42, 0.84); border: 2px solid rgba(251,191,36,0.6); border-radius: 16px; padding: 9px 14px; color: #fff; font-size: 12px; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+    .sk-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(14, 10, 26, 0.7); backdrop-filter: blur(5px); }
+    .card { width: 100%; max-width: 410px; background: rgba(22, 16, 38, 0.92); border: 1px solid rgba(251,191,36,0.35); border-radius: 24px; padding: 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .card h1 { font-size: 26px; font-weight: 900; margin-bottom: 8px; background: linear-gradient(135deg, #fff, #fde047, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .card p { font-size: 13px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.45; }
+    .cta { width: 100%; border: none; border-radius: 16px; padding: 14px; background: linear-gradient(135deg, #f59e0b, #dc2626); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) { .hud { left: 76px; right: 10px; top: 10px; } .hp-bar { width: 68px; } }
+    .hidden { display: none !important; }
+    *, *::before, *::after, html, body, button, span, div, canvas {
+      -webkit-user-select: none !important; -moz-user-select: none !important; user-select: none !important;
+      -webkit-touch-callout: none !important; -webkit-user-drag: none !important; -webkit-tap-highlight-color: transparent !important;
+    }
+    button { touch-action: manipulation; }
+    button * { pointer-events: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud hidden" id="hud">
+    <div class="hg">
+      <div class="pill"><span class="lbl">KALE CANI</span><div class="hp-bar"><div class="hp-fill" id="uiHp"></div></div></div>
+      <div class="pill"><span class="lbl">DALGA</span><span class="val" id="uiWave">1</span></div>
+      <div class="pill"><span class="lbl">ALTIN</span><span class="val" id="uiGold" style="color:#facc15">0</span></div>
+    </div>
+    <div class="hg">
+      <button class="pill icon-btn" id="btnMute" aria-label="Ses">🔊</button>
+    </div>
+  </div>
+
+  <div class="skills hidden" id="skills">
+    <button class="sk-btn" id="btnFireRain">🔥 Ateş Yağmuru <span style="color:#facc15">(50🟡)</span></button>
+    <button class="sk-btn" id="btnRepair">🛡️ Kaleyi Onar <span style="color:#facc15">(40🟡)</span></button>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <h1>🏹 CASTLE ARCHER DEFENSE</h1>
+      <p>Taş kaleni goblin şövalyeleri ve uçan ejderhalara karşı savun! Yayını ger, kritik kafa vuruşları yap ve Ateş Yağmuru ile orduyu durdur!</p>
+      <button class="cta" id="btnPlay">SAVUNMAYA BAŞLA</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="overOverlay">
+    <div class="card">
+      <h1>🏰 KALE DÜŞTÜ!</h1>
+      <p id="ovMsg">Kahramanca direndin! Tekrar savunmaya geç.</p>
+      <button class="cta" id="btnRetry">TEKRAR SAVUN</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const hud = document.getElementById('hud');
+    const skills = document.getElementById('skills');
+    const startOverlay = document.getElementById('startOverlay');
+    const overOverlay = document.getElementById('overOverlay');
+    let W = 0, H = 0, dpr = 1;
+    function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; canvas.width = W*dpr; canvas.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    window.addEventListener('resize', resize); resize();
+
+    let muted = false, actx = null;
+    function sfx(f, d, t='triangle', v=0.1, sl=null) {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const o = actx.createOscillator(), g = actx.createGain(), now = actx.currentTime;
+        o.type = t; o.frequency.setValueAtTime(f, now);
+        if (sl) o.frequency.exponentialRampToValueAtTime(sl, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
+        o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + d);
+      } catch {}
+    }
+    document.getElementById('btnMute').onclick = () => { muted = !muted; document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊'; };
+
+    let mode = 'menu', hp = 100, gold = 30, wave = 1, score = 0;
+    let best = Number(localStorage.getItem('jupki_castle_best') || 0);
+    let arrows = [], enemies = [], parts = [], texts = [];
+    let dragging = false, sx = 0, sy = 0, cx = 0, cy = 0;
+    let spawnLeft = 0, spawnT = 0;
+
+    function archerPos() { return { x: Math.max(85, W * 0.13), y: H * 0.56 }; }
+    function groundY() { return H * 0.80; }
+
+    function updateUI() {
+      document.getElementById('uiHp').style.width = `${Math.max(0, hp)}%`;
+      document.getElementById('uiWave').textContent = wave;
+      document.getElementById('uiGold').textContent = gold;
+      document.getElementById('btnFireRain').disabled = gold < 50;
+      document.getElementById('btnRepair').disabled = gold < 40 || hp >= 100;
+    }
+
+    function spawnEnemy() {
+      const flying = wave >= 2 && Math.random() < 0.28;
+      const tank = wave >= 3 && !flying && Math.random() < 0.25;
+      enemies.push({
+        x: W + 30, y: flying ? (H * 0.34 + Math.random() * H * 0.2) : groundY(),
+        hp: tank ? (4 + wave) : (flying ? (1 + Math.floor(wave/2)) : (2 + Math.floor(wave/2))),
+        maxHp: tank ? (4 + wave) : (flying ? (1 + Math.floor(wave/2)) : (2 + Math.floor(wave/2))),
+        sp: tank ? 34 : (flying ? 64 : 52 + Math.random()*16),
+        flying, tank, atkCd: 0, phase: Math.random()*6.28
+      });
+    }
+
+    function startWave(w) {
+      wave = w; spawnLeft = 5 + w * 3; spawnT = 0.6;
+      texts.push({ x: W*0.5, y: H*0.32, txt: `⚔️ DALGA ${w}`, col: '#facc15', life: 1.4 });
+      updateUI();
+    }
+
+    function startGame() {
+      mode = 'play'; hp = 100; gold = 40; score = 0;
+      arrows = []; enemies = []; parts = []; texts = [];
+      startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden');
+      hud.classList.remove('hidden'); skills.classList.remove('hidden');
+      startWave(1);
+    }
+    document.getElementById('btnPlay').onclick = startGame;
+    document.getElementById('btnRetry').onclick = startGame;
+
+    document.getElementById('btnFireRain').onclick = () => {
+      if (gold < 50 || mode !== 'play') return;
+      gold -= 50; updateUI();
+      sfx(240, 0.3, 'sawtooth', 0.14, 720);
+      for (let i = 0; i < 16; i++) {
+        arrows.push({ x: W*0.28 + Math.random()*W*0.66, y: -20 - Math.random()*140, vx: 80, vy: 560 + Math.random()*120, fire: true });
+      }
+    };
+    document.getElementById('btnRepair').onclick = () => {
+      if (gold < 40 || hp >= 100 || mode !== 'play') return;
+      gold -= 40; hp = Math.min(100, hp + 35); updateUI();
+      sfx(520, 0.2, 'sine', 0.12, 880);
+      texts.push({ x: archerPos().x + 20, y: archerPos().y - 30, txt: '+35 KALE CANI', col: '#4ade80', life: 1.2 });
+    };
+
+    // Direct Touch/Mouse Bow Slingshot Aiming!
+    canvas.addEventListener('pointerdown', e => {
+      if (mode !== 'play') return;
+      e.preventDefault(); dragging = true; sx = cx = e.clientX; sy = cy = e.clientY;
+    });
+    window.addEventListener('pointermove', e => { if (dragging) { cx = e.clientX; cy = e.clientY; } });
+    window.addEventListener('pointerup', () => {
+      if (!dragging) return;
+      dragging = false;
+      const dx = sx - cx, dy = sy - cy;
+      const power = Math.min(1, Math.hypot(dx, dy) / 140);
+      if (power < 0.12) return;
+      const ang = Math.atan2(dy, dx);
+      const ap = archerPos();
+      arrows.push({ x: ap.x + 12, y: ap.y - 12, vx: Math.cos(ang) * (460 + power * 520), vy: Math.sin(ang) * (460 + power * 520), fire: power > 0.88 });
+      sfx(340, 0.1, 'triangle', 0.1, 620);
+    });
+
+    function burst(x, y, col, n = 10) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random()*6.28, sp = 50+Math.random()*180;
+        parts.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 40, col, life: 0.45 });
+      }
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - last) / 1000, 0.045); last = now;
+      const gy = groundY(), ap = archerPos(), wallX = ap.x + 48;
+
+      if (mode === 'play') {
+        if (spawnLeft > 0) {
+          spawnT -= dt;
+          if (spawnT <= 0) { spawnEnemy(); spawnLeft--; spawnT = Math.max(0.65, 1.8 - wave * 0.1); }
+        } else if (enemies.length === 0) {
+          gold += 25; startWave(wave + 1);
+        }
+
+        for (let i = arrows.length - 1; i >= 0; i--) {
+          const a = arrows[i];
+          a.vy += 680 * dt; a.x += a.vx * dt; a.y += a.vy * dt;
+          let remove = a.y > gy + 6 || a.x > W + 40 || a.x < -40;
+          if (!remove) {
+            for (let j = enemies.length - 1; j >= 0; j--) {
+              const en = enemies[j];
+              const eh = en.tank ? 48 : 34;
+              if (Math.abs(a.x - en.x) < 22 && a.y > en.y - eh && a.y < en.y + 8) {
+                const headshot = a.y < en.y - eh * 0.62;
+                const dmg = (a.fire ? 3 : 1) * (headshot ? 2 : 1);
+                en.hp -= dmg; remove = true;
+                burst(a.x, a.y, a.fire ? '#f97316' : '#facc15', 10);
+                if (headshot) texts.push({ x: en.x, y: en.y - eh - 8, txt: 'KRİTİK!', col: '#fde047', life: 0.7 });
+                sfx(headshot ? 780 : 420, 0.09, 'square', 0.08, 220);
+                if (en.hp <= 0) {
+                  gold += en.tank ? 20 : 12; score += en.tank ? 120 : 60;
+                  burst(en.x, en.y - 18, '#ef4444', 16);
+                  enemies.splice(j, 1); updateUI();
+                }
+                break;
+              }
+            }
+          }
+          if (remove) arrows.splice(i, 1);
+        }
+
+        for (const en of enemies) {
+          en.phase += dt * 7;
+          if (en.x > wallX + 18) {
+            en.x -= en.sp * dt;
+            if (en.flying) en.y += Math.sin(en.phase) * 28 * dt;
+          } else {
+            en.atkCd -= dt;
+            if (en.atkCd <= 0) {
+              en.atkCd = 1.1; hp = Math.max(0, hp - (en.tank ? 12 : 6));
+              burst(wallX, en.y - 14, '#fb923c', 8);
+              sfx(130, 0.14, 'sawtooth', 0.1, 60); updateUI();
+              if (hp <= 0) {
+                mode = 'over';
+                if (score > best) { best = score; localStorage.setItem('jupki_castle_best', String(best)); }
+                document.getElementById('ovMsg').textContent = `Dalga: ${wave} • Skor: ${score} • Rekor: ${best}`;
+                hud.classList.add('hidden'); skills.classList.add('hidden'); overOverlay.classList.remove('hidden');
+              }
+            }
+          }
+        }
+      }
+
+      for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; p.vy += 420*dt; p.x += p.vx*dt; p.y += p.vy*dt; if (p.life <= 0) parts.splice(i,1); }
+      for (let i = texts.length - 1; i >= 0; i--) { const t = texts[i]; t.life -= dt; t.y -= 28*dt; if (t.life <= 0) texts.splice(i,1); }
+
+      // Sunset Valley Sky + Distant Hills + Grass Field
+      const sky = ctx.createLinearGradient(0, 0, 0, gy);
+      sky.addColorStop(0, '#1e1b4b'); sky.addColorStop(0.55, '#9a3412'); sky.addColorStop(1, '#fbbf24');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy);
+      ctx.fillStyle = '#4c1d3d'; ctx.beginPath(); ctx.moveTo(0, gy);
+      for (let x = 0; x <= W; x += 80) ctx.lineTo(x, gy - 55 - Math.sin(x * 0.008) * 45);
+      ctx.lineTo(W, gy); ctx.fill();
+
+      const gr = ctx.createLinearGradient(0, gy, 0, H);
+      gr.addColorStop(0, '#3f7d20'); gr.addColorStop(1, '#1e3f10');
+      ctx.fillStyle = gr; ctx.fillRect(0, gy, W, H - gy);
+      // Grass blades
+      ctx.fillStyle = '#65a30d';
+      for (let x = 10; x < W; x += 22) ctx.fillRect(x, gy - 5, 3, 7);
+
+      // Stone Fortress Tower with Masonry Bricks & Battlements
+      ctx.fillStyle = '#64748b'; ctx.fillRect(0, ap.y, wallX, gy - ap.y + 8);
+      ctx.fillStyle = '#475569';
+      for (let r = 0; ap.y + r * 24 + 18 <= gy; r++) for (let c = 0; c * 28 < wallX - 10; c++) {
+        ctx.fillRect(Math.max(0, c * 28 + (r%2)*14 - 8), ap.y + r * 24, 24, 18);
+      }
+      for (let x = 6; x < wallX; x += 24) { ctx.fillStyle = '#94a3b8'; ctx.fillRect(x, ap.y - 16, 16, 18); }
+
+      // Hero Archer on Tower
+      ctx.fillStyle = '#15803d'; ctx.fillRect(ap.x - 10, ap.y - 44, 20, 32);
+      ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.arc(ap.x, ap.y - 52, 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.moveTo(ap.x-13, ap.y-55); ctx.lineTo(ap.x+13, ap.y-55); ctx.lineTo(ap.x, ap.y-70); ctx.fill();
+
+      // Aim Trajectory Arc when dragging
+      if (dragging) {
+        const dx = sx - cx, dy = sy - cy, pwr = Math.min(1, Math.hypot(dx, dy) / 140), ang = Math.atan2(dy, dx);
+        const vx = Math.cos(ang) * (460 + pwr * 520), vy = Math.sin(ang) * (460 + pwr * 520);
+        for (let i = 1; i <= 10; i++) {
+          const t = i * 0.065;
+          const px = ap.x + 12 + vx * t, py = ap.y - 12 + vy * t + 0.5 * 680 * t * t;
+          ctx.fillStyle = `rgba(253, 224, 71, ${1 - i*0.08})`;
+          ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI*2); ctx.fill();
+        }
+      }
+
+      // Enemies (Goblin Knights, Armored Rams & Flying Wyverns)
+      for (const en of enemies) {
+        const sc = en.tank ? 1.35 : 1.0;
+        if (en.flying) {
+          ctx.fillStyle = '#991b1b';
+          const fl = Math.sin(en.phase * 2) * 14;
+          ctx.beginPath(); ctx.moveTo(en.x, en.y - 14); ctx.lineTo(en.x + 26, en.y - 26 + fl); ctx.lineTo(en.x + 8, en.y - 4); ctx.fill();
+          ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.ellipse(en.x, en.y - 12, 18, 11, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#fde047'; ctx.fillRect(en.x - 14, en.y - 16, 4, 4);
+        } else {
+          ctx.fillStyle = en.tank ? '#334155' : '#4d7c0f';
+          ctx.fillRect(en.x - 11*sc, en.y - 30*sc, 22*sc, 30*sc);
+          ctx.fillStyle = '#84cc16'; ctx.beginPath(); ctx.arc(en.x, en.y - 36*sc, 9*sc, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(en.x - 16*sc, en.y - 26*sc, 7*sc, 18*sc); // shield
+        }
+        // HP bar
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(en.x - 16, en.y - (en.tank ? 64 : 52), 32, 4);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(en.x - 16, en.y - (en.tank ? 64 : 52), 32 * (en.hp / en.maxHp), 4);
+      }
+
+      // Arrows
+      for (const a of arrows) {
+        const ang = Math.atan2(a.vy, a.vx);
+        ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang);
+        ctx.strokeStyle = a.fire ? '#f97316' : '#fef3c7'; ctx.lineWidth = a.fire ? 4 : 2.8;
+        ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(10, 0); ctx.stroke();
+        if (a.fire) { ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(10, 0, 5, 0, Math.PI*2); ctx.fill(); }
+        ctx.restore();
+      }
+
+      for (const p of parts) { ctx.fillStyle = p.col; ctx.globalAlpha = p.life*2; ctx.fillRect(p.x-2, p.y-2, 4, 4); }
+      ctx.globalAlpha = 1;
+      for (const t of texts) { ctx.fillStyle = t.col; ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t.txt, t.x, t.y); }
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+  <script>
+    (function(){ const s = e => { e.preventDefault(); return false; };
+      window.addEventListener('contextmenu', s, { passive: false });
+      window.addEventListener('selectstart', s, { passive: false });
+      document.addEventListener('dragstart', s, { passive: false });
+      document.addEventListener('gesturestart', s, { passive: false });
+    })();
+  </script>
+</body>
+</html>

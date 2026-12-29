@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Moto X3M Stunt 3D — Jupki Stüdyo</title>
+  <link rel="icon" href="/favicon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #1c1026; color: #fff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; touch-action: none; }
+    #glWrap { position: fixed; inset: 0; }
+    #glWrap canvas { display: block; width: 100% !important; height: 100% !important; }
+    .hud { position: fixed; top: 12px; left: 14px; right: 14px; z-index: 10; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+    .hud-g { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill { background: rgba(15, 23, 42, 0.74); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.16); border-radius: 14px; padding: 6px 13px; display: flex; flex-direction: column; pointer-events: auto; }
+    .pill .lbl { font-size: 10px; color: #94a3b8; font-weight: 800; letter-spacing: 0.7px; }
+    .pill .val { font-size: 16px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .icon-btn { width: 40px; height: 40px; padding: 0; align-items: center; justify-content: center; font-size: 17px; cursor: pointer; color: #fff; }
+    .prog-bar { width: 120px; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.15); overflow: hidden; margin-top: 3px; }
+    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f97316, #facc15); border-radius: 99px; }
+    #toast { position: fixed; top: 82px; left: 50%; transform: translateX(-50%) scale(0.85); z-index: 12; pointer-events: none; opacity: 0; padding: 8px 18px; border-radius: 999px; background: linear-gradient(135deg, #f97316, #facc15); color: #0f172a; font-weight: 900; font-size: 15px; transition: all 0.2s ease; white-space: nowrap; }
+    #toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(12, 10, 24, 0.62); backdrop-filter: blur(5px); }
+    .card { width: 100%; max-width: 420px; background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(255,255,255,0.16); border-radius: 24px; padding: 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 99px; background: rgba(249,115,22,0.22); border: 1px solid rgba(251,146,60,0.5); color: #fdba74; font-size: 11px; font-weight: 800; margin-bottom: 8px; }
+    .card h1 { font-size: 27px; font-weight: 900; margin-bottom: 6px; background: linear-gradient(135deg, #fff, #fde047, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .card p { font-size: 13px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.45; }
+    .cta { width: 100%; border: none; border-radius: 16px; padding: 14px; background: linear-gradient(135deg, #f97316, #ef4444); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 10px 26px rgba(239,68,68,0.4); }
+    .cta:disabled { opacity: 0.6; cursor: wait; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .sbox { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 9px 6px; }
+    .sbox .k { font-size: 10px; color: #94a3b8; font-weight: 700; }
+    .sbox .v { font-size: 18px; font-weight: 900; color: #facc15; margin-top: 2px; }
+    .touch-controls { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 14; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+    .tgroup { display: flex; gap: 10px; pointer-events: auto; }
+    .tbtn { width: 66px; height: 66px; border-radius: 18px; background: rgba(15,23,42,0.72); border: 2px solid rgba(255,255,255,0.24); color: #fff; font-size: 13px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: none; }
+    .tbtn span.ic { font-size: 22px; line-height: 1; }
+    .tbtn.gas { background: linear-gradient(135deg, rgba(16,185,129,0.85), rgba(5,150,105,0.9)); border-color: #a7f3d0; }
+    .tbtn.brake { background: linear-gradient(135deg, rgba(239,68,68,0.85), rgba(185,28,28,0.9)); border-color: #fecaca; }
+    .tbtn.pressed { transform: scale(0.93); filter: brightness(1.18); }
+    @media (hover: hover) and (pointer: fine) { .touch-controls { display: none !important; } }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+      .hud { left: 76px; right: 10px; top: 10px; }
+      .pill { padding: 5px 9px; }
+      .pill .val { font-size: 14px; }
+      .prog-bar { width: 78px; }
+      .icon-btn { width: 34px; height: 34px; font-size: 14px; }
+      #toast { top: 96px; font-size: 13px; }
+      .tbtn { width: 58px; height: 58px; font-size: 11px; }
+    }
+    .hidden { display: none !important; }
+    *, *::before, *::after, html, body, button, span, div, canvas, svg {
+      -webkit-user-select: none !important; -moz-user-select: none !important; user-select: none !important;
+      -webkit-touch-callout: none !important; -webkit-user-drag: none !important; -webkit-tap-highlight-color: transparent !important;
+    }
+    button, [role="button"] { touch-action: manipulation; }
+    button *, .tbtn * { pointer-events: none !important; }
+  </style>
+</head>
+<body>
+  <div id="glWrap"></div>
+  <div class="hud hidden" id="hud">
+    <div class="hud-g">
+      <div class="pill"><span class="lbl">ETAP</span><span class="val" id="uiStage">1 / 5</span></div>
+      <div class="pill"><span class="lbl">SKOR</span><span class="val" id="uiScore">0</span></div>
+      <div class="pill">
+        <span class="lbl">MESAFE</span>
+        <div class="prog-bar"><div class="prog-fill" id="uiProg"></div></div>
+      </div>
+    </div>
+    <div class="hud-g">
+      <button class="pill icon-btn" id="btnRetryHud" title="Yeniden">↻</button>
+      <button class="pill icon-btn" id="btnMute" title="Ses">🔊</button>
+    </div>
+  </div>
+  <div id="toast">TERS TAKLA +250!</div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <div class="badge">✦ BLENDER 3D • KANYON STUNT</div>
+      <h1>MOTO X3M STUNT 3D</h1>
+      <p>Kanyon rampalarından uç, ateş çemberlerinden geç ve havada ters takla atarak 5 zorlu parkuru tamamla!</p>
+      <button class="cta" id="btnPlay" disabled>3D Motosiklet Yükleniyor...</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="overOverlay">
+    <div class="card">
+      <div class="badge" id="ovBadge">🏁 ETAP TAMAMLANDI</div>
+      <h1 id="ovTitle">HARİKA SÜRÜŞ!</h1>
+      <div class="stats">
+        <div class="sbox"><div class="k">SKOR</div><div class="v" id="ovScore">0</div></div>
+        <div class="sbox"><div class="k">TAKLA</div><div class="v" id="ovFlips">0</div></div>
+        <div class="sbox"><div class="k">REKOR</div><div class="v" id="ovBest">0</div></div>
+      </div>
+      <button class="cta" id="btnNext">SONRAKİ ETAP</button>
+    </div>
+  </div>
+
+  <div class="touch-controls hidden" id="touchControls">
+    <div class="tgroup">
+      <button class="tbtn" id="btnTiltL"><span class="ic">↺</span><span>YATIR</span></button>
+      <button class="tbtn" id="btnTiltR"><span class="ic">↻</span><span>ÖNE</span></button>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn brake" id="btnBrake"><span class="ic">⏹</span><span>FREN</span></button>
+      <button class="tbtn gas" id="btnGas"><span class="ic">🔥</span><span>GAZ</span></button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from '../shared/three.module.min.js';
+    import { GLTFLoader } from '../shared/GLTFLoader.js';
+
+    const glWrap = document.getElementById('glWrap');
+    const hud = document.getElementById('hud');
+    const startOverlay = document.getElementById('startOverlay');
+    const overOverlay = document.getElementById('overOverlay');
+    const touchControls = document.getElementById('touchControls');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnNext = document.getElementById('btnNext');
+    const btnMute = document.getElementById('btnMute');
+    const toast = document.getElementById('toast');
+
+    let muted = false, actx = null;
+    function sfx(freq, dur, type = 'sawtooth', vol = 0.08, slide = null) {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur);
+      } catch {}
+    }
+    btnMute.onclick = () => { muted = !muted; btnMute.textContent = muted ? '🔇' : '🔊'; };
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    glWrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x281538);
+    scene.fog = new THREE.FogExp2(0xd96b38, 0.0075);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.2, 260);
+    scene.add(new THREE.HemisphereLight(0xfdba74, 0x2a1b3d, 1.0));
+    const sun = new THREE.DirectionalLight(0xffe5b8, 2.5);
+    sun.position.set(22, 34, 24);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -28; sun.shadow.camera.right = 28;
+    sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -16;
+    scene.add(sun);
+    scene.add(sun.target);
+
+    // Canyon Sunset Sky Dome + PMREM
+    const skyC = document.createElement('canvas'); skyC.width = 512; skyC.height = 256;
+    const sg = skyC.getContext('2d');
+    const gr = sg.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, '#140f33'); gr.addColorStop(0.38, '#7c2d12'); gr.addColorStop(0.56, '#f97316'); gr.addColorStop(0.7, '#fde047'); gr.addColorStop(1, '#3b1c26');
+    sg.fillStyle = gr; sg.fillRect(0, 0, 512, 256);
+    const skyTex = new THREE.CanvasTexture(skyC); skyTex.colorSpace = THREE.SRGBColorSpace;
+    const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 14), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+    scene.add(skyMesh);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envS = new THREE.Scene(); envS.add(skyMesh.clone());
+    scene.environment = pmrem.fromScene(envS, 0.04).texture;
+    pmrem.dispose();
+
+    // Procedural Cracked Canyon Track Texture
+    function makeTrackTex() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#5c3c28'; g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 12000; i++) {
+        g.fillStyle = Math.random() > 0.5 ? 'rgba(130,86,56,0.35)' : 'rgba(35,20,12,0.3)';
+        g.fillRect(Math.random()*512, Math.random()*512, 3, 2);
+      }
+      g.strokeStyle = 'rgba(20,10,5,0.65)'; g.lineWidth = 2;
+      for (let k = 0; k < 14; k++) {
+        let x = Math.random()*512, y = Math.random()*512;
+        g.beginPath(); g.moveTo(x, y);
+        for (let s = 0; s < 5; s++) { x += (Math.random()-0.5)*48; y += (Math.random()-0.5)*48; g.lineTo(x, y); }
+        g.stroke();
+      }
+      g.fillStyle = '#f97316'; g.fillRect(0, 0, 512, 18); g.fillRect(0, 494, 512, 18);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 1);
+      return t;
+    }
+    const trackMat = new THREE.MeshStandardMaterial({ map: makeTrackTex(), roughness: 0.85, side: THREE.DoubleSide });
+    const cliffMat = new THREE.MeshStandardMaterial({ color: 0x9a4d2c, roughness: 0.92 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xff5500, emissiveIntensity: 2.2, roughness: 0.25 });
+    const boostMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.8 });
+
+    // Terrain function per stage (smooth hills, jumps, landing slopes!)
+    const STAGES = [
+      { len: 185, seed: 1, amp: 2.8, freq: 0.09 },
+      { len: 215, seed: 2, amp: 3.6, freq: 0.105 },
+      { len: 245, seed: 3, amp: 4.3, freq: 0.115 },
+      { len: 270, seed: 4, amp: 4.9, freq: 0.125 },
+      { len: 300, seed: 5, amp: 5.4, freq: 0.135 },
+    ];
+    let stageIdx = 0;
+    function terrainY(x) {
+      const st = STAGES[stageIdx];
+      if (x < 10) return 0;
+      const t = x - 10;
+      const fade = Math.min(1, t / 12);
+      const endFade = x > st.len - 18 ? Math.max(0, (st.len - x) / 18) : 1;
+      const base = Math.sin(t * st.freq + st.seed) * st.amp
+                 + Math.sin(t * st.freq * 2.1 + st.seed * 2) * (st.amp * 0.36)
+                 + Math.max(0, Math.sin(t * 0.18 + st.seed) - 0.55) * 4.2;
+      return base * fade * endFade;
+    }
+    function terrainSlope(x) {
+      return Math.atan2(terrainY(x + 0.5) - terrainY(x - 0.5), 1.0);
+    }
+
+    const worldGrp = new THREE.Group();
+    scene.add(worldGrp);
+    let rings = [], coins = [], boostPads = [], particles = [];
+
+    function buildStageWorld() {
+      while (worldGrp.children.length) worldGrp.remove(worldGrp.children[0]);
+      rings = []; coins = []; boostPads = [];
+      const st = STAGES[stageIdx];
+      const segs = Math.ceil((st.len + 36) / 1.5);
+      const geo = new THREE.BufferGeometry();
+      const verts = [], uvs = [], indices = [];
+      const hw = 2.6;
+      for (let i = 0; i <= segs; i++) {
+        const x = -12 + i * 1.5;
+        const y = terrainY(x);
+        verts.push(x, y, -hw, x, y, hw, x, y - 14, -hw, x, y - 14, hw);
+        uvs.push(i * 0.18, 0, i * 0.18, 1, i * 0.18, 0, i * 0.18, 1);
+      }
+      for (let i = 0; i < segs; i++) {
+        const b = i * 4, n = (i + 1) * 4;
+        indices.push(b, b+1, n+1, b, n+1, n); // top road
+        indices.push(b+1, b+3, n+3, b+1, n+3, n+1); // front cliff face
+      }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      const road = new THREE.Mesh(geo, trackMat);
+      road.receiveShadow = true;
+      worldGrp.add(road);
+
+      // Background desert canyon mesas
+      for (let i = 0; i < 24; i++) {
+        const mx = -10 + i * 16;
+        const mh = 10 + Math.sin(i * 2.1 + st.seed) * 6 + 6;
+        const mesa = new THREE.Mesh(new THREE.CylinderGeometry(3 + (i%3)*2, 7 + (i%4)*2, mh, 7), cliffMat);
+        mesa.position.set(mx, mh / 2 - 9, -16 - (i % 3) * 8);
+        worldGrp.add(mesa);
+      }
+
+      // Flaming stunt rings, boost pads & 3D golden stars along hill crests
+      const coinGeo = new THREE.OctahedronGeometry(0.45, 0);
+      const coinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.6, metalness: 0.9, roughness: 0.15 });
+      for (let x = 28; x < st.len - 20; x += 26) {
+        const y = terrainY(x);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.14, 10, 24), ringMat);
+        ring.rotation.y = Math.PI / 2;
+        ring.position.set(x, y + 3.4, 0);
+        worldGrp.add(ring);
+        rings.push({ mesh: ring, x, y: y + 3.4, passed: false });
+
+        // Boost pad just before ramp
+        const bx = x - 8;
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 2.2), boostMat);
+        pad.position.set(bx, terrainY(bx) + 0.08, 0);
+        pad.rotation.z = terrainSlope(bx);
+        worldGrp.add(pad);
+        boostPads.push({ x: bx, used: false });
+
+        for (let c = 0; c < 3; c++) {
+          const cx = x - 3 + c * 3;
+          const cm = new THREE.Mesh(coinGeo, coinMat);
+          cm.position.set(cx, terrainY(cx) + 2.5 + (c === 1 ? 0.9 : 0), 0);
+          worldGrp.add(cm);
+          coins.push({ mesh: cm, got: false });
+        }
+      }
+
+      // Checkered Finish Arch!
+      const fy = terrainY(st.len);
+      const archMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x22c55e, emissiveIntensity: 0.8 });
+      for (const sz of [-2.3, 2.3]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.2, 10), archMat);
+        post.position.set(st.len, fy + 3.1, sz);
+        worldGrp.add(post);
+      }
+      const banner = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, 5.2), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.7 }));
+      banner.position.set(st.len, fy + 5.7, 0);
+      worldGrp.add(banner);
+    }
+
+    // Bike Actor
+    const bikeRoot = new THREE.Group();
+    scene.add(bikeRoot);
+    let wheelF = null, wheelR = null;
+
+    const loader = new GLTFLoader();
+    loader.load('./models/dirt_bike.glb', (gltf) => {
+      const m = gltf.scene;
+      m.traverse((o) => {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+        if (o.name === 'Wheel_F') wheelF = o;
+        if (o.name === 'Wheel_R') wheelR = o;
+      });
+      bikeRoot.add(m);
+      buildStageWorld();
+      btnPlay.disabled = false;
+      btnPlay.textContent = 'YARIŞA BAŞLA';
+    });
+
+    const state = {
+      mode: 'menu', x: 0, y: 0, vx: 0, vy: 0, angle: 0, angVel: 0,
+      grounded: true, airRot: 0, flips: 0, score: 0,
+      best: parseInt(localStorage.getItem('jupki_moto_3d_best') || '0', 10) || 0,
+      crashTimer: 0, elapsed: 0
+    };
+    const inp = { gas: false, brake: false, left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'ArrowRight' || e.code === 'KeyD') inp.gas = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') inp.brake = true;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') inp.left = true;
+      if (e.code === 'Space') inp.right = true;
+      if (e.code === 'KeyR' && state.mode === 'playing') startStage(false);
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'ArrowRight' || e.code === 'KeyD') inp.gas = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') inp.brake = false;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') inp.left = false;
+      if (e.code === 'Space') inp.right = false;
+    });
+
+    function bindHold(id, k) {
+      const el = document.getElementById(id);
+      const dn = (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} el.classList.add('pressed'); inp[k] = true; };
+      const up = (e) => { e.preventDefault(); el.classList.remove('pressed'); inp[k] = false; };
+      el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+      el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
+    }
+    bindHold('btnGas', 'gas'); bindHold('btnBrake', 'brake');
+    bindHold('btnTiltL', 'left'); bindHold('btnTiltR', 'right');
+
+    let toastT = null;
+    function showToast(msg) {
+      toast.textContent = msg; toast.classList.add('show');
+      clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('show'), 1100);
+    }
+
+    const pGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    function spawnDust(x, y, col, n = 6) {
+      for (let i = 0; i < n; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 });
+        const m = new THREE.Mesh(pGeo, mat);
+        m.position.set(x, y, (Math.random()-0.5)*0.5);
+        scene.add(m);
+        particles.push({ m, mat, vx: (Math.random()-0.5)*5, vy: 2+Math.random()*5, vz: (Math.random()-0.5)*3, life: 0.45 });
+      }
+    }
+
+    function startStage(resetScore = false) {
+      if (resetScore) { state.score = 0; state.flips = 0; }
+      buildStageWorld();
+      state.mode = 'playing';
+      state.x = 0; state.y = terrainY(0); state.vx = 0; state.vy = 0;
+      state.angle = 0; state.angVel = 0; state.grounded = true; state.airRot = 0; state.crashTimer = 0;
+      document.getElementById('uiStage').textContent = `${stageIdx + 1} / ${STAGES.length}`;
+      startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden');
+      hud.classList.remove('hidden'); touchControls.classList.remove('hidden');
+    }
+    btnPlay.onclick = () => { stageIdx = 0; startStage(true); };
+    document.getElementById('btnRetryHud').onclick = () => startStage(false);
+    btnNext.onclick = () => {
+      if (state.mode === 'win') {
+        stageIdx = (stageIdx + 1) % STAGES.length;
+        startStage(stageIdx === 0);
+      } else {
+        startStage(false);
+      }
+    };
+
+    function finishStage(won) {
+      state.mode = won ? 'win' : 'crash';
+      if (won) {
+        state.score += 500 + stageIdx * 150;
+        sfx(520, 0.25, 'triangle', 0.14, 980);
+      } else {
+        sfx(120, 0.32, 'sawtooth', 0.16, 40);
+      }
+      if (state.score > state.best) {
+        state.best = Math.floor(state.score);
+        localStorage.setItem('jupki_moto_3d_best', String(state.best));
+      }
+      document.getElementById('ovBadge').textContent = won ? `🏁 ETAP ${stageIdx + 1} TAMAMLANDI!` : '💥 TAKLA HATASI!';
+      document.getElementById('ovTitle').textContent = won ? (stageIdx === STAGES.length - 1 ? 'ŞAMPİYON!' : 'SÜPER BİTİŞ!') : 'TEKRAR DENE!';
+      document.getElementById('ovScore').textContent = Math.floor(state.score).toLocaleString('tr-TR');
+      document.getElementById('ovFlips').textContent = state.flips;
+      document.getElementById('ovBest').textContent = state.best.toLocaleString('tr-TR');
+      btnNext.textContent = won ? (stageIdx === STAGES.length - 1 ? 'YENİDEN BAŞLA' : 'SONRAKİ ETAP') : 'ETABI TEKRARLA';
+      hud.classList.add('hidden'); touchControls.classList.add('hidden');
+      overOverlay.classList.remove('hidden');
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - last) / 1000, 0.045);
+      last = now;
+      state.elapsed += dt;
+
+      if (state.mode === 'menu') {
+        bikeRoot.position.set(0, 0, 0);
+        bikeRoot.rotation.set(0, 0, 0);
+        const a = state.elapsed * 0.45;
+        camera.position.set(Math.sin(a) * 6.5, 2.8, Math.cos(a) * 6.5);
+        camera.lookAt(0, 0.9, 0);
+      } else if (state.mode === 'playing') {
+        const st = STAGES[stageIdx];
+        const gy = terrainY(state.x);
+        const slope = terrainSlope(state.x);
+
+        if (state.grounded) {
+          if (inp.gas) { state.vx = Math.min(24, state.vx + 22 * dt); if (Math.random() < 0.35) spawnDust(state.x - 0.8, state.y + 0.1, 0xd97706, 1); }
+          if (inp.brake) state.vx = Math.max(-7, state.vx - 20 * dt);
+          if (!inp.gas && !inp.brake) state.vx *= (1 - dt * 0.9);
+          // Slope gravity acceleration
+          state.vx -= Math.sin(slope) * 9.5 * dt;
+          state.x += state.vx * dt;
+          const nextGy = terrainY(state.x);
+          const nextSlope = terrainSlope(state.x);
+          // Launch into air over steep crests!
+          if (state.vx > 10 && slope - nextSlope > 0.14) {
+            state.grounded = false;
+            state.vy = Math.sin(slope) * state.vx * 1.15 + 3.8;
+            state.angVel = inp.left ? 4.2 : 0.4;
+            state.airRot = 0;
+          } else {
+            state.y = nextGy;
+            state.vy = 0;
+            state.angle += (nextSlope - state.angle) * Math.min(1, dt * 14);
+            // Wheelie tilt on ground
+            if (inp.left) state.angle = Math.min(slope + 0.45, state.angle + 2.2 * dt);
+          }
+        } else {
+          // Airborne physics + front/backflip control!
+          state.vy -= 17.5 * dt;
+          state.x += state.vx * dt;
+          state.y += state.vy * dt;
+          if (inp.left) state.angVel = Math.min(6.4, state.angVel + 15 * dt);
+          else if (inp.right || inp.brake) state.angVel = Math.max(-6.4, state.angVel - 15 * dt);
+          else state.angVel *= (1 - dt * 2.0);
+          const dA = state.angVel * dt;
+          state.angle += dA;
+          state.airRot += dA;
+
+          if (Math.abs(state.airRot) >= Math.PI * 1.75) {
+            state.flips += 1;
+            state.score += 250;
+            state.airRot = 0;
+            sfx(680, 0.18, 'triangle', 0.12, 1180);
+            showToast(dA > 0 ? '🔥 TERS TAKLA +250!' : '⚡ ÖN TAKLA +250!');
+          }
+
+          const landY = terrainY(state.x);
+          if (state.y <= landY) {
+            const normA = Math.atan2(Math.sin(state.angle - terrainSlope(state.x)), Math.cos(state.angle - terrainSlope(state.x)));
+            if (Math.abs(normA) > 1.75) {
+              spawnDust(state.x, landY + 0.5, 0xf97316, 18);
+              finishStage(false);
+            } else {
+              state.y = landY;
+              state.vy = 0;
+              state.grounded = true;
+              state.angle = terrainSlope(state.x);
+              spawnDust(state.x, landY + 0.2, 0xfde68a, 8);
+            }
+          }
+        }
+
+        // Check boost pads, flaming rings & coins
+        for (const bp of boostPads) {
+          if (!bp.used && Math.abs(state.x - bp.x) < 2.0 && state.grounded) {
+            bp.used = true; state.vx = Math.min(29, state.vx + 9);
+            sfx(320, 0.22, 'sawtooth', 0.1, 780);
+            showToast('⚡ TURBO RAMPA!');
+          }
+        }
+        for (const r of rings) {
+          if (!r.passed && Math.abs(state.x - r.x) < 2.0 && Math.abs((state.y + 0.8) - r.y) < 2.7) {
+            r.passed = true; state.score += 150;
+            sfx(760, 0.16, 'sine', 0.11, 1240);
+            showToast('🔥 ATEŞ ÇEMBERİ +150!');
+            spawnDust(r.x, r.y, 0xf97316, 14);
+          }
+        }
+        for (const c of coins) {
+          c.mesh.rotation.y += dt * 3.5;
+          if (!c.got && Math.hypot(state.x - c.mesh.position.x, (state.y + 0.8) - c.mesh.position.y) < 1.9) {
+            c.got = true; c.mesh.visible = false; state.score += 50;
+            sfx(880, 0.1, 'triangle', 0.1, 1320);
+          }
+        }
+
+        state.score += Math.max(0, state.vx * dt * 1.4);
+        bikeRoot.position.set(state.x, state.y, 0);
+        bikeRoot.rotation.set(0, 0, state.angle);
+        if (wheelF) wheelF.rotation.z -= state.vx * dt * 2.2;
+        if (wheelR) wheelR.rotation.z -= state.vx * dt * 2.2;
+
+        // Dynamic angled 3D side-chase camera
+        const targetCamX = state.x + 5.2;
+        const targetCamY = state.y + 4.4;
+        camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 6);
+        camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 6);
+        camera.position.z = window.innerWidth < 768 ? 16.5 : 13.8;
+        camera.lookAt(state.x + 3.2, state.y + 1.2, 0);
+        sun.position.set(state.x + 18, state.y + 30, 22);
+        sun.target.position.set(state.x, state.y, 0);
+        skyMesh.position.x = state.x;
+
+        document.getElementById('uiScore').textContent = Math.floor(state.score).toLocaleString('tr-TR');
+        document.getElementById('uiProg').style.width = `${Math.min(100, Math.max(0, (state.x / st.len) * 100))}%`;
+
+        if (state.x >= st.len) finishStage(true);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) { scene.remove(p.m); p.mat.dispose(); particles.splice(i, 1); continue; }
+        p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
+        p.vy -= 12 * dt; p.mat.opacity = p.life * 2;
+      }
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(loop);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+  <script>
+    (function(){ const s = e => { e.preventDefault(); return false; };
+      window.addEventListener('contextmenu', s, { passive: false });
+      window.addEventListener('selectstart', s, { passive: false });
+      document.addEventListener('dragstart', s, { passive: false });
+      document.addEventListener('gesturestart', s, { passive: false });
+    })();
+  </script>
+</body>
+</html>

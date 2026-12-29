@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Hexa Color Sort — Jupki Stüdyo</title>
+  <link rel="icon" href="/favicon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #141028; color: #fff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 12px; left: 14px; right: 14px; z-index: 10; display: flex; justify-content: space-between; pointer-events: none; }
+    .hg { display: flex; gap: 8px; align-items: center; }
+    .pill { background: rgba(18, 16, 40, 0.82); backdrop-filter: blur(10px); border: 1px solid rgba(168,85,247,0.35); border-radius: 14px; padding: 6px 13px; display: flex; flex-direction: column; pointer-events: auto; }
+    .pill .lbl { font-size: 10px; color: #c4b5fd; font-weight: 800; }
+    .pill .val { font-size: 16px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .icon-btn { width: 38px; height: 38px; padding: 0; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; color: #fff; }
+    .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(12, 9, 28, 0.74); backdrop-filter: blur(5px); }
+    .card { width: 100%; max-width: 400px; background: rgba(24, 18, 52, 0.94); border: 1px solid rgba(168,85,247,0.4); border-radius: 24px; padding: 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+    .card h1 { font-size: 26px; font-weight: 900; margin-bottom: 8px; background: linear-gradient(135deg, #f472b6, #facc15, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .card p { font-size: 13px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.45; }
+    .cta { width: 100%; border: none; border-radius: 16px; padding: 14px; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) { .hud { left: 76px; right: 10px; top: 10px; } }
+    .hidden { display: none !important; }
+    *, *::before, *::after, html, body, button, span, div, canvas {
+      -webkit-user-select: none !important; -moz-user-select: none !important; user-select: none !important;
+      -webkit-touch-callout: none !important; -webkit-user-drag: none !important; -webkit-tap-highlight-color: transparent !important;
+    }
+    button { touch-action: manipulation; }
+    button * { pointer-events: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud hidden" id="hud">
+    <div class="hg">
+      <div class="pill"><span class="lbl">SKOR</span><span class="val" id="uiScore">0</span></div>
+      <div class="pill"><span class="lbl">HEDEF</span><span class="val" id="uiGoal" style="color:#facc15">0 / 25</span></div>
+    </div>
+    <div class="hg">
+      <div class="pill"><span class="lbl">SEVİYE</span><span class="val" id="uiLvl">1</span></div>
+      <button class="pill icon-btn" id="btnMute" aria-label="Ses">🔊</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <h1>🔷 HEXA COLOR SORT</h1>
+      <p>Renkli 3D altıgen desteleri petek tahtaya sürükle! Yan yana gelen aynı renkler otomatik birleşip 10'a ulaşınca patlar!</p>
+      <button class="cta" id="btnPlay">BULMACAYA BAŞLA</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="overOverlay">
+    <div class="card">
+      <h1 id="ovTitle">✨ HARİKA!</h1>
+      <p id="ovMsg">Tahta doldu! Yeni rekor için tekrar dene.</p>
+      <button class="cta" id="btnRetry">TEKRAR OYNA</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const hud = document.getElementById('hud');
+    const startOverlay = document.getElementById('startOverlay');
+    const overOverlay = document.getElementById('overOverlay');
+    let W = 0, H = 0, dpr = 1;
+    function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; canvas.width = W*dpr; canvas.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    window.addEventListener('resize', resize); resize();
+
+    let muted = false, actx = null;
+    function sfx(f, d, t='sine', v=0.1, sl=null) {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const o = actx.createOscillator(), g = actx.createGain(), now = actx.currentTime;
+        o.type = t; o.frequency.setValueAtTime(f, now);
+        if (sl) o.frequency.exponentialRampToValueAtTime(sl, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
+        o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + d);
+      } catch {}
+    }
+    document.getElementById('btnMute').onclick = () => { muted = !muted; document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊'; };
+
+    const PALETTE = [
+      { top: '#fb7185', side: '#be123c' }, // Coral
+      { top: '#38bdf8', side: '#0369a1' }, // Cyan
+      { top: '#facc15', side: '#b45309' }, // Gold
+      { top: '#4ade80', side: '#15803d' }, // Emerald
+      { top: '#c084fc', side: '#6b21a8' }, // Violet
+    ];
+
+    // 19-cell Hex Honeycomb Grid (axial coordinates radius 2)
+    const DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+    let cells = [], tray = [], pops = [];
+    let mode = 'menu', score = 0, cleared = 0, level = 1, goal = 25;
+    let best = Number(localStorage.getItem('jupki_hexa_best') || 0);
+    let drag = null;
+
+    function buildBoard() {
+      cells = [];
+      for (let q = -2; q <= 2; q++) {
+        for (let r = -2; r <= 2; r++) {
+          if (Math.abs(q + r) <= 2) cells.push({ q, r, stack: [] });
+        }
+      }
+      // Pre-seed 4 starter stacks for immediate fun matches
+      const cols = Math.min(PALETTE.length, 3 + Math.min(2, level - 1));
+      for (const idx of [2, 6, 12, 16]) {
+        const c1 = Math.floor(Math.random() * cols);
+        cells[idx].stack = [c1, c1, c1];
+      }
+    }
+
+    function refillTray() {
+      const cols = Math.min(PALETTE.length, 3 + Math.min(2, Math.floor(level / 2)));
+      tray = [];
+      for (let i = 0; i < 3; i++) {
+        const st = [];
+        const cA = Math.floor(Math.random() * cols);
+        const cB = Math.floor(Math.random() * cols);
+        const nA = 2 + Math.floor(Math.random() * 2);
+        const nB = Math.random() < 0.65 ? (1 + Math.floor(Math.random() * 2)) : 0;
+        for (let k = 0; k < nA; k++) st.push(cA);
+        for (let k = 0; k < nB; k++) st.push(cB);
+        tray.push({ stack: st });
+      }
+    }
+
+    function boardMetrics() {
+      const hexR = Math.min(W / 11.5, (H * 0.56) / 9.2, 42);
+      const cx = W / 2, cy = H * 0.42;
+      return { hexR, cx, cy };
+    }
+    function hexToScreen(q, r) {
+      const { hexR, cx, cy } = boardMetrics();
+      const x = cx + hexR * Math.sqrt(3) * (q + r / 2);
+      const y = cy + hexR * 1.32 * r; // slight isometric squash!
+      return { x, y };
+    }
+    function traySlotPos(i) {
+      const gap = Math.min(126, W * 0.28);
+      return { x: W / 2 + (i - 1) * gap, y: H * 0.84 };
+    }
+
+    function getCell(q, r) { return cells.find(c => c.q === q && c.r === r); }
+
+    function runMerges() {
+      let changed = true, safety = 0;
+      while (changed && safety++ < 25) {
+        changed = false;
+        for (const c of cells) {
+          if (c.stack.length === 0) continue;
+          const topCol = c.stack[c.stack.length - 1];
+          // Find neighbor sharing same top color
+          for (const [dq, dr] of DIRS) {
+            const nb = getCell(c.q + dq, c.r + dr);
+            if (!nb || nb.stack.length === 0) continue;
+            if (nb.stack[nb.stack.length - 1] === topCol) {
+              // Move matching top tiles from neighbor onto c
+              let moved = 0;
+              while (nb.stack.length > 0 && nb.stack[nb.stack.length - 1] === topCol) {
+                c.stack.push(nb.stack.pop());
+                moved++;
+              }
+              if (moved > 0) {
+                sfx(520 + moved * 55, 0.09, 'triangle', 0.09, 760);
+                changed = true;
+                break;
+              }
+            }
+          }
+          // Check if top run >= 10 -> POP & SCORE!
+          if (c.stack.length >= 10) {
+            const tc = c.stack[c.stack.length - 1];
+            let run = 0;
+            for (let k = c.stack.length - 1; k >= 0 && c.stack[k] === tc; k--) run++;
+            if (run >= 10) {
+              for (let k = 0; k < run; k++) c.stack.pop();
+              cleared += run;
+              score += run * 15;
+              const p = hexToScreen(c.q, c.r);
+              pops.push({ x: p.x, y: p.y - 20, txt: `✨ +${run * 15}!`, col: PALETTE[tc].top, life: 1.0 });
+              sfx(680, 0.22, 'sine', 0.14, 1320);
+              changed = true;
+              if (cleared >= goal) {
+                level++; cleared = 0; goal = 25 + (level - 1) * 10;
+                pops.push({ x: W/2, y: H*0.26, txt: `🏆 SEVİYE ${level}!`, col: '#facc15', life: 1.4 });
+              }
+            }
+          }
+        }
+      }
+      updateUI();
+      // Check game over (no empty cell left while tray has items)
+      if (tray.some(t => t !== null) && cells.every(c => c.stack.length > 0)) {
+        mode = 'over';
+        if (score > best) { best = score; localStorage.setItem('jupki_hexa_best', String(best)); }
+        document.getElementById('ovTitle').textContent = '🔷 TAHTA DOLDU!';
+        document.getElementById('ovMsg').textContent = `Seviye ${level} • Skorun: ${score} • Rekor: ${best}`;
+        hud.classList.add('hidden'); overOverlay.classList.remove('hidden');
+      }
+    }
+
+    function updateUI() {
+      document.getElementById('uiScore').textContent = score;
+      document.getElementById('uiGoal').textContent = `${cleared} / ${goal}`;
+      document.getElementById('uiLvl').textContent = level;
+    }
+
+    function startGame() {
+      mode = 'play'; score = 0; cleared = 0; level = 1; goal = 25; pops = []; drag = null;
+      buildBoard(); refillTray(); updateUI();
+      startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden'); hud.classList.remove('hidden');
+    }
+    document.getElementById('btnPlay').onclick = startGame;
+    document.getElementById('btnRetry').onclick = startGame;
+
+    canvas.addEventListener('pointerdown', e => {
+      if (mode !== 'play') return;
+      e.preventDefault();
+      for (let i = 0; i < 3; i++) {
+        if (!tray[i]) continue;
+        const sp = traySlotPos(i);
+        if (Math.hypot(e.clientX - sp.x, e.clientY - sp.y) < 58) {
+          drag = { idx: i, stack: tray[i].stack, x: e.clientX, y: e.clientY - 26 };
+          sfx(380, 0.06, 'sine', 0.07);
+          break;
+        }
+      }
+    });
+    window.addEventListener('pointermove', e => { if (drag) { drag.x = e.clientX; drag.y = e.clientY - 26; } });
+    window.addEventListener('pointerup', () => {
+      if (!drag) return;
+      const { hexR } = boardMetrics();
+      let bestC = null, bestD = hexR * 1.15;
+      for (const c of cells) {
+        if (c.stack.length > 0) continue;
+        const p = hexToScreen(c.q, c.r);
+        const d = Math.hypot(drag.x - p.x, drag.y - p.y);
+        if (d < bestD) { bestD = d; bestC = c; }
+      }
+      if (bestC) {
+        bestC.stack = [...drag.stack];
+        tray[drag.idx] = null;
+        sfx(460, 0.08, 'triangle', 0.09);
+        if (tray.every(t => t === null)) refillTray();
+        runMerges();
+      }
+      drag = null;
+    });
+
+    function drawHexTile(x, y, r, fillTop, fillSide, height = 7) {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i - Math.PI / 6;
+        pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r * 0.78]);
+      }
+      // 3D beveled side skirt
+      ctx.fillStyle = fillSide;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < 6; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.lineTo(pts[5][0], pts[5][1] + height);
+      for (let i = 4; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1] + height);
+      ctx.closePath(); ctx.fill();
+
+      // Glossy top face
+      ctx.fillStyle = fillTop;
+      ctx.beginPath();
+      pts.forEach(([px, py], idx) => idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+
+    function drawStack(x, y, r, stack) {
+      const step = Math.max(4.5, r * 0.16);
+      for (let i = 0; i < stack.length; i++) {
+        const p = PALETTE[stack[i] % PALETTE.length];
+        drawHexTile(x, y - i * step, r * 0.9, p.top, p.side, step + 2);
+      }
+      if (stack.length > 0) {
+        ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.max(11, r*0.36)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(stack.length, x, y - (stack.length - 1) * step);
+      }
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - last) / 1000, 0.045); last = now;
+      for (let i = pops.length - 1; i >= 0; i--) { pops[i].life -= dt; pops[i].y -= 34*dt; if (pops[i].life <= 0) pops.splice(i,1); }
+
+      const bg = ctx.createRadialGradient(W/2, H*0.4, 40, W/2, H/2, Math.max(W, H)*0.75);
+      bg.addColorStop(0, '#2e1d54'); bg.addColorStop(1, '#100c22');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      const { hexR } = boardMetrics();
+      // Draw honeycomb board slots sorted back-to-front by r
+      const ordered = [...cells].sort((a,b) => a.r - b.r);
+      for (const c of ordered) {
+        const p = hexToScreen(c.q, c.r);
+        drawHexTile(p.x, p.y, hexR * 0.96, '#231e3f', '#15122b', 6);
+        if (c.stack.length > 0) drawStack(p.x, p.y - 3, hexR, c.stack);
+      }
+
+      // Draw tray slots at bottom
+      for (let i = 0; i < 3; i++) {
+        const sp = traySlotPos(i);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, hexR * 1.12, 0, Math.PI*2); ctx.fill();
+        if (tray[i] && (!drag || drag.idx !== i)) {
+          drawStack(sp.x, sp.y + 8, hexR * 0.88, tray[i].stack);
+        }
+      }
+
+      if (drag) drawStack(drag.x, drag.y, hexR * 0.98, drag.stack);
+      for (const p of pops) { ctx.fillStyle = p.col; ctx.font = '900 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.txt, p.x, p.y); }
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+  <script>
+    (function(){ const s = e => { e.preventDefault(); return false; };
+      window.addEventListener('contextmenu', s, { passive: false });
+      window.addEventListener('selectstart', s, { passive: false });
+      document.addEventListener('dragstart', s, { passive: false });
+      document.addEventListener('gesturestart', s, { passive: false });
+    })();
+  </script>
+</body>
+</html>
