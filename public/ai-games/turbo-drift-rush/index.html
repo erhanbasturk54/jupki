@@ -238,6 +238,7 @@
       .pill.score-pill, .pill.speed-pill { min-width: 76px; padding: 5px 9px; }
       .nitro-wrap { min-width: 82px; }
       .icon-btn { width: 34px; height: 34px; font-size: 14px; }
+      #toast { top: 100px; font-size: 13px; padding: 6px 14px; }
       .card { padding: 16px 16px 18px; border-radius: 20px; }
       .card h1 { font-size: 23px; }
       .tbtn { width: 60px; height: 60px; font-size: 22px; }
@@ -253,6 +254,23 @@
       .cta-btn { padding: 10px 16px; font-size: 15px; }
     }
     .hidden { display: none !important; }
+  
+    /* Bulletproof iOS Safari & Android long-press / text-selection guard */
+    *, *::before, *::after, html, body, button, span, div, canvas, svg {
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;
+      -ms-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+      -webkit-user-drag: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    button, [role="button"] {
+      touch-action: manipulation;
+    }
+    button *, .tbtn *, .mbtn *, .pbtn *, .ctrl-btn *, .touch-btn * {
+      pointer-events: none !important;
+    }
   </style>
 </head>
 <body>
@@ -1196,6 +1214,9 @@
     function bindHold(el, key) {
       const down = (e) => {
         e.preventDefault();
+        if (e.pointerId !== undefined && el.setPointerCapture) {
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        }
         el.classList.add('pressed');
         if (key === 'nitro' && !input.nitro && state.mode === 'playing' && state.nitro > 8) SFX.nitroStart();
         input[key] = true;
@@ -1693,6 +1714,27 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       resizeFx();
     });
+  </script>
+
+  <script>
+    (function () {
+      const stop = (e) => { e.preventDefault(); return false; };
+      window.addEventListener('contextmenu', stop, { passive: false });
+      window.addEventListener('selectstart', stop, { passive: false });
+      document.addEventListener('dragstart', stop, { passive: false });
+      document.addEventListener('gesturestart', stop, { passive: false });
+      const holdSelectors = [
+        '.touch-controls button', '.tbtn', '.mbtn', '.pbtn', '.ctrl-btn', '.touch-btn',
+        '#btnLeft', '#btnRight', '#btnNitro', '#btnGas', '#btnBrake',
+        '#btnL', '#btnR', '#btnU', '#btnD', '#btnJ', '#btnBoost', '#btnFire', '#joy',
+        '#mL', '#mR', '#mU', '#mD', '#mF'
+      ].join(',');
+      document.querySelectorAll(holdSelectors).forEach((el) => {
+        el.style.touchAction = 'none';
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
+        el.addEventListener('contextmenu', stop, { passive: false });
+      });
+    })();
   </script>
 </body>
 </html>

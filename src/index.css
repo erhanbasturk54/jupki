@@ -414,3 +414,11 @@ body.jupki-fs-lock {
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Prevent iOS Safari / Android long-press selection on portal buttons & game controls */
+button, a, .stage-canvas-wrap, .stage-canvas-wrap * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}

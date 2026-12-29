@@ -30,7 +30,24 @@
   .card p { font-size: 13px; color: #dbeafe; line-height: 1.5; margin-bottom: 18px; }
   .play-btn { width: 100%; padding: 14px; border: 0; border-radius: 999px; background: linear-gradient(90deg, #f59e0b, #eab308); color: #0b1628; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 10px 24px rgba(245,158,11,0.4); }
   .play-btn:active { transform: scale(0.97); }
-</style>
+
+    /* Bulletproof iOS Safari & Android long-press / text-selection guard */
+    *, *::before, *::after, html, body, button, span, div, canvas, svg {
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;
+      -ms-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+      -webkit-user-drag: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    button, [role="button"] {
+      touch-action: manipulation;
+    }
+    button *, .tbtn *, .mbtn *, .pbtn *, .ctrl-btn *, .touch-btn * {
+      pointer-events: none !important;
+    }
+  </style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -563,5 +580,26 @@
   requestAnimationFrame(loop);
 })();
 </script>
+
+  <script>
+    (function () {
+      const stop = (e) => { e.preventDefault(); return false; };
+      window.addEventListener('contextmenu', stop, { passive: false });
+      window.addEventListener('selectstart', stop, { passive: false });
+      document.addEventListener('dragstart', stop, { passive: false });
+      document.addEventListener('gesturestart', stop, { passive: false });
+      const holdSelectors = [
+        '.touch-controls button', '.tbtn', '.mbtn', '.pbtn', '.ctrl-btn', '.touch-btn',
+        '#btnLeft', '#btnRight', '#btnNitro', '#btnGas', '#btnBrake',
+        '#btnL', '#btnR', '#btnU', '#btnD', '#btnJ', '#btnBoost', '#btnFire', '#joy',
+        '#mL', '#mR', '#mU', '#mD', '#mF'
+      ].join(',');
+      document.querySelectorAll(holdSelectors).forEach((el) => {
+        el.style.touchAction = 'none';
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
+        el.addEventListener('contextmenu', stop, { passive: false });
+      });
+    })();
+  </script>
 </body>
 </html>
