@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Chess Grandmaster Pro</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  box-sizing: border-box;
+}
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  background: radial-gradient(circle at top, #291d14, #120c08);
+  font-family: 'Segoe UI', system-ui, sans-serif; color: #fef3c7; touch-action: manipulation;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.hidden { display: none !important; }
+button, [role="button"] { touch-action: manipulation; }
+button * { pointer-events: none !important; }
+
+.hud {
+  position: fixed; top: 10px; left: 16px; right: 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 15;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill {
+  background: rgba(32, 22, 14, 0.86); border: 1px solid rgba(251, 191, 36, 0.45);
+  padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 13px;
+}
+.icon-btn {
+  background: rgba(32, 22, 14, 0.9); border: 1px solid rgba(251, 191, 36, 0.48);
+  color: #fef3c7; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 12px; cursor: pointer;
+}
+
+.board-shell {
+  padding: 10px; border-radius: 16px;
+  background: linear-gradient(145deg, #5c3a21, #382110);
+  border: 2px solid #b47b3a; box-shadow: 0 22px 60px rgba(0,0,0,0.75);
+  margin-top: 34px;
+}
+.board {
+  display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+  width: min(86vw, 76vh, 520px); height: min(86vw, 76vh, 520px);
+  border-radius: 8px; overflow: hidden; border: 2px solid #2b180b;
+}
+.sq {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  font-size: clamp(24px, 6.2vmin, 44px); cursor: pointer; transition: background 0.12s;
+}
+.sq.light { background: #f3e5c8; }
+.sq.dark { background: #9c663b; }
+.sq.sel { background: #eab308 !important; }
+.sq.last { box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.72); }
+.sq.check { background: #ef4444 !important; }
+.piece {
+  line-height: 1; pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,0.45));
+}
+.piece.w { color: #fffdf5; text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,0.65); }
+.piece.b { color: #171717; text-shadow: 0 1px 1px rgba(255,255,255,0.28); }
+.hint-dot {
+  width: 28%; height: 28%; border-radius: 50%; background: rgba(16, 185, 129, 0.72);
+  pointer-events: none;
+}
+.hint-ring {
+  position: absolute; inset: 6%; border-radius: 50%; border: 4px solid rgba(239, 68, 68, 0.78);
+  pointer-events: none;
+}
+
+.status-bar {
+  margin-top: 10px; font-size: 13px; font-weight: 800; color: #fde68a;
+  background: rgba(32, 22, 14, 0.75); padding: 6px 16px; border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+@media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+  .hud { left: 76px; top: 8px; right: 10px; }
+  .pill, .icon-btn { font-size: 11px; padding: 5px 9px; }
+}
+
+.overlay {
+  position: fixed; inset: 0; background: rgba(14, 9, 6, 0.88);
+  backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 18px;
+}
+.card {
+  background: linear-gradient(160deg, #2d1e13, #170f09);
+  border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 24px;
+  padding: 28px 26px; max-width: 400px; width: 100%; text-align: center;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+}
+.badge {
+  display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800;
+  background: rgba(251, 191, 36, 0.18); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.45);
+  margin-bottom: 10px; letter-spacing: 1px;
+}
+h1 { margin: 0 0 8px; font-size: 28px; font-weight: 900; background: linear-gradient(90deg, #fef08a, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.sub { margin: 0 0 18px; color: #e7d5bc; font-size: 14px; line-height: 1.45; }
+.mode-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+.m-chip {
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(251,191,36,0.3); color: #fef3c7;
+  border-radius: 12px; padding: 8px 12px; font-weight: 800; font-size: 12px; cursor: pointer;
+}
+.m-chip.active { background: rgba(245,158,11,0.32); border-color: #fde047; }
+.play-btn {
+  width: 100%; padding: 15px 20px; border: none; border-radius: 16px;
+  background: linear-gradient(135deg, #f59e0b, #b45309); color: #fff;
+  font-size: 18px; font-weight: 900; cursor: pointer;
+  box-shadow: 0 10px 26px rgba(180, 83, 9, 0.45);
+}
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill" id="turnPill">♔ Sıra: Beyaz</div>
+    <div class="pill" id="modePill">🤖 Yapay Zeka</div>
+  </div>
+  <div class="hud-right">
+    <button class="icon-btn" id="undoBtn" type="button">↩️ Geri Al</button>
+    <button class="icon-btn" id="newBtn" type="button">🔄 Yeni</button>
+    <button class="icon-btn" id="muteBtn" type="button">🔊</button>
+  </div>
+</div>
+
+<div class="board-shell">
+  <div class="board" id="board"></div>
+</div>
+<div class="status-bar" id="statusBar">Hamle yapmak için bir taş seç!</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">KLASİK ZEKA & 2 KİŞİLİK</div>
+    <h1>CHESS GRANDMASTER PRO</h1>
+    <p class="sub">Akıllı satranç yapay zekasına karşı yarış veya aynı cihazda arkadaşınla 2 kişilik satranç oyna!</p>
+    <div class="mode-row" id="modeRow">
+      <button class="m-chip active" data-m="ai1" type="button">🤖 AI Kolay</button>
+      <button class="m-chip" data-m="ai2" type="button">🧠 AI Usta</button>
+      <button class="m-chip" data-m="pvp" type="button">👥 2 Kişilik</button>
+    </div>
+    <button class="play-btn" id="startBtn" type="button">♚ MAÇA BAŞLA</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">MAÇ SONUCU</div>
+    <h1 id="overTitle">ŞAH MAT!</h1>
+    <p class="sub" id="overSub">Tebrikler!</p>
+    <button class="play-btn" id="retryBtn" type="button">🔄 YENİ MAÇ</button>
+  </div>
+</div>
+
+<script>
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev =>
+  window.addEventListener(ev, e => e.preventDefault(), { passive: false })
+);
+
+let audioCtx = null, muted = false;
+function sfx(f, dur=0.07, vol=0.07) {
+  if (muted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+
+const SYM = {
+  wK:'♔', wQ:'♕', wR:'♖', wB:'♗', wN:'♘', wP:'♙',
+  bK:'♚', bQ:'♛', bR:'♜', bB:'♝', bN:'♞', bP:'♟'
+};
+const VAL = { P:100, N:320, B:330, R:500, Q:900, K:20000 };
+
+let board = [], turn = 'w', mode = 'ai1', sel = null, legalForSel = [], lastMove = null;
+let history = [], playing = false, aiBusy = false;
+
+function initBoard() {
+  const back = ['R','N','B','Q','K','B','N','R'];
+  board = Array.from({length:8}, (_, r) => Array.from({length:8}, (_, c) => {
+    if (r === 0) return 'b' + back[c];
+    if (r === 1) return 'bP';
+    if (r === 6) return 'wP';
+    if (r === 7) return 'w' + back[c];
+    return null;
+  }));
+  turn = 'w'; sel = null; legalForSel = []; lastMove = null; history = []; aiBusy = false;
+}
+
+function inB(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+function cloneB(b) { return b.map(row => row.slice()); }
+
+function pseudoMoves(b, r, c) {
+  const p = b[r][c]; if (!p) return [];
+  const col = p[0], t = p[1], opp = col === 'w' ? 'b' : 'w';
+  const res = [];
+  const add = (nr, nc) => {
+    if (!inB(nr, nc)) return false;
+    const dst = b[nr][nc];
+    if (!dst) { res.push([nr, nc]); return true; }
+    if (dst[0] === opp) res.push([nr, nc]);
+    return false;
+  };
+  if (t === 'P') {
+    const dir = col === 'w' ? -1 : 1, startR = col === 'w' ? 6 : 1;
+    if (inB(r+dir, c) && !b[r+dir][c]) {
+      res.push([r+dir, c]);
+      if (r === startR && !b[r+2*dir][c]) res.push([r+2*dir, c]);
+    }
+    for (const dc of [-1, 1]) {
+      if (inB(r+dir, c+dc) && b[r+dir][c+dc] && b[r+dir][c+dc][0] === opp) res.push([r+dir, c+dc]);
+    }
+  } else if (t === 'N') {
+    for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) add(r+dr, c+dc);
+  } else if (t === 'K') {
+    for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) if (dr||dc) add(r+dr, c+dc);
+    // Simple castling if king & rook on home squares and clear
+    const hr = col === 'w' ? 7 : 0;
+    if (r === hr && c === 4) {
+      if (b[hr][7] === col+'R' && !b[hr][5] && !b[hr][6]) res.push([hr, 6]);
+      if (b[hr][0] === col+'R' && !b[hr][1] && !b[hr][2] && !b[hr][3]) res.push([hr, 2]);
+    }
+  } else {
+    const dirs = [];
+    if (t === 'R' || t === 'Q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+    if (t === 'B' || t === 'Q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+    for (const [dr, dc] of dirs) {
+      for (let k=1;k<8;k++) if (!add(r+dr*k, c+dc*k)) break;
+    }
+  }
+  return res;
+}
+
+function applyMoveOn(b, r1, c1, r2, c2) {
+  const nb = cloneB(b);
+  const p = nb[r1][c1];
+  nb[r2][c2] = p; nb[r1][c1] = null;
+  // Castling rook shift
+  if (p[1] === 'K' && Math.abs(c2 - c1) === 2) {
+    if (c2 === 6) { nb[r1][5] = nb[r1][7]; nb[r1][7] = null; }
+    if (c2 === 2) { nb[r1][3] = nb[r1][0]; nb[r1][0] = null; }
+  }
+  // Pawn promotion to Queen
+  if (p === 'wP' && r2 === 0) nb[r2][c2] = 'wQ';
+  if (p === 'bP' && r2 === 7) nb[r2][c2] = 'bQ';
+  return nb;
+}
+
+function isInCheck(b, col) {
+  let kr = -1, kc = -1;
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (b[r][c] === col+'K') { kr=r; kc=c; }
+  if (kr === -1) return true;
+  const opp = col === 'w' ? 'b' : 'w';
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    if (b[r][c] && b[r][c][0] === opp) {
+      for (const [nr, nc] of pseudoMoves(b, r, c)) {
+        if (nr === kr && nc === kc) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function legalMovesFor(b, r, c) {
+  const p = b[r][c]; if (!p) return [];
+  const col = p[0];
+  return pseudoMoves(b, r, c).filter(([nr, nc]) => {
+    // Disallow castling through check
+    if (p[1] === 'K' && Math.abs(nc - c) === 2 && isInCheck(b, col)) return false;
+    return !isInCheck(applyMoveOn(b, r, c, nr, nc), col);
+  });
+}
+
+function allLegalMoves(b, col) {
+  const list = [];
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    if (b[r][c] && b[r][c][0] === col) {
+      for (const [nr, nc] of legalMovesFor(b, r, c)) list.push([r, c, nr, nc]);
+    }
+  }
+  return list;
+}
+
+function evaluate(b) {
+  let s = 0;
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    const p = b[r][c]; if (!p) continue;
+    const center = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
+    const v = VAL[p[1]] + center * 6;
+    s += p[0] === 'b' ? v : -v;
+  }
+  return s;
+}
+
+function minimax(b, depth, alpha, beta, maximizing) {
+  const col = maximizing ? 'b' : 'w';
+  const moves = allLegalMoves(b, col);
+  if (depth === 0 || moves.length === 0) {
+    if (moves.length === 0) return isInCheck(b, col) ? (maximizing ? -99999 : 99999) : 0;
+    return evaluate(b);
+  }
+  if (maximizing) {
+    let best = -1e9;
+    for (const m of moves) {
+      const val = minimax(applyMoveOn(b, ...m), depth - 1, alpha, beta, false);
+      if (val > best) best = val;
+      if (val > alpha) alpha = val;
+      if (beta <= alpha) break;
+    }
+    return best;
+  } else {
+    let best = 1e9;
+    for (const m of moves) {
+      const val = minimax(applyMoveOn(b, ...m), depth - 1, alpha, beta, true);
+      if (val < best) best = val;
+      if (val < beta) beta = val;
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+}
+
+function doAiMove() {
+  aiBusy = true;
+  document.getElementById('statusBar').textContent = '🤖 Yapay Zeka düşünüyor...';
+  setTimeout(() => {
+    const moves = allLegalMoves(board, 'b');
+    if (moves.length === 0) { aiBusy = false; return; }
+    let chosen = moves[0];
+    if (mode === 'ai1') {
+      // Greedy + slight randomness
+      let bestScore = -1e9;
+      for (const m of moves) {
+        const sc = evaluate(applyMoveOn(board, ...m)) + (Math.random() - 0.5) * 45;
+        if (sc > bestScore) { bestScore = sc; chosen = m; }
+      }
+    } else {
+      let bestScore = -1e9;
+      for (const m of moves) {
+        const sc = minimax(applyMoveOn(board, ...m), 1, -1e9, 1e9, false) + (Math.random() - 0.5) * 10;
+        if (sc > bestScore) { bestScore = sc; chosen = m; }
+      }
+    }
+    aiBusy = false;
+    commitMove(...chosen);
+  }, 320);
+}
+
+function commitMove(r1, c1, r2, c2) {
+  history.push({ board: cloneB(board), turn, lastMove });
+  const captured = !!board[r2][c2];
+  board = applyMoveOn(board, r1, c1, r2, c2);
+  lastMove = [r1, c1, r2, c2];
+  sel = null; legalForSel = [];
+  turn = turn === 'w' ? 'b' : 'w';
+  sfx(captured ? 280 : 420, 0.08, 0.08);
+  render();
+
+  const nextMoves = allLegalMoves(board, turn);
+  const inChk = isInCheck(board, turn);
+  if (nextMoves.length === 0) {
+    playing = false;
+    document.getElementById('overTitle').textContent = inChk ? '👑 ŞAH MAT!' : '🤝 PAT (BERABERE)';
+    document.getElementById('overSub').textContent = inChk
+      ? (turn === 'b' ? 'Beyaz kazandı! Harika strateji!' : 'Siyah kazandı! Rövanşa hazır mısın?')
+      : 'Geçerli hamle kalmadı, maç berabere bitti.';
+    document.getElementById('overOverlay').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('statusBar').textContent = inChk
+    ? `⚠️ ŞAH! (${turn === 'w' ? 'Beyaz' : 'Siyah'} şahı koru!)`
+    : (turn === 'w' ? 'Beyaz hamle bekliyor' : 'Siyah hamle bekliyor');
+
+  if (playing && turn === 'b' && mode !== 'pvp') doAiMove();
+}
+
+function render() {
+  const el = document.getElementById('board');
+  el.innerHTML = '';
+  const chkW = isInCheck(board, 'w'), chkB = isInCheck(board, 'b');
+  for (let r=0;r<8;r++){
+    for (let c=0;c<8;c++){
+      const sq = document.createElement('div');
+      sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      if (sel && sel[0] === r && sel[1] === c) sq.classList.add('sel');
+      if (lastMove && ((lastMove[0]===r && lastMove[1]===c) || (lastMove[2]===r && lastMove[3]===c))) sq.classList.add('last');
+      const p = board[r][c];
+      if ((p === 'wK' && chkW) || (p === 'bK' && chkB)) sq.classList.add('check');
+
+      if (p) {
+        const sp = document.createElement('span');
+        sp.className = 'piece ' + p[0];
+        sp.textContent = SYM[p];
+        sq.appendChild(sp);
+      }
+      if (legalForSel.some(([mr, mc]) => mr === r && mc === c)) {
+        const h = document.createElement('div');
+        h.className = p ? 'hint-ring' : 'hint-dot';
+        sq.appendChild(h);
+      }
+      sq.addEventListener('click', () => onSquareClick(r, c));
+      el.appendChild(sq);
+    }
+  }
+  document.getElementById('turnPill').textContent = turn === 'w' ? '♔ Sıra: Beyaz' : '♚ Sıra: Siyah';
+  document.getElementById('modePill').textContent = mode === 'pvp' ? '👥 2 Kişilik' : (mode === 'ai2' ? '🧠 AI Usta' : '🤖 AI Kolay');
+}
+
+function onSquareClick(r, c) {
+  if (!playing || aiBusy) return;
+  if (mode !== 'pvp' && turn === 'b') return;
+  if (sel && legalForSel.some(([mr, mc]) => mr === r && mc === c)) {
+    commitMove(sel[0], sel[1], r, c);
+    return;
+  }
+  const p = board[r][c];
+  if (p && p[0] === turn) {
+    sel = [r, c];
+    legalForSel = legalMovesFor(board, r, c);
+    sfx(540, 0.04, 0.04);
+  } else {
+    sel = null; legalForSel = [];
+  }
+  render();
+}
+
+function startGame() {
+  initBoard(); playing = true;
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  document.getElementById('statusBar').textContent = 'Beyaz başlıyor! Taşını seç.';
+  render();
+  sfx(520, 0.1, 0.07);
+}
+
+document.querySelectorAll('.m-chip').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.m;
+  document.querySelectorAll('.m-chip').forEach(x => x.classList.toggle('active', x === b));
+}));
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('retryBtn').addEventListener('click', startGame);
+document.getElementById('newBtn').addEventListener('click', () => {
+  document.getElementById('startOverlay').classList.remove('hidden');
+});
+document.getElementById('undoBtn').addEventListener('click', () => {
+  if (!playing || aiBusy || history.length === 0) return;
+  const steps = (mode !== 'pvp' && history.length >= 2) ? 2 : 1;
+  for (let i=0;i<steps;i++){
+    const prev = history.pop();
+    if (prev) { board = prev.board; turn = prev.turn; lastMove = prev.lastMove; }
+  }
+  sel = null; legalForSel = []; render();
+});
+document.getElementById('muteBtn').addEventListener('click', () => {
+  muted = !muted;
+  document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
+});
+
+initBoard();
+render();
+</script>
+</body>
+</html>
