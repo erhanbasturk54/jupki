@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Blackjack 21 Vegas</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #08281b; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; touch-action: manipulation; }
+  .hidden { display: none !important; }
+  .table {
+    width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 58px 16px 16px; background: radial-gradient(ellipse at 50% 35%, #145338 0%, #072216 70%, #04130c 100%);
+  }
+  .hud { position: fixed; top: 12px; left: 16px; right: 16px; z-index: 20; display: flex; justify-content: space-between; align-items: center; pointer-events: none; gap: 8px; }
+  .pill { background: rgba(6,24,16,0.88); border: 1.5px solid rgba(250,204,21,0.55); padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 13px; }
+  .pill span { color: #fde047; font-variant-numeric: tabular-nums; }
+  @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+    .hud { left: 76px; top: 10px; right: 10px; }
+    .pill { padding: 5px 9px; font-size: 11px; }
+  }
+  .zone { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .z-lbl { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #a7f3d0; background: rgba(0,0,0,0.3); padding: 4px 12px; border-radius: 999px; }
+  .hand { display: flex; gap: 8px; min-height: 112px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .pcard {
+    width: 74px; height: 106px; border-radius: 11px; background: linear-gradient(160deg, #fff, #f1f5f9);
+    color: #0f172a; border: 2px solid #cbd5e1; box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; justify-content: space-between; padding: 7px; font-weight: 900;
+    animation: dealPop 0.24s cubic-bezier(.34,1.56,.64,1);
+  }
+  .pcard.red { color: #dc2626; }
+  .pcard.back { background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 8px, #1e3a8a 8px, #1e3a8a 16px); border-color: #fde047; color: transparent; }
+  .pcard .mid { font-size: 30px; text-align: center; }
+  @keyframes dealPop { from { transform: scale(0.5) translateY(-20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+  .status { font-size: 18px; font-weight: 900; color: #fde047; text-shadow: 0 2px 12px rgba(0,0,0,0.5); min-height: 26px; text-align: center; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .act {
+    padding: 12px 22px; border: none; border-radius: 14px; font-weight: 900; font-size: 15px; cursor: pointer; color: #fff;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4); transition: transform 0.1s;
+  }
+  .act:active:not(:disabled) { transform: scale(0.94); }
+  .act:disabled { opacity: 0.35; cursor: default; }
+  .act.hit { background: linear-gradient(135deg, #22c55e, #15803d); }
+  .act.stand { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .act.dbl { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+  .act.deal { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(4,16,10,0.88); backdrop-filter: blur(7px); padding: 20px; }
+  .card { width: min(400px, 92vw); background: linear-gradient(180deg, #134e35 0%, #061c12 100%); border: 2px solid rgba(250,204,21,0.6); border-radius: 24px; padding: 26px 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(250,204,21,0.2); color: #fde047; font-size: 11px; font-weight: 800; letter-spacing: 1px; margin-bottom: 10px; }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 900; color: #fde047; }
+  p.sub { margin: 0 0 18px; font-size: 14px; color: #d1fae5; line-height: 1.45; }
+  .btn-main { width: 100%; padding: 14px; border: none; border-radius: 14px; cursor: pointer; background: linear-gradient(135deg, #eab308, #dc2626); color: #fff; font-weight: 900; font-size: 17px; }
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="pill">🪙 FİŞ: <span id="chipsEl">1000</span></div>
+  <div class="pill">BAHİS: <span id="betEl">100</span></div>
+</div>
+
+<div class="table">
+  <div class="zone">
+    <div class="z-lbl">KRUPİYE • <span id="dScore">0</span></div>
+    <div class="hand" id="dealerHand"></div>
+  </div>
+
+  <div class="status" id="statusEl">Kart çek veya bekle!</div>
+
+  <div class="zone">
+    <div class="hand" id="playerHand"></div>
+    <div class="z-lbl">SENİN ELİN • <span id="pScore">0</span></div>
+  </div>
+
+  <div class="actions">
+    <button class="act hit" id="hitBtn" type="button">🃏 KART ÇEK</button>
+    <button class="act stand" id="standBtn" type="button">✋ BEKLE</button>
+    <button class="act dbl" id="dblBtn" type="button">⚡ 2X KATLA</button>
+    <button class="act deal hidden" id="dealBtn" type="button">🎲 YENİ EL</button>
+  </div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">VIP KADİFE MASA 21</div>
+    <h1>BLACKJACK 21 VEGAS</h1>
+    <p class="sub">21'i geçmeden krupiyeyi yen! Kart çek, bekle veya elini ikiye katlayarak sanal fiş servetini büyüt!</p>
+    <button class="btn-main" id="startBtn" type="button">🃏 MASAYA OTUR</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  ['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev => window.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  const SUITS = ['♠','♥','♦','♣'], RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  let deck = [], pHand = [], dHand = [], chips = 1000, bet = 100, inRound = false, hideHole = true;
+
+  let ac = null;
+  function sfx(f, d = 0.08, t = 'triangle', v = 0.14) {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = t; o.frequency.setValueAtTime(f, ac.currentTime);
+      g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    } catch {}
+  }
+
+  function newDeck() {
+    deck = [];
+    for (const s of SUITS) for (const r of RANKS) deck.push({ s, r });
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  }
+  function drawCard() { if (deck.length < 10) newDeck(); return deck.pop(); }
+  function handVal(h) {
+    let sum = 0, aces = 0;
+    for (const c of h) {
+      if (c.r === 'A') { sum += 11; aces++; }
+      else if (['K','Q','J'].includes(c.r)) sum += 10;
+      else sum += Number(c.r);
+    }
+    while (sum > 21 && aces > 0) { sum -= 10; aces--; }
+    return sum;
+  }
+
+  function renderCard(c, hidden = false) {
+    const d = document.createElement('div');
+    if (hidden) { d.className = 'pcard back'; return d; }
+    d.className = 'pcard' + (c.s === '♥' || c.s === '♦' ? ' red' : '');
+    d.innerHTML = `<div>${c.r}</div><div class="mid">${c.s}</div><div style="text-align:right">${c.r}</div>`;
+    return d;
+  }
+
+  function render() {
+    const dh = document.getElementById('dealerHand'), ph = document.getElementById('playerHand');
+    dh.innerHTML = ''; ph.innerHTML = '';
+    dHand.forEach((c, i) => dh.appendChild(renderCard(c, hideHole && i === 1)));
+    pHand.forEach(c => ph.appendChild(renderCard(c, false)));
+    document.getElementById('pScore').textContent = handVal(pHand);
+    document.getElementById('dScore').textContent = hideHole && dHand.length ? handVal([dHand[0]]) : handVal(dHand);
+    document.getElementById('chipsEl').textContent = chips;
+    document.getElementById('betEl').textContent = bet;
+    document.getElementById('hitBtn').disabled = !inRound;
+    document.getElementById('standBtn').disabled = !inRound;
+    document.getElementById('dblBtn').disabled = !inRound || pHand.length !== 2 || chips < bet;
+    document.getElementById('dealBtn').classList.toggle('hidden', inRound);
+  }
+
+  function finish(msg, winMult) {
+    inRound = false; hideHole = false;
+    chips += Math.floor(bet * winMult);
+    if (chips < 50) chips = 500; // Free VIP refill
+    document.getElementById('statusEl').textContent = msg;
+    sfx(winMult > 1 ? 820 : winMult === 1 ? 500 : 160, 0.2);
+    render();
+  }
+
+  function startRound() {
+    bet = Math.min(100, chips);
+    chips -= bet;
+    pHand = [drawCard(), drawCard()];
+    dHand = [drawCard(), drawCard()];
+    inRound = true; hideHole = true;
+    document.getElementById('statusEl').textContent = 'Kart çek, bekle veya katla!';
+    sfx(440, 0.08);
+    render();
+    if (handVal(pHand) === 21) finish('🎉 BLACKJACK! +150 Fiş!', 2.5);
+  }
+
+  function stand() {
+    if (!inRound) return;
+    hideHole = false;
+    while (handVal(dHand) < 17) dHand.push(drawCard());
+    const pv = handVal(pHand), dv = handVal(dHand);
+    if (dv > 21 || pv > dv) finish('🏆 KAZANDIN! Krupiye yenildi!', 2);
+    else if (pv === dv) finish('🤝 BERABERE — Bahis iade!', 1);
+    else finish('Krupiye kazandı — Yeni el dene!', 0);
+  }
+
+  document.getElementById('hitBtn').addEventListener('click', () => {
+    if (!inRound) return;
+    pHand.push(drawCard()); sfx(520, 0.07); render();
+    const pv = handVal(pHand);
+    if (pv > 21) finish('💥 21\'İ AŞTIN! (Bust)', 0);
+    else if (pv === 21) stand();
+  });
+  document.getElementById('standBtn').addEventListener('click', stand);
+  document.getElementById('dblBtn').addEventListener('click', () => {
+    if (!inRound || chips < bet) return;
+    chips -= bet; bet *= 2;
+    pHand.push(drawCard()); sfx(620, 0.09); render();
+    if (handVal(pHand) > 21) finish('💥 21\'İ AŞTIN! (Bust)', 0);
+    else stand();
+  });
+  document.getElementById('dealBtn').addEventListener('click', startRound);
+  document.getElementById('startBtn').addEventListener('click', () => {
+    document.getElementById('startOverlay').classList.add('hidden');
+    newDeck(); startRound();
+  });
+  newDeck();
+  pHand = [drawCard(), drawCard()]; dHand = [drawCard(), drawCard()]; render();
+})();
+</script>
+<script src="../shared/aaa_retro_enhancer.js"></script>
+</body>
+</html>

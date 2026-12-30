@@ -113,7 +113,7 @@ const scene = new THREE.Scene();
 addAtmosphericSky(scene, { zenith: 0x0c4a6e, horizon: 0xfde68a, sunColor: 0xfff7d6, fogColor: 0xdbeafe, fogDensity: 0.0085 });
 addGlobalIllumination(scene, { sky: 0xbae6fd, ground: 0x475569, sunPos: [22, 42, 18], shadowExtent: 45 });
 
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.3, 240);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.3, 450);
 
 // Vertex-Displaced Alpine Valley Terrain + Normal Map PBR
 const rockNorm = createNormalMap('stone', 18);

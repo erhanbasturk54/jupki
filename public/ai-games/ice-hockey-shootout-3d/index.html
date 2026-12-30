@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Ice Hockey Shootout 3D</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+  *, *::before, *::after, html, body, button, span, div, canvas, svg {
+    -webkit-user-select: none !important; user-select: none !important;
+    -webkit-touch-callout: none !important; -webkit-user-drag: none !important;
+    -webkit-tap-highlight-color: transparent !important; box-sizing: border-box;
+  }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1b33; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; touch-action: none; }
+  .hidden { display: none !important; }
+  button, [role="button"] { touch-action: manipulation; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; z-index: 15; }
+  .pill { background: rgba(11,27,51,0.86); border: 1.5px solid rgba(56,189,248,0.55); backdrop-filter: blur(8px); padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 13px; }
+  .pill span { color: #fde047; }
+  @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+    .hud { left: 76px; top: 10px; right: 10px; }
+    .pill { font-size: 11px; padding: 5px 9px; }
+  }
+  .banner {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 22; pointer-events: none;
+    font-size: clamp(32px, 7vw, 54px); font-weight: 900; text-shadow: 0 6px 24px rgba(0,0,0,0.75);
+    opacity: 0; transition: opacity 0.18s;
+  }
+  .banner.show { opacity: 1; }
+  .overlay { position: fixed; inset: 0; background: rgba(7,16,32,0.88); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 18px; }
+  .card { background: linear-gradient(160deg, #132c52, #081529); border: 2px solid rgba(56,189,248,0.55); border-radius: 24px; padding: 26px 22px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.5); margin-bottom: 10px; }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 900; background: linear-gradient(90deg, #e0f2fe, #38bdf8, #ef4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .sub { margin: 0 0 18px; color: #dbeafe; font-size: 14px; line-height: 1.45; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .sbox { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 10px; }
+  .sbox .l { font-size: 11px; color: #93c5fd; font-weight: 700; }
+  .sbox .v { font-size: 22px; font-weight: 900; color: #fde047; margin-top: 2px; }
+  .play-btn { width: 100%; padding: 15px; border: none; border-radius: 16px; background: linear-gradient(135deg, #0284c7, #ef4444); color: #fff; font-size: 18px; font-weight: 900; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="pill">🏒 GOL <span id="goalsEl">0</span> • SKOR <span id="scoreEl">0</span></div>
+  <div class="pill">ŞUT <span id="shotsEl">10</span></div>
+</div>
+<div class="banner" id="banner">🚨 GOOOL!</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">BLENDER 3D • BUZ HOKEYİ PENALTI</div>
+    <h1>ICE HOCKEY SHOOTOUT 3D</h1>
+    <p class="sub">Buz pistinde 10 şut hakkın var! Kalenin köşelerine nişan alıp pakı fırlat, refleksli kaleciyi aş ve gol sirenini çaldır!</p>
+    <button class="play-btn" id="startBtn" type="button">🏒 BUZA ÇIK</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="card">
+    <div class="badge">SERİ TAMAMLANDI</div>
+    <h1>ŞAMPİYONA SONUCU</h1>
+    <div class="stats">
+      <div class="sbox"><div class="l">GOL / SKOR</div><div class="v" id="finalScore">0</div></div>
+      <div class="sbox"><div class="l">EN İYİ</div><div class="v" id="bestScore">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR ŞUT ÇEK</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+import {
+  setupCinemaRenderer, addGlobalIllumination, createNormalMap,
+  createContactAO, createBloomSprite, createParticleSystem,
+  createScreenShake, enableShadowsOnModel
+} from '../shared/aaa_fx.js';
+
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev => window.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+
+let ac = null;
+function sfx(f, d = 0.12, t = 'triangle', v = 0.16) {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, ac.currentTime);
+    g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  } catch {}
+}
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+setupCinemaRenderer(renderer, 1.2);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0c1c36);
+scene.fog = new THREE.FogExp2(0x0c1c36, 0.012);
+addGlobalIllumination(scene, { sky: 0xe0f2fe, ground: 0xbae6fd, sunPos: [10, 28, 12], sunIntensity: 2.3, shadowExtent: 22 });
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 140);
+camera.position.set(0, 4.4, 13.5);
+camera.lookAt(0, 1.4, -6);
+
+// Glossy Normal-Mapped Ice Rink + Red Goal Crease
+const iceNorm = createNormalMap('water', 14);
+const ice = new THREE.Mesh(
+  new THREE.PlaneGeometry(42, 56),
+  new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.16, metalness: 0.28, normalMap: iceNorm, normalScale: new THREE.Vector2(0.35, 0.35) })
+);
+ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true;
+scene.add(ice);
+
+const crease = new THREE.Mesh(new THREE.CircleGeometry(3.4, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 }));
+crease.rotation.x = -Math.PI / 2; crease.position.set(0, 0.02, -8.5);
+scene.add(crease);
+
+// Hockey Goal Frame + Back Boards + Goal Siren Bloom
+const postMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25, metalness: 0.55 });
+const netMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, wireframe: true, transparent: true, opacity: 0.5 });
+const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.0, 12), postMat); postL.position.set(-3.4, 1.5, -9.0); postL.castShadow = true;
+const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.0, 12), postMat); postR.position.set(3.4, 1.5, -9.0); postR.castShadow = true;
+const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 6.95, 12), postMat); crossbar.rotation.z = Math.PI / 2; crossbar.position.set(0, 3.0, -9.0); crossbar.castShadow = true;
+const netBox = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.0, 2.2), netMat); netBox.position.set(0, 1.5, -10.1);
+const boards = new THREE.Mesh(new THREE.BoxGeometry(34, 2.4, 0.6), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })); boards.position.set(0, 1.2, -13.5);
+scene.add(postL, postR, crossbar, netBox, boards);
+
+const sirenBloom = createBloomSprite('#ef4444', 5.5);
+sirenBloom.position.set(0, 4.2, -9.2); sirenBloom.visible = false;
+scene.add(sirenBloom);
+
+const loader = new GLTFLoader();
+const puck = new THREE.Group(); scene.add(puck);
+const goalie = new THREE.Group(); goalie.position.set(0, 0, -7.8); scene.add(goalie);
+const goalieAO = createContactAO(1.4, 0.45); goalieAO.position.set(0, 0.03, -7.8); scene.add(goalieAO);
+
+loader.load('./models/hockey_puck.glb', g => { enableShadowsOnModel(g.scene); puck.add(g.scene); });
+loader.load('./models/hockey_goalie.glb', g => { enableShadowsOnModel(g.scene); goalie.add(g.scene); });
+
+const particles = createParticleSystem(scene, 180, 0.55);
+const shaker = createScreenShake();
+
+let playing = false, score = 0, goals = 0, shotsLeft = 10, best = Number(localStorage.getItem('jupki_hockey3d_best') || 0);
+let state = 'ready', px = 0, py = 0.05, pz = 5.5, pvx = 0, pvy = 0, pvz = 0, gx = 0, gDir = 1, gSpd = 3.8, squashT = 0;
+
+function showBanner(txt, col) {
+  const b = document.getElementById('banner');
+  b.textContent = txt; b.style.color = col; b.classList.add('show');
+  setTimeout(() => b.classList.remove('show'), 850);
+}
+
+function resetPuck() {
+  px = 0; py = 0.05; pz = 5.5; pvx = 0; pvy = 0; pvz = 0;
+  state = 'ready'; sirenBloom.visible = false;
+  if (shotsLeft <= 0) {
+    playing = false;
+    if (score > best) { best = score; localStorage.setItem('jupki_hockey3d_best', best); }
+    document.getElementById('finalScore').textContent = `${goals}G / ${score}`;
+    document.getElementById('bestScore').textContent = best;
+    document.getElementById('endOverlay').classList.remove('hidden');
+  }
+}
+
+function shootTo(clientX, clientY) {
+  if (!playing || state !== 'ready') return;
+  const nx = (clientX / window.innerWidth) * 2 - 1;
+  const ny = 1 - (clientY / window.innerHeight);
+  const tx = THREE.MathUtils.clamp(nx * 5.2, -3.5, 3.5);
+  const ty = THREE.MathUtils.clamp(ny * 3.4, 0.25, 2.8);
+  const tFlight = 0.52;
+  pvx = (tx - px) / tFlight;
+  pvy = (ty - py) / tFlight + 0.5 * 5.5 * tFlight;
+  pvz = (-9.4 - pz) / tFlight;
+  state = 'flying';
+  shotsLeft--; squashT = 1;
+  document.getElementById('shotsEl').textContent = shotsLeft;
+  particles.emit(px, 0.2, pz, 0xe0f2fe, 14, 7);
+  sfx(260, 0.08, 'sawtooth', 0.16);
+}
+
+canvas.addEventListener('pointerdown', e => shootTo(e.clientX, e.clientY));
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' && playing && state === 'ready') {
+    e.preventDefault();
+    shootTo(window.innerWidth * (0.3 + Math.random() * 0.4), window.innerHeight * 0.42);
+  }
+});
+
+function startGame() {
+  score = 0; goals = 0; shotsLeft = 10; gSpd = 3.8;
+  document.getElementById('goalsEl').textContent = '0';
+  document.getElementById('scoreEl').textContent = '0';
+  document.getElementById('shotsEl').textContent = '10';
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+  playing = true; resetPuck();
+  sfx(520, 0.1);
+}
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('retryBtn').addEventListener('click', startGame);
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+let last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.max(0, Math.min(0.04, (now - last) / 1000)); last = now;
+
+  // Agile patrolling goalie
+  gx += gDir * gSpd * dt;
+  if (gx > 2.4) { gx = 2.4; gDir = -1; }
+  if (gx < -2.4) { gx = -2.4; gDir = 1; }
+  goalie.position.x = gx;
+  goalie.rotation.z = -gDir * 0.08;
+  goalieAO.position.x = gx;
+
+  if (state === 'flying') {
+    pvy -= 5.5 * dt;
+    px += pvx * dt; py = Math.max(0.05, py + pvy * dt); pz += pvz * dt;
+    if (Math.random() < 0.5) particles.emit(px, py, pz, 0xbae6fd, 2, 3);
+
+    // Goalie Save Collision
+    if (pz < -7.2 && pz > -8.6 && Math.abs(px - gx) < 1.35 && py < 2.65) {
+      state = 'resolved'; shaker.add(0.45);
+      particles.emit(px, py, pz, 0x38bdf8, 22, 10);
+      sfx(150, 0.18, 'sawtooth');
+      showBanner('🧤 KURTARIŞ!', '#38bdf8');
+      setTimeout(resetPuck, 900);
+    } else if (pz <= -9.1) {
+      state = 'resolved';
+      if (Math.abs(px) < 3.25 && py < 2.95) {
+        goals++; score += (Math.abs(px) > 1.8 || py > 1.8) ? 250 : 150;
+        gSpd = Math.min(6.4, gSpd + 0.25);
+        sirenBloom.visible = true; shaker.add(0.65);
+        particles.emit(px, py, -9.2, 0xfde047, 32, 12);
+        sfx(780, 0.26, 'triangle');
+        document.getElementById('goalsEl').textContent = goals;
+        document.getElementById('scoreEl').textContent = score;
+        showBanner('🚨 GOOOL!', '#fde047');
+      } else {
+        sfx(130, 0.18, 'sawtooth');
+        showBanner('DİREKTEN / DIŞARI!', '#f87171');
+      }
+      setTimeout(resetPuck, 950);
+    }
+  }
+
+  puck.position.set(px, py, pz);
+  if (squashT > 0) {
+    squashT = Math.max(0, squashT - dt * 7);
+    const s = Math.sin(squashT * Math.PI) * 0.3;
+    puck.scale.set(1 + s, 1 - s * 0.5, 1 + s);
+  } else puck.scale.set(1, 1, 1);
+
+  camera.position.set(0, 4.4, 13.5);
+  camera.lookAt(0, 1.4, -6);
+  shaker.apply(camera, dt);
+  particles.update(dt, 12);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

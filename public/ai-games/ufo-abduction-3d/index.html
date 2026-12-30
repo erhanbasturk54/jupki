@@ -108,7 +108,7 @@ const scene = new THREE.Scene();
 addAtmosphericSky(scene, { zenith: 0x061028, horizon: 0x1e3a5f, sunColor: 0x86efac, fogColor: 0x102542, fogDensity: 0.0085 });
 addGlobalIllumination(scene, { sky: 0x93c5fd, ground: 0x14532d, sunPos: [18, 38, 18], sunIntensity: 1.8, shadowExtent: 45 });
 
-const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.3, 240);
+const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.3, 450);
 
 // Displaced Twilight Pasture with Normal Map
 const grassNorm = createNormalMap('stone', 14);

@@ -112,7 +112,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.14; renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     glWrap.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -380,5 +380,6 @@
       document.addEventListener('gesturestart', s, { passive: false });
     })();
   </script>
+<script src="../shared/aaa_retro_enhancer.js"></script>
 </body>
 </html>

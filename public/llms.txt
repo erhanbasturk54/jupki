@@ -1,6 +1,6 @@
 # Jupki.com
 
-> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 90+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
+> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 100+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
 
 - Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES) · https://jupki.com/pt/ (PT-BR) · https://jupki.com/fr/ (FR)
 - Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)
@@ -110,3 +110,13 @@
 - [Stickman Hook Swing](https://jupki.com/game/stickman-hook-swing/): Swing through golden sunset skies! Grapple onto glowing overhead anchors, pump momentum like a pendulum, and release at the peak for massive acrobatic
 - [Cannon Castle Crush](https://jupki.com/game/cannon-castle-crush/): Aim your siege cannon with live trajectory arcs! Blast apart stone and timber castles with explosive gravity-scale cannonballs to topple every enemy c
 - [Idle Cookie Galaxy](https://jupki.com/game/idle-cookie-galaxy/): Tap the giant glowing cosmic cookie to build an intergalactic bakery empire! Unlock orbiting satellite ovens, star factories, and endless auto-product
+- [Monster Jam Stunt 3D](https://jupki.com/game/monster-jam-stunt-3d/): Roar through a sunset desert stadium in a Blender 3D monster truck! Leap through blazing rings of fire with coyote-time jump physics and smash your st
+- [Dragon Flight 3D](https://jupki.com/game/dragon-flight-3d/): Soar between floating sky islands as a crimson Blender 3D fire dragon! Blast dark meteors with glowing fireballs and gather luminous sky crystals.
+- [Ice Hockey Shootout 3D](https://jupki.com/game/ice-hockey-shootout-3d/): Step onto glossy normal-mapped ice for a 10-shot Blender 3D hockey shootout! Snipe the top corners past an agile goalie to light the red goal siren.
+- [Knight Joust Arena 3D](https://jupki.com/game/knight-joust-arena-3d/): Charge down a sunlit medieval tournament lane in Blender 3D armor! Lock your lance strike inside the green timing zone to unseat rival knights.
+- [Reversi Othello Pro](https://jupki.com/game/reversi-othello-pro/): Master the classic 8x8 Othello strategy board against a corner-hunting AI or a friend! Flip rows of discs with tactile squash-and-stretch animations.
+- [Backgammon Tavla Classic](https://jupki.com/game/backgammon-tavla-classic/): Authentic walnut-wood Turkish Tavla (Backgammon)! Roll doubles for 4 moves, hit opponent blots onto the bar, and bear off all 15 checkers before the A
+- [Blackjack 21 Vegas](https://jupki.com/game/blackjack-21-vegas/): Take a seat at the VIP velvet 21 table! Hit, Stand, or Double Down with smooth spring-dealt cards and beat the dealer without busting over 21.
+- [Math Blitz Sprint](https://jupki.com/game/math-blitz-sprint/): Race the 45-second clock in a high-speed mental arithmetic sprint! Chain correct answers for bonus seconds and rising combo multipliers.
+- [Color Switch Ring](https://jupki.com/game/color-switch-ring/): Tap to bounce your glowing orb exclusively through matching colored segments of spinning neon rings! Grab golden stars and adapt to every color switch
+- [Jupki Boss Rush 100](https://jupki.com/game/jupki-boss-rush-100/): Celebrate Jupki's 100th Studio Game in an epic 3-Boss cyber starfield showdown! Weave through neon bullet waves, activate Phase Dash shields, and defe

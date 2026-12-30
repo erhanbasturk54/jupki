@@ -108,7 +108,7 @@ const scene = new THREE.Scene();
 addAtmosphericSky(scene, { zenith: 0x0369a1, horizon: 0xbaf0ff, sunColor: 0xfff5c0, fogColor: 0xa5e6ff, fogDensity: 0.0075 });
 addGlobalIllumination(scene, { sky: 0xbae6fd, ground: 0x0e7490, sunPos: [25, 45, 20], shadowExtent: 42 });
 
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 240);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 450);
 
 // Animated Vertex-Displaced Whitewater River Surface + Water Normal Map PBR
 const waterNorm = createNormalMap('water', 10);
