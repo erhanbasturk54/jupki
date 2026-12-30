@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Forklift Cargo 3D</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg { -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; -webkit-user-drag:none !important; -webkit-tap-highlight-color:transparent !important; box-sizing:border-box; }
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#1e293b; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:none; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button *, .joy-base * { pointer-events:none !important; }
+#gameCanvas { display:block; width:100%; height:100%; touch-action:none; }
+.hud { position:fixed; top:12px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; pointer-events:none; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill { background:rgba(15,23,42,0.86); border:1px solid rgba(250,204,21,0.5); backdrop-filter:blur(8px); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { pointer-events:auto; background:rgba(15,23,42,0.9); border:1px solid rgba(250,204,21,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+.joy-wrap { position:fixed; bottom:24px; left:24px; pointer-events:none; z-index:20; }
+.joy-base { pointer-events:auto; width:118px; height:118px; border-radius:50%; background:rgba(15,23,42,0.68); border:2px solid rgba(250,204,21,0.6); position:relative; touch-action:none; }
+.joy-knob { width:48px; height:48px; border-radius:50%; background:linear-gradient(145deg,#facc15,#d97706); border:2px solid #fef9c3; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+@media (hover:hover) and (pointer:fine) { .joy-wrap { display:none !important; } }
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:10px; right:10px; } .pill { font-size:11px; padding:5px 8px; } }
+.overlay { position:fixed; inset:0; background:rgba(15,23,42,0.9); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#1e293b,#0f172a); border:1px solid rgba(250,204,21,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(250,204,21,0.2); color:#fde047; border:1px solid rgba(250,204,21,0.45); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#fde047,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#cbd5e1; font-size:14px; line-height:1.45; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+.stat-box { background:rgba(255,255,255,0.07); border-radius:14px; padding:10px; }
+.stat-lbl { font-size:11px; color:#94a3b8; font-weight:700; }
+.stat-val { font-size:22px; font-weight:900; color:#fde047; margin-top:2px; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#eab308,#16a34a); color:#0f172a; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">📦 Teslimat: <span id="scoreVal">0</span></div>
+    <div class="pill">⏱️ <span id="timeVal">60</span>s</div>
+    <div class="pill" id="loadPill">🔍 Kasa Al</div>
+  </div>
+  <div class="hud-right"><button class="icon-btn" id="muteBtn" type="button">🔊</button></div>
+</div>
+<div class="joy-wrap hidden" id="touchUI">
+  <div class="joy-base" id="joyBase"><div class="joy-knob" id="joyKnob"></div></div>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">BLENDER 3D LOJİSTİK SİM</div>
+    <h1>FORKLIFT CARGO 3D</h1>
+    <p class="sub">Depo içinde sarı forkliftinle ahşap kargo kasalarını çatallarına al ve parlayan yeşil yükleme alanına teslim et! Her teslimat +10 saniye kazandırır!</p>
+    <button class="play-btn" id="startBtn" type="button">📦 MESAİYE BAŞLA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">VARDİYA BİTTİ</div>
+    <h1>LOJİSTİK USTASI!</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">TESLİMAT</div><div class="stat-val" id="finalScore">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">EN YÜKSEK</div><div class="stat-val" id="bestScore">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR OYNA</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.1,v=0.08,ef=null){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audioCtx.currentTime);if(ef)o.frequency.exponentialRampToValueAtTime(ef,audioCtx.currentTime+d);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const canvas=document.getElementById('gameCanvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true; renderer.toneMapping=THREE.ACESFilmicToneMapping;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x1e293b);
+const camera=new THREE.PerspectiveCamera(50,window.innerWidth/window.innerHeight,0.3,180);
+
+scene.add(new THREE.HemisphereLight(0xfef9c3,0x334155,1.25));
+const sun=new THREE.DirectionalLight(0xffffff,1.9); sun.position.set(20,36,20); sun.castShadow=true; scene.add(sun);
+
+// Warehouse concrete floor with safety hazard stripes
+const fc=document.createElement('canvas'); fc.width=256; fc.height=256;
+const fctx=fc.getContext('2d'); fctx.fillStyle='#475569'; fctx.fillRect(0,0,256,256);
+fctx.strokeStyle='rgba(250,204,21,0.38)'; fctx.lineWidth=6; fctx.strokeRect(8,8,240,240);
+const fTex=new THREE.CanvasTexture(fc); fTex.wrapS=fTex.wrapT=THREE.RepeatWrapping; fTex.repeat.set(8,8);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(72,72),new THREE.MeshStandardMaterial({map:fTex,roughness:0.75}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+
+// Warehouse shelves along edges
+const shelfMat=new THREE.MeshStandardMaterial({color:0x334155,roughness:0.6});
+for(const [sx,sz,w,d] of [[0,-34,68,2],[0,34,68,2],[-34,0,2,68],[34,0,2,68]]){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,5,d),shelfMat); m.position.set(sx,2.5,sz); scene.add(m);
+}
+
+// Green Loading Bay Zone
+const bayZone=new THREE.Mesh(
+  new THREE.RingGeometry(2.4,3.1,24),
+  new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide})
+);
+bayZone.rotation.x=-Math.PI/2; bayZone.position.y=0.06; scene.add(bayZone);
+
+const loader=new GLTFLoader();
+const fork=new THREE.Group(); scene.add(fork);
+const crateOnFork=new THREE.Group(); crateOnFork.position.set(0,0.32,-1.65); crateOnFork.visible=false; fork.add(crateOnFork);
+const crateWorld=new THREE.Group(); scene.add(crateWorld);
+
+loader.load('./models/forklift_truck.glb', g=>{ g.scene.traverse(o=>{if(o.isMesh)o.castShadow=true;}); fork.add(g.scene); });
+loader.load('./models/cargo_crate.glb', g=>{
+  const a=g.scene.clone(); a.traverse(o=>{if(o.isMesh)o.castShadow=true;}); crateWorld.add(a);
+  const b=g.scene.clone(); crateOnFork.add(b);
+});
+
+let playing=false, score=0, timeLeft=60, carrying=false, best=Number(localStorage.getItem('jupki_fork3d_best')||0);
+let fx=0, fz=0, fAng=0, cx=12, cz=-10, bx=-14, bz=14;
+const keys={}; let joyX=0, joyY=0;
+
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+const joyBase=document.getElementById('joyBase'), joyKnob=document.getElementById('joyKnob'); let jPid=null;
+function updJ(x,y){const r=joyBase.getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2,mr=r.width*0.38;let dx=x-ox,dy=y-oy,d=Math.hypot(dx,dy);if(d>mr){dx=dx/d*mr;dy=dy/d*mr;}joyKnob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;joyX=dx/mr;joyY=dy/mr;}
+joyBase.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+joyBase.addEventListener('pointerdown',e=>{e.preventDefault();jPid=e.pointerId;joyBase.setPointerCapture(jPid);updJ(e.clientX,e.clientY);});
+joyBase.addEventListener('pointermove',e=>{if(e.pointerId===jPid)updJ(e.clientX,e.clientY);});
+const endJ=e=>{if(e.pointerId!==jPid)return;jPid=null;joyX=0;joyY=0;joyKnob.style.transform='translate(-50%,-50%)';};
+joyBase.addEventListener('pointerup',endJ); joyBase.addEventListener('pointercancel',endJ);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+
+function spawnJob(){
+  carrying=false; crateOnFork.visible=false; crateWorld.visible=true;
+  cx=(Math.random()-0.5)*46; cz=(Math.random()-0.5)*46;
+  do { bx=(Math.random()-0.5)*46; bz=(Math.random()-0.5)*46; } while(Math.hypot(bx-cx,bz-cz)<18);
+  crateWorld.position.set(cx, 0, cz);
+  bayZone.position.set(bx, 0.06, bz);
+  document.getElementById('loadPill').textContent='📦 Kasa Al';
+}
+function startGame(){
+  score=0; timeLeft=60; fx=0; fz=0; fAng=0; playing=true; spawnJob();
+  document.getElementById('scoreVal').textContent='0';
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  document.getElementById('touchUI').classList.remove('hidden');
+  sfx(440,0.1,0.08,880);
+}
+function endGame(){
+  playing=false;
+  if(score>best){best=score;localStorage.setItem('jupki_fork3d_best',best);}
+  document.getElementById('finalScore').textContent=score;
+  document.getElementById('bestScore').textContent=best;
+  document.getElementById('touchUI').classList.add('hidden');
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+
+spawnJob();
+let last=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.04,(now-last)/1000); last=now;
+  bayZone.scale.setScalar(1 + Math.sin(now*0.006)*0.08);
+
+  if(playing){
+    timeLeft -= dt; if(timeLeft<=0){ timeLeft=0; endGame(); }
+    let ix=joyX, iz=joyY;
+    if(keys['ArrowLeft']||keys['KeyA']) ix-=1;
+    if(keys['ArrowRight']||keys['KeyD']) ix+=1;
+    if(keys['ArrowUp']||keys['KeyW']) iz-=1;
+    if(keys['ArrowDown']||keys['KeyS']) iz+=1;
+    if(Math.hypot(ix,iz)>0.15){
+      const ta=Math.atan2(-ix,-iz);
+      let d=ta-fAng; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2;
+      fAng += d*Math.min(1,dt*8);
+      fx = Math.max(-30, Math.min(30, fx - Math.sin(fAng)*16*dt));
+      fz = Math.max(-30, Math.min(30, fz - Math.cos(fAng)*16*dt));
+    }
+    fork.position.set(fx, 0, fz); fork.rotation.y = fAng;
+
+    if(!carrying && Math.hypot(fx-cx, fz-cz) < 3.0){
+      carrying=true; crateOnFork.visible=true; crateWorld.visible=false;
+      document.getElementById('loadPill').textContent='🟢 Yeşil Alana Götür!';
+      sfx(520,0.1,0.08,780);
+    } else if(carrying && Math.hypot(fx-bx, fz-bz) < 3.4){
+      score++; timeLeft = Math.min(75, timeLeft+10);
+      document.getElementById('scoreVal').textContent=score;
+      sfx(660,0.14,0.09,1320); spawnJob();
+    }
+    camera.position.x += (fx + 10 - camera.position.x)*dt*4;
+    camera.position.y += (18 - camera.position.y)*dt*4;
+    camera.position.z += (fz + 17 - camera.position.z)*dt*4;
+    camera.lookAt(fx, 0.8, fz);
+    document.getElementById('timeVal').textContent=Math.ceil(timeLeft);
+  } else {
+    const t=now*0.0006;
+    fork.position.set(0,0,0); fork.rotation.y=t;
+    camera.position.set(Math.sin(t)*11, 8, Math.cos(t)*11); camera.lookAt(0,1,0);
+  }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
