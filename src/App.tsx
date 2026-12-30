@@ -250,6 +250,27 @@ function saveRecentSlug(slug: string, prev: string[]): string[] {
   return next;
 }
 
+const SEEN_NEW_STORAGE_KEY = 'jupki_seen_new_games_v1';
+
+function loadSeenNewGameIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(SEEN_NEW_STORAGE_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.filter((v): v is string => typeof v === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSeenNewGameIds(ids: Set<string>) {
+  try {
+    window.localStorage.setItem(SEEN_NEW_STORAGE_KEY, JSON.stringify(Array.from(ids).slice(-500)));
+  } catch {
+    /* ignore storage quota */
+  }
+}
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -362,6 +383,7 @@ export default function App() {
   const [hasMoreFeed, setHasMoreFeed] = useState(false);
 
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => loadLocalFavorites());
+  const [seenNewGameIds, setSeenNewGameIds] = useState<Set<string>>(() => loadSeenNewGameIds());
 
   const [activeCategory, setActiveCategory] = useState<FilterCat>(() => getCategoryFromPath());
   const [searchQuery, setSearchQuery] = useState(() => {
@@ -1227,6 +1249,9 @@ export default function App() {
     setLegalTab(null);
     setActiveGameSlug(null);
     setSearchQuery('');
+    if (cat === 'new') {
+      markNewGamesSeen(newGames);
+    }
     const nextCat: FilterCat = activeCategory === cat && !activeGameSlug ? 'all' : cat;
     setActiveCategory(nextCat);
     const homePath = langUrlPrefix ? `${langUrlPrefix}/` : '/';
@@ -1328,6 +1353,34 @@ export default function App() {
     });
     return (marked.length ? marked : allGames).slice(0, 36);
   }, [allGames, customGames]);
+
+  function markNewGamesSeen(games: readonly StudioGame[]) {
+    if (!games.length) return;
+    setSeenNewGameIds((prev) => {
+      let changed = false;
+      const next = new Set(prev);
+      for (const g of games) {
+        if (!next.has(g.id)) {
+          next.add(g.id);
+          changed = true;
+        }
+      }
+      if (!changed) return prev;
+      saveSeenNewGameIds(next);
+      return next;
+    });
+  }
+
+  const unseenNewCount = useMemo(
+    () => newGames.filter((g) => !seenNewGameIds.has(g.id)).length,
+    [newGames, seenNewGameIds]
+  );
+
+  useEffect(() => {
+    if (activeCategory === 'new' && newGames.length > 0) {
+      markNewGamesSeen(newGames);
+    }
+  }, [activeCategory, newGames]);
 
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1506,9 +1559,9 @@ export default function App() {
                   aria-label={t.new}
                 >
                   <Sparkles className="w-5 h-5 stroke-[2.2]" />
-                  {newGames.length > 0 && (
+                  {unseenNewCount > 0 && (
                     <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#10b981] text-white text-[9px] font-black flex items-center justify-center leading-none">
-                      {newGames.length}
+                      {unseenNewCount}
                     </span>
                   )}
                 </button>
@@ -1882,7 +1935,7 @@ export default function App() {
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{t.new}</span>
-                {newGames.length > 0 && (
+                {unseenNewCount > 0 && (
                   <span
                     className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-black ${
                       activeCategory === 'new'
@@ -1890,7 +1943,7 @@ export default function App() {
                         : 'bg-[#ecfdf5] text-[#059669]'
                     }`}
                   >
-                    {newGames.length}
+                    {unseenNewCount}
                   </span>
                 )}
               </button>
@@ -2342,8 +2395,8 @@ export default function App() {
                         {cat.label}
                         {cat.id === 'favorites' && favoriteIds.size > 0
                           ? ` (${favoriteIds.size})`
-                          : cat.id === 'new' && newGames.length > 0
-                            ? ` (${newGames.length})`
+                          : cat.id === 'new' && unseenNewCount > 0
+                            ? ` (${unseenNewCount})`
                             : ''}
                       </span>
                     </button>
