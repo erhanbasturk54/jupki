@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Geometry Neon Dash</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg {
+  -webkit-user-select:none !important; user-select:none !important;
+  -webkit-touch-callout:none !important; -webkit-user-drag:none !important;
+  -webkit-tap-highlight-color:transparent !important; box-sizing:border-box;
+}
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#09071a; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:none; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button * { pointer-events:none !important; }
+#gameCanvas { display:block; width:100%; height:100%; touch-action:none; }
+.hud { position:fixed; top:12px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; pointer-events:none; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; }
+.pill { background:rgba(16,10,44,0.84); border:1px solid rgba(56,189,248,0.5); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { pointer-events:auto; background:rgba(16,10,44,0.88); border:1px solid rgba(56,189,248,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:10px; right:10px; } .pill { font-size:11px; padding:5px 8px; } }
+.overlay { position:fixed; inset:0; background:rgba(8,6,26,0.88); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#1a1046,#0a0720); border:1px solid rgba(56,189,248,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid rgba(56,189,248,0.45); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#38bdf8,#f472b6,#fde047); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#cbd5e1; font-size:14px; line-height:1.45; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+.stat-box { background:rgba(255,255,255,0.07); border-radius:14px; padding:10px; }
+.stat-lbl { font-size:11px; color:#94a3b8; font-weight:700; }
+.stat-val { font-size:22px; font-weight:900; color:#fde047; margin-top:2px; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#06b6d4,#a855f7); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">⚡ <span id="scoreVal">0</span>m</div>
+    <div class="pill">🏆 <span id="bestHud">0</span>m</div>
+  </div>
+  <div class="hud-right"><button class="icon-btn" id="muteBtn" type="button">🔊</button></div>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">NEON RİTİM KOŞUCUSU</div>
+    <h1>GEOMETRY NEON DASH</h1>
+    <p class="sub">Işık hızında neon küpünü yönet! Lazer dikenlerin üstünden atla, zıplama pedleriyle göğe fırlayıp blokların üstünde süzül!</p>
+    <button class="play-btn" id="startBtn" type="button">▶ BAŞLA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">PARÇALANDIN!</div>
+    <h1>NEON MESAFE REKORU</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">MESAFE</div><div class="stat-val" id="finalScore">0m</div></div>
+      <div class="stat-box"><div class="stat-lbl">EN YÜKSEK</div><div class="stat-val" id="bestScore">0m</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR KOŞ</button>
+  </div>
+</div>
+<script>
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.08,t='square',v=0.06,ef=null){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);if(ef)o.frequency.exponentialRampToValueAtTime(ef,audioCtx.currentTime+d);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const canvas=document.getElementById('gameCanvas'), ctx=canvas.getContext('2d');
+const W=900, H=520, FLOOR=400, SIZE=38;
+let scale=1, offX=0, offY=0;
+function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=window.innerWidth*dpr; canvas.height=window.innerHeight*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  scale=Math.min(window.innerWidth/W, window.innerHeight/H);
+  offX=(window.innerWidth-W*scale)/2; offY=(window.innerHeight-H*scale)/2;
+}
+window.addEventListener('resize',resize); resize();
+
+let playing=false, dist=0, best=Number(localStorage.getItem('jupki_geodash_best')||0);
+let py=FLOOR-SIZE, vy=0, rot=0, onGround=true, holding=false, spd=390, spawnT=0;
+let obs=[], trail=[], sparks=[];
+document.getElementById('bestHud').textContent=best;
+
+function spawnPattern(){
+  const r=Math.random(), x=W+60;
+  if(r<0.42){ obs.push({type:'spike',x,y:FLOOR,w:36,h:38}); }
+  else if(r<0.68){ obs.push({type:'spike',x,y:FLOOR,w:34,h:38},{type:'spike',x:x+36,y:FLOOR,w:34,h:38}); }
+  else if(r<0.86){ obs.push({type:'block',x,y:FLOOR-46,w:56,h:46},{type:'spike',x:x+78,y:FLOOR,w:34,h:38}); }
+  else { obs.push({type:'pad',x,y:FLOOR-12,w:42,h:12},{type:'spike',x:x+70,y:FLOOR,w:36,h:42},{type:'spike',x:x+108,y:FLOOR,w:36,h:42}); }
+}
+
+function jump(force=640){
+  if(!onGround) return;
+  vy = -force; onGround=false; sfx(420,0.08,'triangle',0.07,780);
+}
+function startGame(){
+  dist=0; py=FLOOR-SIZE; vy=0; rot=0; onGround=true; holding=false; spd=390; spawnT=0.7;
+  obs=[]; trail=[]; sparks=[]; playing=true;
+  document.getElementById('scoreVal').textContent='0';
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  sfx(480,0.1,'triangle',0.08,920);
+}
+function gameOver(){
+  playing=false; sfx(140,0.28,'sawtooth',0.1,45);
+  for(let i=0;i<18;i++) sparks.push({x:180+SIZE/2,y:py+SIZE/2,vx:(Math.random()-0.5)*360,vy:(Math.random()-0.5)*360,life:0.55});
+  const sc=Math.floor(dist);
+  if(sc>best){best=sc;localStorage.setItem('jupki_geodash_best',best);document.getElementById('bestHud').textContent=best;}
+  document.getElementById('finalScore').textContent=sc+'m';
+  document.getElementById('bestScore').textContent=best+'m';
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+canvas.addEventListener('touchstart',e=>{if(playing){e.preventDefault();holding=true;jump();}},{passive:false});
+canvas.addEventListener('touchend',()=>{holding=false;});
+canvas.addEventListener('pointerdown',e=>{if(playing&&e.pointerType!=='touch'){e.preventDefault();holding=true;jump();}});
+window.addEventListener('pointerup',()=>{holding=false;});
+window.addEventListener('keydown',e=>{if(playing&&(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')){e.preventDefault();holding=true;jump();}});
+window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')holding=false;});
+
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.035,(now-last)/1000); last=now;
+
+  if(playing){
+    spd = Math.min(620, spd + dt*6);
+    dist += dt * spd * 0.04;
+    if(holding && onGround) jump();
+
+    vy += 2050 * dt; py += vy * dt;
+    onGround = false;
+    if(py >= FLOOR - SIZE){ py = FLOOR - SIZE; vy = 0; onGround = true; }
+
+    const px = 180;
+    spawnT -= dt; if(spawnT <= 0){ spawnPattern(); spawnT = Math.max(0.75, 1.35 - (spd-390)*0.002); }
+
+    for(let i=obs.length-1;i>=0;i--){
+      const o=obs[i]; o.x -= spd*dt;
+      if(o.type==='block'){
+        if(px+SIZE-4 > o.x && px+4 < o.x+o.w && py+SIZE > o.y && py < o.y+o.h){
+          if(vy >= 0 && py + SIZE - vy*dt <= o.y + 14){ py = o.y - SIZE; vy = 0; onGround = true; }
+          else { gameOver(); break; }
+        }
+      } else if(o.type==='pad'){
+        if(px+SIZE > o.x && px < o.x+o.w && py+SIZE >= o.y && py <= o.y+o.h){
+          vy = -820; onGround = false; sfx(680,0.1,'sine',0.08,1320);
+        }
+      } else if(o.type==='spike'){
+        // Forgiving triangular inner hitbox
+        if(px+SIZE-9 > o.x+7 && px+9 < o.x+o.w-7 && py+SIZE-6 > o.y-o.h+10 && py+6 < o.y){
+          gameOver(); break;
+        }
+      }
+      if(o.x < -160) obs.splice(i,1);
+    }
+
+    if(!onGround) rot += dt * 7.2;
+    else rot = Math.round(rot / (Math.PI/2)) * (Math.PI/2);
+
+    trail.push({x:px+SIZE/2, y:py+SIZE/2, life:0.28});
+    document.getElementById('scoreVal').textContent=Math.floor(dist);
+  }
+
+  for(let i=trail.length-1;i>=0;i--){trail[i].life-=dt;trail[i].x-=spd*dt;if(trail[i].life<=0)trail.splice(i,1);}
+  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.life<=0)sparks.splice(i,1);}
+
+  // Render
+  ctx.fillStyle='#09071a'; ctx.fillRect(0,0,window.innerWidth,window.innerHeight);
+  ctx.save(); ctx.translate(offX,offY); ctx.scale(scale,scale);
+  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#170d3b'); bg.addColorStop(1,'#09071a');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // Scrolling neon grid floor
+  ctx.fillStyle='#131032'; ctx.fillRect(0,FLOOR,W,H-FLOOR);
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(0,FLOOR); ctx.lineTo(W,FLOOR); ctx.stroke();
+  const gx = (dist*24)%46;
+  ctx.strokeStyle='rgba(56,189,248,0.18)'; ctx.lineWidth=1.5;
+  for(let x=-gx;x<W;x+=46){ ctx.beginPath(); ctx.moveTo(x,FLOOR); ctx.lineTo(x,H); ctx.stroke(); }
+
+  for(const o of obs){
+    if(o.type==='spike'){
+      ctx.fillStyle='#f43f5e'; ctx.shadowColor='#f43f5e'; ctx.shadowBlur=10;
+      ctx.beginPath(); ctx.moveTo(o.x,o.y); ctx.lineTo(o.x+o.w/2,o.y-o.h); ctx.lineTo(o.x+o.w,o.y); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur=0;
+    } else if(o.type==='block'){
+      ctx.fillStyle='#6366f1'; ctx.fillRect(o.x,o.y,o.w,o.h);
+      ctx.strokeStyle='#c7d2fe'; ctx.lineWidth=2; ctx.strokeRect(o.x+2,o.y+2,o.w-4,o.h-4);
+    } else {
+      ctx.fillStyle='#facc15'; ctx.shadowColor='#facc15'; ctx.shadowBlur=12;
+      ctx.beginPath(); ctx.roundRect(o.x,o.y,o.w,o.h,6); ctx.fill(); ctx.shadowBlur=0;
+    }
+  }
+  for(const t of trail){
+    ctx.fillStyle=`rgba(56,189,248,${t.life*1.6})`;
+    ctx.fillRect(t.x-10,t.y-10,20,20);
+  }
+  if(playing || dist===0){
+    ctx.save(); ctx.translate(180+SIZE/2, py+SIZE/2); ctx.rotate(rot);
+    ctx.fillStyle='#38bdf8'; ctx.shadowColor='#38bdf8'; ctx.shadowBlur=16;
+    ctx.fillRect(-SIZE/2,-SIZE/2,SIZE,SIZE); ctx.shadowBlur=0;
+    ctx.fillStyle='#fde047'; ctx.fillRect(-10,-10,20,20);
+    ctx.fillStyle='#0f172a'; ctx.fillRect(-6,-6,5,5); ctx.fillRect(2,-6,5,5);
+    ctx.restore();
+  }
+  for(const s of sparks){ctx.fillStyle='#fde047';ctx.globalAlpha=Math.max(0,s.life*2);ctx.fillRect(s.x-4,s.y-4,8,8);}
+  ctx.globalAlpha=1; ctx.restore();
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

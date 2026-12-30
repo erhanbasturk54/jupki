@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Black Hole City IO</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg {
+  -webkit-user-select:none !important; user-select:none !important;
+  -webkit-touch-callout:none !important; -webkit-user-drag:none !important;
+  -webkit-tap-highlight-color:transparent !important; box-sizing:border-box;
+}
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#1e293b; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:none; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button *, .joy-base * { pointer-events:none !important; }
+#gameCanvas { display:block; width:100%; height:100%; touch-action:none; }
+.hud { position:fixed; top:12px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; pointer-events:none; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill { background:rgba(15,23,42,0.84); border:1px solid rgba(168,85,247,0.5); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { pointer-events:auto; background:rgba(15,23,42,0.88); border:1px solid rgba(168,85,247,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+
+.joy-wrap { position:fixed; bottom:24px; left:24px; pointer-events:none; z-index:20; }
+.joy-base { pointer-events:auto; width:118px; height:118px; border-radius:50%; background:rgba(15,23,42,0.65); border:2px solid rgba(168,85,247,0.6); position:relative; touch-action:none; }
+.joy-knob { width:48px; height:48px; border-radius:50%; background:linear-gradient(145deg,#a855f7,#7e22ce); border:2px solid #f3e8ff; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+@media (hover:hover) and (pointer:fine) { .joy-wrap { display:none !important; } }
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:10px; right:10px; } .pill { font-size:11px; padding:5px 8px; } }
+.overlay { position:fixed; inset:0; background:rgba(10,12,28,0.88); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#1e143c,#0b091c); border:1px solid rgba(168,85,247,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.45); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#c084fc,#38bdf8,#fde047); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#e2e8f0; font-size:14px; line-height:1.45; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+.stat-box { background:rgba(255,255,255,0.07); border-radius:14px; padding:10px; }
+.stat-lbl { font-size:11px; color:#c4b5fd; font-weight:700; }
+.stat-val { font-size:22px; font-weight:900; color:#fde047; margin-top:2px; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#9333ea,#2563eb); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">🕳️ Skor: <span id="scoreVal">0</span></div>
+    <div class="pill">📏 Çap: <span id="radVal">1.0</span>x</div>
+    <div class="pill">⏱️ <span id="timeVal">90</span>s</div>
+  </div>
+  <div class="hud-right"><button class="icon-btn" id="muteBtn" type="button">🔊</button></div>
+</div>
+<div class="joy-wrap hidden" id="touchUI">
+  <div class="joy-base" id="joyBase"><div class="joy-knob" id="joyKnob"></div></div>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">.IO ŞEHİR YUTMACA</div>
+    <h1>BLACK HOLE CITY IO</h1>
+    <p class="sub">Kara deliğini şehrin içinde gezdir! Önce dubaları, ağaçları ve arabaları yutarak büyü; devleşince gökdelenleri ve rakip kara delikleri içine çek!</p>
+    <button class="play-btn" id="startBtn" type="button">🕳️ YUTMAYA BAŞLA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">90 SANİYE DOLDU</div>
+    <h1>ŞEHRİ YUTTUN!</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">TOPLAM SKOR</div><div class="stat-val" id="finalScore">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">EN YÜKSEK</div><div class="stat-val" id="bestScore">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR OYNA</button>
+  </div>
+</div>
+<script>
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.06,v=0.06){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(f,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(f*1.5,audioCtx.currentTime+d);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const canvas=document.getElementById('gameCanvas'), ctx=canvas.getContext('2d');
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=window.innerWidth*dpr;canvas.height=window.innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+window.addEventListener('resize',resize); resize();
+
+const WORLD=1800;
+let playing=false, score=0, timeLeft=90, best=Number(localStorage.getItem('jupki_holeio_best')||0);
+let hx=900, hy=900, hr=24, props=[], bots=[];
+const keys={}; let joyX=0, joyY=0, mouseAim=false, mx=0, my=0;
+
+function populate(){
+  props=[]; bots=[];
+  const defs=[
+    {kind:'cone', r:9, col:'#f97316', pts:10, grow:0.5, count:95},
+    {kind:'tree', r:16, col:'#22c55e', pts:25, grow:1.0, count:70},
+    {kind:'car',  r:22, col:'#ef4444', pts:50, grow:1.6, count:45},
+    {kind:'house',r:36, col:'#eab308', pts:120, grow:2.6, count:28},
+    {kind:'tower',r:54, col:'#38bdf8', pts:280, grow:4.2, count:16}
+  ];
+  for(const d of defs){
+    for(let i=0;i<d.count;i++){
+      props.push({x:60+Math.random()*(WORLD-120), y:60+Math.random()*(WORLD-120), r:d.r, col:d.col, pts:d.pts, grow:d.grow, kind:d.kind});
+    }
+  }
+  for(let i=0;i<4;i++) bots.push({x:200+Math.random()*1400,y:200+Math.random()*1400,r:22+i*4,ang:Math.random()*6.28,col:['#f43f5e','#f59e0b','#06b6d4','#10b981'][i]});
+}
+
+function startGame(){
+  populate(); hx=900; hy=900; hr=24; score=0; timeLeft=90; playing=true;
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  document.getElementById('touchUI').classList.remove('hidden');
+  sfx(440,0.1);
+}
+function endGame(){
+  playing=false;
+  if(score>best){best=score;localStorage.setItem('jupki_holeio_best',best);}
+  document.getElementById('finalScore').textContent=score;
+  document.getElementById('bestScore').textContent=best;
+  document.getElementById('touchUI').classList.add('hidden');
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouseAim=true;mx=e.clientX;my=e.clientY;}});
+
+const joyBase=document.getElementById('joyBase'), joyKnob=document.getElementById('joyKnob'); let jPid=null;
+function updJ(cx,cy){const r=joyBase.getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2,mr=r.width*0.38;let dx=cx-ox,dy=cy-oy,d=Math.hypot(dx,dy);if(d>mr){dx=dx/d*mr;dy=dy/d*mr;}joyKnob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;joyX=dx/mr;joyY=dy/mr;mouseAim=false;}
+joyBase.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+joyBase.addEventListener('pointerdown',e=>{e.preventDefault();jPid=e.pointerId;joyBase.setPointerCapture(jPid);updJ(e.clientX,e.clientY);});
+joyBase.addEventListener('pointermove',e=>{if(e.pointerId===jPid)updJ(e.clientX,e.clientY);});
+const endJ=e=>{if(e.pointerId!==jPid)return;jPid=null;joyX=0;joyY=0;joyKnob.style.transform='translate(-50%,-50%)';};
+joyBase.addEventListener('pointerup',endJ); joyBase.addEventListener('pointercancel',endJ);
+
+populate();
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.04,(now-last)/1000); last=now;
+
+  if(playing){
+    timeLeft -= dt; if(timeLeft<=0){ timeLeft=0; endGame(); }
+    let vx=joyX, vy=joyY;
+    if(keys['ArrowLeft']||keys['KeyA']){vx-=1;mouseAim=false;}
+    if(keys['ArrowRight']||keys['KeyD']){vx+=1;mouseAim=false;}
+    if(keys['ArrowUp']||keys['KeyW']){vy-=1;mouseAim=false;}
+    if(keys['ArrowDown']||keys['KeyS']){vy+=1;mouseAim=false;}
+    if(mouseAim && Math.hypot(vx,vy)<0.1){
+      const dx=mx-window.innerWidth/2, dy=my-window.innerHeight/2, d=Math.hypot(dx,dy);
+      if(d>16){ vx=dx/d; vy=dy/d; }
+    }
+    const len=Math.hypot(vx,vy);
+    if(len>0.1){
+      const spd=Math.max(150, 270 - hr*0.5);
+      hx=Math.max(hr,Math.min(WORLD-hr, hx+(vx/len)*spd*dt));
+      hy=Math.max(hr,Math.min(WORLD-hr, hy+(vy/len)*spd*dt));
+    }
+    // Swallow props smaller than hole
+    for(let i=props.length-1;i>=0;i--){
+      const p=props[i];
+      if(hr > p.r * 1.05 && Math.hypot(p.x-hx,p.y-hy) < hr){
+        score += p.pts; hr = Math.min(130, hr + p.grow * (24 / hr));
+        sfx(320 + p.pts, 0.05, 0.05);
+        props.splice(i,1);
+      }
+    }
+    // Bots roam & swallow
+    for(let i=bots.length-1;i>=0;i--){
+      const b=bots[i];
+      if(Math.random()<0.02) b.ang += (Math.random()-0.5)*1.5;
+      b.x = Math.max(b.r, Math.min(WORLD-b.r, b.x + Math.cos(b.ang)*115*dt));
+      b.y = Math.max(b.r, Math.min(WORLD-b.r, b.y + Math.sin(b.ang)*115*dt));
+      if(hr > b.r*1.15 && Math.hypot(b.x-hx,b.y-hy) < hr){
+        score += 350; hr = Math.min(130, hr+5); sfx(620,0.12,0.08);
+        bots.splice(i,1);
+      }
+    }
+    document.getElementById('scoreVal').textContent=score;
+    document.getElementById('radVal').textContent=(hr/24).toFixed(1);
+    document.getElementById('timeVal').textContent=Math.ceil(timeLeft);
+  }
+
+  const vw=window.innerWidth, vh=window.innerHeight;
+  const zoom = Math.max(0.45, Math.min(1.05, 42 / (hr + 18)));
+  ctx.fillStyle='#334155'; ctx.fillRect(0,0,vw,vh);
+  ctx.save();
+  ctx.translate(vw/2, vh/2); ctx.scale(zoom, zoom); ctx.translate(-hx, -hy);
+
+  // City blocks & streets
+  ctx.fillStyle='#475569'; ctx.fillRect(0,0,WORLD,WORLD);
+  ctx.strokeStyle='#1e293b'; ctx.lineWidth=34;
+  for(let g=0;g<=WORLD;g+=225){
+    ctx.beginPath(); ctx.moveTo(g,0); ctx.lineTo(g,WORLD); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,g); ctx.lineTo(WORLD,g); ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(250,204,21,0.4)'; ctx.lineWidth=3; ctx.setLineDash([16,16]);
+  for(let g=0;g<=WORLD;g+=225){
+    ctx.beginPath(); ctx.moveTo(g,0); ctx.lineTo(g,WORLD); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,g); ctx.lineTo(WORLD,g); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Bots
+  for(const b of bots){
+    ctx.fillStyle='#020617'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,6.28); ctx.fill();
+    ctx.strokeStyle=b.col; ctx.lineWidth=4; ctx.stroke();
+  }
+  // Player Black Hole
+  ctx.fillStyle='#020617'; ctx.beginPath(); ctx.arc(hx,hy,hr,0,6.28); ctx.fill();
+  ctx.strokeStyle='#a855f7'; ctx.lineWidth=5; ctx.shadowColor='#a855f7'; ctx.shadowBlur=18; ctx.stroke(); ctx.shadowBlur=0;
+
+  // City Props
+  for(const p of props){
+    ctx.fillStyle='rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.arc(p.x+4,p.y+5,p.r,0,6.28); ctx.fill();
+    ctx.fillStyle=p.col;
+    if(p.kind==='house'||p.kind==='tower'||p.kind==='car'){
+      ctx.beginPath(); ctx.roundRect(p.x-p.r,p.y-p.r*0.8,p.r*2,p.r*1.6,6); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.28); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

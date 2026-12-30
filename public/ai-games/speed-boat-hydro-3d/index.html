@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Speed Boat Hydro 3D</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg {
+  -webkit-user-select:none !important; user-select:none !important;
+  -webkit-touch-callout:none !important; -webkit-user-drag:none !important;
+  -webkit-tap-highlight-color:transparent !important; box-sizing:border-box;
+}
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0284c7; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:none; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button *, .ctrl-btn * { pointer-events:none !important; }
+#gameCanvas { display:block; width:100%; height:100%; touch-action:none; }
+
+.hud { position:fixed; top:12px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; pointer-events:none; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill { background:rgba(6,38,62,0.8); border:1px solid rgba(56,189,248,0.5); backdrop-filter:blur(8px); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { pointer-events:auto; background:rgba(6,38,62,0.86); border:1px solid rgba(56,189,248,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+#callout { position:fixed; top:20%; left:50%; transform:translateX(-50%); font-size:28px; font-weight:900; color:#fde047; text-shadow:0 4px 16px rgba(0,0,0,0.7); pointer-events:none; z-index:18; opacity:0; transition:opacity 0.25s; }
+#callout.show { opacity:1; }
+
+.touch-controls { position:fixed; bottom:22px; left:18px; right:18px; display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; z-index:20; }
+.steer-group { display:flex; gap:14px; }
+.ctrl-btn { pointer-events:auto; width:74px; height:74px; border-radius:22px; border:2px solid rgba(255,255,255,0.45); background:rgba(6,38,62,0.75); color:#fff; font-size:24px; font-weight:900; display:flex; flex-direction:column; align-items:center; justify-content:center; touch-action:none; cursor:pointer; }
+.ctrl-boost { width:82px; height:82px; border-radius:50%; font-size:13px; background:radial-gradient(circle at 30% 30%,#38bdf8,#0369a1); }
+.ctrl-btn.active { transform:scale(0.92); filter:brightness(1.2); }
+
+@media (hover:hover) and (pointer:fine) { .touch-controls { display:none !important; } }
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:10px; right:10px; } .pill { font-size:11px; padding:5px 8px; } }
+
+.overlay { position:fixed; inset:0; background:rgba(6,36,64,0.88); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#0c4a6e,#062238); border:1px solid rgba(56,189,248,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid rgba(56,189,248,0.45); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#fde047,#38bdf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#e0f2fe; font-size:14px; line-height:1.45; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+.stat-box { background:rgba(255,255,255,0.08); border-radius:14px; padding:10px; }
+.stat-lbl { font-size:11px; color:#bae6fd; font-weight:700; }
+.stat-val { font-size:22px; font-weight:900; color:#fde047; margin-top:2px; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#06b6d4,#f97316); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="callout"></div>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">🚤 <span id="scoreVal">0</span></div>
+    <div class="pill">🌊 <span id="spdVal">90</span> km/h</div>
+    <div class="pill">⚡ <span id="boostVal">100</span>%</div>
+  </div>
+  <div class="hud-right"><button class="icon-btn" id="muteBtn" type="button">🔊</button></div>
+</div>
+<div class="touch-controls hidden" id="touchUI">
+  <div class="steer-group">
+    <button class="ctrl-btn" id="leftBtn" type="button"><span>◀</span></button>
+    <button class="ctrl-btn" id="rightBtn" type="button"><span>▶</span></button>
+  </div>
+  <button class="ctrl-btn ctrl-boost" id="boostBtn" type="button"><span>⚡</span><span>TURBO</span></button>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">BLENDER 3D SU YARIŞI</div>
+    <h1>SPEED BOAT HYDRO 3D</h1>
+    <p class="sub">Turkuaz tropik lagünde hidroplan sürat tekneni uçur! Şamandıra kapılarından geç, su rampalarından sıçra ve kayalardan sıyrıl!</p>
+    <button class="play-btn" id="startBtn" type="button">🚤 YARIŞA BAŞLA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">YARIŞ SONA ERDİ</div>
+    <h1>LAGÜN REKORU!</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">SKOR</div><div class="stat-val" id="finalScore">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">EN YÜKSEK</div><div class="stat-val" id="bestScore">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR YARIŞ</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.09,t='triangle',v=0.07,ef=null){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);if(ef)o.frequency.exponentialRampToValueAtTime(ef,audioCtx.currentTime+d);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x38bdf8);
+scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0055);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.3, 280);
+
+scene.add(new THREE.HemisphereLight(0xfef9c3, 0x0369a1, 1.2));
+const sun = new THREE.DirectionalLight(0xfffbeb, 2.2);
+sun.position.set(30, 50, 20); sun.castShadow = true; scene.add(sun);
+
+const wc=document.createElement('canvas'); wc.width=256; wc.height=256;
+const wctx=wc.getContext('2d'); wctx.fillStyle='#06b6d4'; wctx.fillRect(0,0,256,256);
+for(let i=0;i<180;i++){wctx.fillStyle=i%3===0?'rgba(255,255,255,0.28)':'rgba(8,145,178,0.28)';wctx.fillRect((i*37)%256,(i*23)%256,24,4);}
+const seaTex = new THREE.CanvasTexture(wc); seaTex.wrapS=seaTex.wrapT=THREE.RepeatWrapping; seaTex.repeat.set(16,42);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(180, 420), new THREE.MeshStandardMaterial({map:seaTex,roughness:0.18,metalness:0.3}));
+water.rotation.x=-Math.PI/2; water.position.set(0,0,-140); scene.add(water);
+
+// Tropical rocky islands lining both sides
+const rockMat = new THREE.MeshStandardMaterial({color:0x78716c, roughness:0.85});
+const sandMat = new THREE.MeshStandardMaterial({color:0xfde68a, roughness:0.9});
+const sideIslands = [];
+for(let i=0;i<14;i++){
+  const seg=new THREE.Group();
+  for(const s of [-1,1]){
+    const m=new THREE.Mesh(new THREE.ConeGeometry(12,16,6), rockMat); m.position.set(s*30, 6, 0); seg.add(m);
+    const b=new THREE.Mesh(new THREE.CylinderGeometry(13,15,2,7), sandMat); b.position.set(s*30, 0.5, 0); seg.add(b);
+  }
+  seg.position.z = -i*28 + 20; scene.add(seg); sideIslands.push(seg);
+}
+
+const loader = new GLTFLoader();
+const boat = new THREE.Group(); scene.add(boat);
+let buoyTpl = null;
+const fb = new THREE.Mesh(new THREE.BoxGeometry(1.6,0.7,3.4), new THREE.MeshStandardMaterial({color:0x06b6d4}));
+fb.position.y=0.4; boat.add(fb);
+loader.load('./models/hydro_boat.glb', g=>{ boat.remove(fb); g.scene.traverse(o=>{if(o.isMesh)o.castShadow=true;}); boat.add(g.scene); });
+loader.load('./models/buoy_gate.glb', g=>{ buoyTpl = g.scene; });
+
+let playing=false, score=0, best=Number(localStorage.getItem('jupki_boat3d_best')||0);
+let bx=0, by=0, bvx=0, bvy=0, boost=100, speed=42, spawnT=0.6, rockT=1.2;
+const gates=[], rocks=[], wakes=[];
+const keys={}; let tL=false, tR=false, tB=false;
+
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+function bindB(id,fn){const el=document.getElementById(id);let pid=null;el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});el.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;el.setPointerCapture(pid);el.classList.add('active');fn(true);});const off=e=>{if(e.pointerId!==pid)return;pid=null;el.classList.remove('active');fn(false);};el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);}
+bindB('leftBtn',v=>tL=v); bindB('rightBtn',v=>tR=v); bindB('boostBtn',v=>tB=v);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+function showCallout(t){const el=document.getElementById('callout');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),900);}
+
+function spawnGate(){
+  const g=new THREE.Group(), x=(Math.random()-0.5)*22;
+  for(const sx of [-3.2,3.2]){
+    const b=buoyTpl?buoyTpl.clone():new THREE.Mesh(new THREE.ConeGeometry(0.5,1.8,10),new THREE.MeshStandardMaterial({color:0xf97316}));
+    b.position.set(sx,0,0); g.add(b);
+  }
+  const ramp=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.5,4.2),new THREE.MeshStandardMaterial({color:0xfacc15,roughness:0.4}));
+  ramp.rotation.x=0.18; ramp.position.set(0,0.2,0); g.add(ramp);
+  g.position.set(x,0,-175); scene.add(g); gates.push({mesh:g,x,z:-175,hit:false});
+}
+function spawnRock(){
+  const x=(Math.random()-0.5)*28;
+  const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1.75), rockMat);
+  m.position.set(x,0.8,-175); scene.add(m); rocks.push({mesh:m,x,z:-175});
+}
+
+function resetGame(){
+  gates.forEach(g=>scene.remove(g.mesh)); gates.length=0;
+  rocks.forEach(r=>scene.remove(r.mesh)); rocks.length=0;
+  score=0; bx=0; by=0; bvx=0; bvy=0; boost=100; speed=44; spawnT=0.8; rockT=1.0; playing=true;
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  document.getElementById('touchUI').classList.remove('hidden');
+  sfx(420,0.12,'triangle',0.08,840);
+}
+function gameOver(){
+  playing=false; sfx(140,0.3,'sawtooth',0.1,45);
+  if(score>best){best=Math.floor(score);localStorage.setItem('jupki_boat3d_best',best);}
+  document.getElementById('finalScore').textContent=Math.floor(score);
+  document.getElementById('bestScore').textContent=best;
+  document.getElementById('touchUI').classList.add('hidden');
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+document.getElementById('startBtn').addEventListener('click',resetGame);
+document.getElementById('retryBtn').addEventListener('click',resetGame);
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+
+const wakeGeo=new THREE.BoxGeometry(0.32,0.32,0.32), wakeMat=new THREE.MeshBasicMaterial({color:0xe0f2fe});
+let last=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.04,(now-last)/1000); last=now;
+  const boosting = playing && (keys['Space']||keys['ShiftLeft']||tB) && boost > 4;
+  if(boosting) boost=Math.max(0,boost-dt*36); else boost=Math.min(100,boost+dt*16);
+  const spd = (playing ? speed : 20) * (boosting ? 1.45 : 1);
+
+  seaTex.offset.y -= dt * spd * 0.045;
+  for(const seg of sideIslands){ seg.position.z += spd*dt; if(seg.position.z>36) seg.position.z -= 14*28; }
+
+  if(playing){
+    speed = Math.min(78, speed + dt*0.6);
+    const ix=((keys['ArrowRight']||keys['KeyD']||tR)?1:0)-((keys['ArrowLeft']||keys['KeyA']||tL)?1:0);
+    bvx += (ix*22 - bvx)*Math.min(1,dt*7.5);
+    bx = Math.max(-16, Math.min(16, bx + bvx*dt));
+    bvy -= 26*dt; by += bvy*dt;
+    if(by < 0){ by=0; bvy=0; }
+
+    boat.position.set(bx, by + Math.sin(now*0.012)*0.08, 0);
+    boat.rotation.z = -bvx*0.025; boat.rotation.x = bvy*0.04;
+
+    if(by < 0.2 && Math.random()<0.65){
+      const p=new THREE.Mesh(wakeGeo,wakeMat); p.position.set(bx+(Math.random()-0.5)*1.2,0.18,2.1); scene.add(p);
+      wakes.push({mesh:p, vx:(Math.random()-0.5)*4, vy:1.5+Math.random()*2, vz:spd*0.35, life:0.35});
+    }
+
+    score += dt * spd * 0.55;
+    spawnT -= dt; if(spawnT<=0){ spawnGate(); spawnT=2.8; }
+    rockT -= dt; if(rockT<=0){ spawnRock(); rockT=Math.max(0.32, 0.95-(speed-44)*0.015); }
+
+    for(let i=gates.length-1;i>=0;i--){
+      const g=gates[i]; g.z += spd*dt; g.mesh.position.z=g.z;
+      if(!g.hit && Math.abs(g.z)<2.4 && Math.abs(g.x-bx)<3.1){
+        g.hit=true; bvy=13.5; boost=Math.min(100,boost+35); score+=200;
+        showCallout('🌊 RAMP SIÇRAYIŞ +200!'); sfx(640,0.14,'sine',0.09,1220);
+      }
+      if(g.z>16){scene.remove(g.mesh);gates.splice(i,1);}
+    }
+    for(let i=rocks.length-1;i>=0;i--){
+      const r=rocks[i]; r.z += spd*dt; r.mesh.position.z=r.z;
+      if(Math.abs(r.z)<2.0 && Math.abs(r.x-bx)<2.0 && by<1.8){ gameOver(); break; }
+      if(r.z>16){scene.remove(r.mesh);rocks.splice(i,1);}
+    }
+
+    camera.position.x += (bx*0.5 - camera.position.x)*dt*5;
+    camera.position.y += (5.2 + by*0.4 - camera.position.y)*dt*5;
+    camera.position.z = 11;
+    camera.lookAt(bx*0.4, 1.0, -24);
+    document.getElementById('scoreVal').textContent=Math.floor(score);
+    document.getElementById('spdVal').textContent=Math.round(spd*2.1);
+    document.getElementById('boostVal').textContent=Math.round(boost);
+  } else {
+    const t=now*0.0007;
+    boat.position.set(Math.sin(t)*2,0.1,0); boat.rotation.y=Math.cos(t)*0.25;
+    camera.position.set(Math.sin(t*0.5)*6, 4.8, 10); camera.lookAt(0,0.8,-10);
+  }
+
+  for(let i=wakes.length-1;i>=0;i--){const p=wakes[i];p.life-=dt;p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.mesh.scale.setScalar(Math.max(0.01,p.life*2.4));if(p.life<=0){scene.remove(p.mesh);wakes.splice(i,1);}}
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

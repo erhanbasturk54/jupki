@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Soccer FreeKick 3D</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg {
+  -webkit-user-select:none !important; user-select:none !important;
+  -webkit-touch-callout:none !important; -webkit-user-drag:none !important;
+  -webkit-tap-highlight-color:transparent !important; box-sizing:border-box;
+}
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0b1f14; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:none; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button * { pointer-events:none !important; }
+#gameCanvas { display:block; width:100%; height:100%; touch-action:none; }
+.hud { position:fixed; top:12px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; pointer-events:none; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill { background:rgba(8,24,18,0.82); border:1px solid rgba(74,222,128,0.48); backdrop-filter:blur(8px); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { pointer-events:auto; background:rgba(8,24,18,0.86); border:1px solid rgba(74,222,128,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+#callout { position:fixed; top:20%; left:50%; transform:translateX(-50%); font-size:34px; font-weight:900; color:#fde047; text-shadow:0 4px 18px rgba(0,0,0,0.8); pointer-events:none; z-index:18; opacity:0; transition:opacity 0.25s; }
+#callout.show { opacity:1; }
+.hint { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:rgba(8,24,18,0.78); border:1px solid rgba(74,222,128,0.42); padding:6px 14px; border-radius:999px; font-size:12px; font-weight:800; pointer-events:none; z-index:15; }
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:10px; right:10px; } .pill { font-size:11px; padding:5px 8px; } }
+.overlay { position:fixed; inset:0; background:rgba(6,18,12,0.88); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#123320,#081910); border:1px solid rgba(74,222,128,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(74,222,128,0.2); color:#86efac; border:1px solid rgba(74,222,128,0.45); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#fde047,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#d1fae5; font-size:14px; line-height:1.45; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+.stat-box { background:rgba(255,255,255,0.07); border-radius:14px; padding:10px; }
+.stat-lbl { font-size:11px; color:#a7f3d0; font-weight:700; }
+.stat-val { font-size:22px; font-weight:900; color:#fde047; margin-top:2px; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="callout"></div>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">⚽ Gol: <span id="goalVal">0</span></div>
+    <div class="pill">🎯 Hak: <span id="shotVal">8</span></div>
+    <div class="pill">🔥 Seri: <span id="streakVal">0</span></div>
+  </div>
+  <div class="hud-right"><button class="icon-btn" id="muteBtn" type="button">🔊</button></div>
+</div>
+<div class="hint hidden" id="hintBar">Topu yukarı sürükle (sağa/sola kıvırarak falso ver)!</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">BLENDER 3D FRİKİK USTASI</div>
+    <h1>SOCCER FREEKICK 3D</h1>
+    <p class="sub">Stadyum projektörleri altında 3'lü savunma barajının üzerinden falso vererek topu 90'a gönder! 8 frikikte rekor kır!</p>
+    <button class="play-btn" id="startBtn" type="button">⚽ FRİKİK KULLAN</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">SERİ TAMAMLANDI</div>
+    <h1>FRİKİK USTASI!</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">TOPLAM GOL</div><div class="stat-val" id="finalScore">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">EN YÜKSEK</div><div class="stat-val" id="bestScore">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR OYNA</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.1,t='triangle',v=0.08,ef=null){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);if(ef)o.frequency.exponentialRampToValueAtTime(ef,audioCtx.currentTime+d);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const canvas=document.getElementById('gameCanvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true; renderer.toneMapping=THREE.ACESFilmicToneMapping;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0b162c);
+scene.fog=new THREE.FogExp2(0x0f1f3a,0.012);
+const camera=new THREE.PerspectiveCamera(52,window.innerWidth/window.innerHeight,0.2,140);
+camera.position.set(0,3.2,13.5); camera.lookAt(0,1.6,-8);
+
+scene.add(new THREE.HemisphereLight(0xdbeafe,0x14532d,1.1));
+const flood=new THREE.DirectionalLight(0xfffbeb,2.4); flood.position.set(12,24,14); flood.castShadow=true; scene.add(flood);
+
+// Striped stadium pitch
+const pc=document.createElement('canvas'); pc.width=256; pc.height=256;
+const pctx=pc.getContext('2d');
+for(let y=0;y<256;y+=32){pctx.fillStyle=(y/32)%2===0?'#16a34a':'#15803d';pctx.fillRect(0,y,256,32);}
+pctx.strokeStyle='#ffffff'; pctx.lineWidth=4; pctx.strokeRect(12,12,232,232);
+const pitchTex=new THREE.CanvasTexture(pc); pitchTex.wrapS=pitchTex.wrapT=THREE.RepeatWrapping; pitchTex.repeat.set(6,6);
+const pitch=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({map:pitchTex,roughness:0.8}));
+pitch.rotation.x=-Math.PI/2; pitch.receiveShadow=true; scene.add(pitch);
+
+// Goalposts + Net at z = -10
+const postMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.25,metalness:0.3});
+const GOAL_W=7.4, GOAL_H=2.85, GOAL_Z=-10;
+const postL=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,GOAL_H,12),postMat); postL.position.set(-GOAL_W/2,GOAL_H/2,GOAL_Z);
+const postR=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,GOAL_H,12),postMat); postR.position.set(GOAL_W/2,GOAL_H/2,GOAL_Z);
+const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,GOAL_W+0.2,12),postMat); bar.rotation.z=Math.PI/2; bar.position.set(0,GOAL_H,GOAL_Z);
+const net=new THREE.Mesh(new THREE.BoxGeometry(GOAL_W,GOAL_H,1.8),new THREE.MeshBasicMaterial({color:0xe2e8f0,wireframe:true,transparent:true,opacity:0.45}));
+net.position.set(0,GOAL_H/2,GOAL_Z-0.95);
+scene.add(postL,postR,bar,net);
+
+// Keeper + 3-man Defensive Wall
+const keeper=new THREE.Group(); keeper.position.set(0,0,GOAL_Z+0.55); scene.add(keeper);
+const kBody=new THREE.Mesh(new THREE.BoxGeometry(0.75,1.3,0.4),new THREE.MeshStandardMaterial({color:0xfacc15})); kBody.position.y=1.15;
+const kHead=new THREE.Mesh(new THREE.SphereGeometry(0.24,14,14),new THREE.MeshStandardMaterial({color:0xfde68a})); kHead.position.y=2.0;
+keeper.add(kBody,kHead);
+
+const wallGroup=new THREE.Group(); wallGroup.position.set(-1.1,0,-1.5); scene.add(wallGroup);
+const ballGroup=new THREE.Group(); scene.add(ballGroup);
+const fbBall=new THREE.Mesh(new THREE.SphereGeometry(0.34,16,16),new THREE.MeshStandardMaterial({color:0xffffff}));
+ballGroup.add(fbBall);
+
+const loader=new GLTFLoader();
+loader.load('./models/soccer_ball.glb', g=>{ ballGroup.remove(fbBall); g.scene.traverse(o=>{if(o.isMesh)o.castShadow=true;}); ballGroup.add(g.scene); });
+loader.load('./models/wall_dummy.glb', g=>{
+  for(const ox of [-0.72, 0, 0.72]){
+    const d=g.scene.clone(); d.position.set(ox,0,0); wallGroup.add(d);
+  }
+});
+
+let playing=false, goals=0, shots=8, streak=0, best=Number(localStorage.getItem('jupki_freekick_best')||0);
+let state='ready', bx=0, by=0.34, bz=7.2, bvx=0, bvy=0, bvz=0, bCurve=0, kTargetX=0, resetT=0;
+
+function showCallout(t, col='#fde047'){const el=document.getElementById('callout');el.textContent=t;el.style.color=col;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1050);}
+
+function setupKick(){
+  state='ready'; bx=(Math.random()-0.5)*3.2; by=0.34; bz=7.2; bvx=bvy=bvz=bCurve=0;
+  ballGroup.position.set(bx,by,bz);
+  wallGroup.position.x = bx * 0.45 + (bx >= 0 ? -0.9 : 0.9);
+  keeper.position.x = -wallGroup.position.x * 0.4;
+  keeper.rotation.z = 0;
+}
+function startGame(){
+  goals=0; shots=8; streak=0; playing=true; setupKick();
+  document.getElementById('goalVal').textContent='0';
+  document.getElementById('shotVal').textContent='8';
+  document.getElementById('streakVal').textContent='0';
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  document.getElementById('hintBar').classList.remove('hidden');
+}
+function endGame(){
+  playing=false;
+  if(goals>best){best=goals;localStorage.setItem('jupki_freekick_best',best);}
+  document.getElementById('finalScore').textContent=goals;
+  document.getElementById('bestScore').textContent=best;
+  document.getElementById('hintBar').classList.add('hidden');
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+
+let drag=false, sx=0, sy=0;
+function launchKick(dx, dy){
+  if(!playing||state!=='ready') return;
+  const pow = Math.max(0.45, Math.min(1.0, Math.hypot(dx,dy)/190));
+  bvx = (dx / 220) * 10.5;
+  bvy = 6.2 + pow * 4.4;
+  bvz = -(17.5 + pow * 7.5);
+  bCurve = -(dx / 220) * 5.2; // Magnus banana bend!
+  kTargetX = Math.max(-3.0, Math.min(3.0, bvx * 0.55 + (Math.random()-0.5)*2.4));
+  state='flight'; shots--;
+  document.getElementById('shotVal').textContent=shots;
+  sfx(190,0.12,'triangle',0.09,90);
+}
+canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+canvas.addEventListener('pointerdown',e=>{if(playing&&state==='ready'){e.preventDefault();drag=true;sx=e.clientX;sy=e.clientY;}});
+canvas.addEventListener('pointerup',e=>{if(drag){drag=false;launchKick(e.clientX-sx, sy-e.clientY);}});
+window.addEventListener('keydown',e=>{if(playing&&state==='ready'&&e.code==='Space'){e.preventDefault();launchKick((Math.random()-0.5)*140, 165);}});
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+
+setupKick();
+let last=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.035,(now-last)/1000); last=now;
+  if(playing){
+    if(state==='flight'){
+      bvx += bCurve * dt; bvy -= 11.2 * dt;
+      bx += bvx*dt; by += bvy*dt; bz += bvz*dt;
+      if(by < 0.34){ by=0.34; bvy*=-0.4; }
+      ballGroup.position.set(bx,by,bz);
+      ballGroup.rotation.x -= 14*dt; ballGroup.rotation.y += bCurve*dt;
+
+      // Keeper dives
+      keeper.position.x += (kTargetX - keeper.position.x)*dt*4.5;
+      keeper.rotation.z = -(kTargetX - keeper.position.x)*0.22;
+
+      // Wall block check at z = -1.5
+      if(Math.abs(bz - (-1.5)) < 0.5 && Math.abs(bx - wallGroup.position.x) < 1.25 && by < 1.95){
+        bvz = 5; bvy = 3; state='done'; resetT=0; streak=0;
+        showCallout('🧱 BARAJDAN DÖNDÜ!', '#fb923c'); sfx(150,0.14,'square',0.08);
+      } else if(bz <= GOAL_Z){
+        state='done'; resetT=0;
+        const inGoal = Math.abs(bx) < GOAL_W/2 - 0.3 && by < GOAL_H - 0.25;
+        const saved = inGoal && Math.abs(bx - keeper.position.x) < 1.05 && by < 2.15;
+        if(inGoal && !saved){
+          goals++; streak++;
+          showCallout(by > 1.75 ? '🔥 90\'A MUHTEŞEM GOL!' : '⚽ GOOOL!', '#fde047');
+          sfx(587,0.18,'triangle',0.09,1175);
+        } else if(saved){
+          streak=0; showCallout('🧤 KALECİ KURTARDI!', '#38bdf8'); sfx(210,0.15,'sawtooth',0.08);
+        } else {
+          streak=0; showCallout('❌ AUT!', '#f87171'); sfx(160,0.16,'sawtooth',0.07);
+        }
+        document.getElementById('goalVal').textContent=goals;
+        document.getElementById('streakVal').textContent=streak;
+      }
+    } else if(state==='done'){
+      resetT += dt;
+      if(resetT > 1.25){
+        if(shots <= 0) endGame();
+        else setupKick();
+      }
+    }
+  }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Stack Sky Tower</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg {
+  -webkit-user-select:none !important; user-select:none !important;
+  -webkit-touch-callout:none !important; -webkit-user-drag:none !important;
+  -webkit-tap-highlight-color:transparent !important; box-sizing:border-box;
+}
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0f172a; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:none; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button * { pointer-events:none !important; }
+#gameCanvas { display:block; width:100%; height:100%; touch-action:none; }
+.hud { position:fixed; top:12px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; pointer-events:none; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; }
+.pill { background:rgba(15,23,42,0.82); border:1px solid rgba(253,224,71,0.45); padding:6px 14px; border-radius:999px; font-weight:800; font-size:14px; }
+.icon-btn { pointer-events:auto; background:rgba(15,23,42,0.86); border:1px solid rgba(253,224,71,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+#callout { position:fixed; top:22%; left:50%; transform:translateX(-50%); font-size:30px; font-weight:900; color:#fde047; text-shadow:0 4px 16px rgba(0,0,0,0.7); pointer-events:none; z-index:18; opacity:0; transition:opacity 0.25s; }
+#callout.show { opacity:1; }
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:10px; right:10px; } .pill { font-size:12px; padding:5px 10px; } }
+.overlay { position:fixed; inset:0; background:rgba(12,16,36,0.88); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#1e1b4b,#0f172a); border:1px solid rgba(253,224,71,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(253,224,71,0.2); color:#fde047; border:1px solid rgba(253,224,71,0.45); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#fde047,#f472b6,#38bdf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#cbd5e1; font-size:14px; line-height:1.45; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+.stat-box { background:rgba(255,255,255,0.07); border-radius:14px; padding:10px; }
+.stat-lbl { font-size:11px; color:#94a3b8; font-weight:700; }
+.stat-val { font-size:22px; font-weight:900; color:#fde047; margin-top:2px; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#f43f5e,#f59e0b); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="callout"></div>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">🗼 Kat: <span id="scoreVal">0</span></div>
+    <div class="pill">🏆 <span id="bestHud">0</span></div>
+  </div>
+  <div class="hud-right"><button class="icon-btn" id="muteBtn" type="button">🔊</button></div>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">MİLİMETRİK KULE DİZME</div>
+    <h1>STACK SKY TOWER</h1>
+    <p class="sub">Gökkuşağı bloklarını tam hizasında bırakarak gökyüzüne uzanan kule inşa et! Kusursuz (PERFECT) hizalamalarla blok genişliğini koru!</p>
+    <button class="play-btn" id="startBtn" type="button">🗼 İNŞAYA BAŞLA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">KULE TAMAMLANDI</div>
+    <h1>GÖKDELEN REKORU!</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">KAT SAYISI</div><div class="stat-val" id="finalScore">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">EN YÜKSEK</div><div class="stat-val" id="bestScore">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR DİZ</button>
+  </div>
+</div>
+<script>
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.09,v=0.08){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const canvas=document.getElementById('gameCanvas'), ctx=canvas.getContext('2d');
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=window.innerWidth*dpr;canvas.height=window.innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+window.addEventListener('resize',resize); resize();
+
+let playing=false, stack=[], cur=null, debris=[], score=0, streak=0, camY=0;
+let best=Number(localStorage.getItem('jupki_stack_best')||0);
+document.getElementById('bestHud').textContent=best;
+
+function hueCol(i){ return `hsl(${(i*18 + 200)%360}, 82%, 58%)`; }
+function showCallout(t){const el=document.getElementById('callout');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),800);}
+
+function spawnSlab(){
+  const top = stack[stack.length-1];
+  const spd = Math.min(460, 210 + score*7);
+  cur = { x: -160, w: top.w, y: top.y + 32, dir: (score%2===0?1:-1), spd, col: hueCol(stack.length) };
+  cur.x = cur.dir > 0 ? -240 : 240 - cur.w;
+}
+function dropSlab(){
+  if(!playing || !cur) return;
+  const top = stack[stack.length-1];
+  const diff = cur.x - top.x;
+  if(Math.abs(diff) <= 9){
+    // PERFECT SNAP!
+    streak++;
+    const bonusW = streak >= 4 ? Math.min(220, top.w + 10) : top.w;
+    stack.push({ x: top.x - (bonusW-top.w)/2, w: bonusW, y: cur.y, col: cur.col });
+    score++; showCallout(streak>=3 ? `🔥 PERFECT x${streak}!` : '✨ PERFECT!');
+    sfx(440 + Math.min(500, streak*55), 0.12, 0.09);
+  } else {
+    const left = Math.max(cur.x, top.x);
+    const right = Math.min(cur.x + cur.w, top.x + top.w);
+    const overlap = right - left;
+    if(overlap <= 6){ gameOver(); return; }
+    streak = 0;
+    // Cut off overhanging piece
+    const cutW = cur.w - overlap;
+    const cutX = cur.x < top.x ? cur.x : right;
+    debris.push({ x: cutX, y: cur.y, w: cutW, vy: 0, col: cur.col, life: 1.0 });
+    stack.push({ x: left, w: overlap, y: cur.y, col: cur.col });
+    score++; sfx(320, 0.08, 0.07);
+  }
+  document.getElementById('scoreVal').textContent=score;
+  spawnSlab();
+}
+function startGame(){
+  stack=[{x:-110, w:220, y:0, col:hueCol(0)}]; debris=[]; score=0; streak=0; camY=0; playing=true;
+  spawnSlab();
+  document.getElementById('scoreVal').textContent='0';
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  sfx(440,0.1);
+}
+function gameOver(){
+  playing=false; sfx(160,0.28,0.1);
+  if(score>best){best=score;localStorage.setItem('jupki_stack_best',best);document.getElementById('bestHud').textContent=best;}
+  document.getElementById('finalScore').textContent=score;
+  document.getElementById('bestScore').textContent=best;
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+canvas.addEventListener('touchstart',e=>{if(playing){e.preventDefault();dropSlab();}},{passive:false});
+canvas.addEventListener('pointerdown',e=>{if(playing&&e.pointerType!=='touch'){e.preventDefault();dropSlab();}});
+window.addEventListener('keydown',e=>{if(playing&&(e.code==='Space'||e.code==='ArrowDown')){e.preventDefault();dropSlab();}});
+
+stack=[{x:-110,w:220,y:0,col:hueCol(0)}];
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.035,(now-last)/1000); last=now;
+  if(playing && cur){
+    cur.x += cur.dir * cur.spd * dt;
+    if(cur.x > 250 - cur.w){ cur.x = 250 - cur.w; cur.dir = -1; }
+    if(cur.x < -250){ cur.x = -250; cur.dir = 1; }
+  }
+  const targetCam = Math.max(0, (stack.length - 5) * 32);
+  camY += (targetCam - camY) * Math.min(1, dt * 6);
+
+  for(let i=debris.length-1;i>=0;i--){
+    const d=debris[i]; d.vy -= 720*dt; d.y += d.vy*dt; d.life -= dt;
+    if(d.life<=0) debris.splice(i,1);
+  }
+
+  const vw=window.innerWidth, vh=window.innerHeight;
+  const bg=ctx.createLinearGradient(0,0,0,vh);
+  bg.addColorStop(0,`hsl(${(score*7+220)%360},45%,14%)`); bg.addColorStop(1,`hsl(${(score*7+260)%360},55%,24%)`);
+  ctx.fillStyle=bg; ctx.fillRect(0,0,vw,vh);
+
+  const cx = vw/2, baseY = vh*0.76 + camY;
+  function drawSlab(s, alpha=1){
+    const y = baseY - s.y;
+    ctx.globalAlpha = alpha;
+    // 3D beveled side + top highlight
+    ctx.fillStyle = s.col;
+    ctx.beginPath(); ctx.roundRect(cx + s.x, y - 30, s.w, 30, 5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(cx + s.x + 3, y - 28, Math.max(0, s.w - 6), 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(cx + s.x, y - 5, s.w, 5);
+    ctx.globalAlpha = 1;
+  }
+  for(const s of stack) drawSlab(s);
+  if(cur && playing) drawSlab(cur);
+  for(const d of debris) drawSlab(d, Math.max(0, d.life));
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
