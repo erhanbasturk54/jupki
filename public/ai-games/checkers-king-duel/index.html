@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Checkers King Duel</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg {
+  -webkit-user-select:none !important; user-select:none !important;
+  -webkit-touch-callout:none !important; -webkit-user-drag:none !important;
+  -webkit-tap-highlight-color:transparent !important; box-sizing:border-box;
+}
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:radial-gradient(circle at top,#381d13,#140a06); font-family:'Segoe UI',system-ui,sans-serif; color:#fef3c7; touch-action:manipulation; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button * { pointer-events:none !important; }
+
+.hud { position:fixed; top:10px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill { background:rgba(34,18,12,0.88); border:1px solid rgba(251,191,36,0.45); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { background:rgba(34,18,12,0.9); border:1px solid rgba(251,191,36,0.5); color:#fef3c7; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+
+.board-shell { padding:10px; border-radius:18px; background:linear-gradient(145deg,#6b3d20,#3b1f0e); border:2px solid #d97706; box-shadow:0 22px 60px rgba(0,0,0,0.72); margin-top:34px; }
+.board { display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); width:min(86vw,74vh,500px); height:min(86vw,74vh,500px); border-radius:8px; overflow:hidden; }
+.sq { display:flex; align-items:center; justify-content:center; position:relative; cursor:pointer; }
+.sq.l { background:#f5e6cc; }
+.sq.d { background:#7c4724; }
+.sq.sel { background:#eab308 !important; }
+.disc { width:76%; height:76%; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:clamp(14px,3.2vmin,22px); font-weight:900; box-shadow:0 4px 8px rgba(0,0,0,0.5), inset 0 3px 5px rgba(255,255,255,0.35); pointer-events:none; }
+.disc.r { background:radial-gradient(circle at 32% 32%,#fb7185,#b91c1c); border:2px solid #fecdd3; color:#fde047; }
+.disc.b { background:radial-gradient(circle at 32% 32%,#475569,#0f172a); border:2px solid #94a3b8; color:#fde047; }
+.dot { width:30%; height:30%; border-radius:50%; background:rgba(34,197,94,0.82); pointer-events:none; }
+
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:8px; right:10px; } .pill { font-size:11px; padding:5px 8px; } }
+
+.overlay { position:fixed; inset:0; background:rgba(16,8,5,0.9); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#331a10,#160b07); border:1px solid rgba(251,191,36,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(251,191,36,0.2); color:#fde047; border:1px solid rgba(251,191,36,0.45); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#fde047,#fb7185); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#fed7aa; font-size:14px; line-height:1.45; }
+.mode-row { display:flex; gap:8px; justify-content:center; margin-bottom:16px; }
+.m-chip { background:rgba(255,255,255,0.08); border:1px solid rgba(251,191,36,0.35); color:#fef3c7; border-radius:12px; padding:8px 14px; font-weight:800; font-size:12px; cursor:pointer; }
+.m-chip.active { background:rgba(245,158,11,0.35); border-color:#fde047; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#ef4444,#b45309); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill" id="turnPill">🔴 Sıra: Kırmızı</div>
+    <div class="pill">🔴 <span id="rcVal">12</span> · ⚫ <span id="bcVal">12</span></div>
+  </div>
+  <div class="hud-right">
+    <button class="icon-btn" id="newBtn" type="button">🔄 Yeni</button>
+    <button class="icon-btn" id="muteBtn" type="button">🔊</button>
+  </div>
+</div>
+<div class="board-shell"><div class="board" id="board"></div></div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">KLASİK DAMA & 2 KİŞİLİK</div>
+    <h1>CHECKERS KING DUEL</h1>
+    <p class="sub">Klasik çapraz dama kurallarıyla rakibinin taşlarını topla, son sıraya ulaşıp Dama Kralı (👑) ol! AI veya 2 Kişilik oyna!</p>
+    <div class="mode-row">
+      <button class="m-chip active" data-m="ai" type="button">🤖 Yapay Zeka</button>
+      <button class="m-chip" data-m="pvp" type="button">👥 2 Kişilik</button>
+    </div>
+    <button class="play-btn" id="startBtn" type="button">👑 MAÇA BAŞLA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">MAÇ SONUCU</div>
+    <h1 id="overTitle">KIRMIZI KAZANDI!</h1>
+    <p class="sub" id="overSub">Muhteşem strateji!</p>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR OYNA</button>
+  </div>
+</div>
+<script>
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.07,v=0.07){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+let board=[], turn='r', mode='ai', playing=false, sel=null, legal=[];
+function initBoard(){
+  board = Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>{
+    if((r+c)%2===1){
+      if(r<3) return {c:'b', k:false};
+      if(r>4) return {c:'r', k:false};
+    }
+    return null;
+  }));
+  turn='r'; sel=null; legal=[];
+}
+function inB(r,c){return r>=0&&r<8&&c>=0&&c<8;}
+function movesFor(r, c){
+  const p=board[r][c]; if(!p) return [];
+  const dirs = p.k ? [[-1,-1],[-1,1],[1,-1],[1,1]] : (p.c==='r' ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+  const jumps=[], steps=[];
+  for(const [dr,dc] of dirs){
+    const mr=r+dr, mc=c+dc, jr=r+dr*2, jc=c+dc*2;
+    if(inB(jr,jc) && board[mr][mc] && board[mr][mc].c!==p.c && !board[jr][jc]){
+      jumps.push({r1:r,c1:c,r2:jr,c2:jc,cap:[mr,mc]});
+    } else if(inB(mr,mc) && !board[mr][mc]){
+      steps.push({r1:r,c1:c,r2:mr,c2:mc,cap:null});
+    }
+  }
+  return jumps.length ? jumps : steps;
+}
+function allMoves(col){
+  const jumps=[], steps=[];
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    if(board[r][c] && board[r][c].c===col){
+      for(const m of movesFor(r,c)) (m.cap ? jumps : steps).push(m);
+    }
+  }
+  return jumps.length ? jumps : steps;
+}
+function applyMove(m){
+  const p=board[m.r1][m.c1];
+  board[m.r2][m.c2]=p; board[m.r1][m.c1]=null;
+  if(m.cap) board[m.cap[0]][m.cap[1]]=null;
+  if(p.c==='r' && m.r2===0) p.k=true;
+  if(p.c==='b' && m.r2===7) p.k=true;
+  sfx(m.cap ? 560 : 380, 0.08);
+  // Check chain jump
+  if(m.cap){
+    const more = movesFor(m.r2, m.c2).filter(x=>x.cap);
+    if(more.length && (mode==='pvp' || turn==='r')){
+      sel=[m.r2,m.c2]; legal=more; render(); return;
+    } else if(more.length && turn==='b' && mode==='ai'){
+      render(); setTimeout(()=>applyMove(more[0]), 260); return;
+    }
+  }
+  sel=null; legal=[];
+  turn = turn==='r' ? 'b' : 'r';
+  render();
+  const next = allMoves(turn);
+  if(next.length===0){
+    playing=false;
+    document.getElementById('overTitle').textContent = turn==='b' ? '👑 KIRMIZI KAZANDI!' : '👑 SİYAH KAZANDI!';
+    document.getElementById('overSub').textContent = 'Rakibin geçerli hamlesi kalmadı!';
+    document.getElementById('overOverlay').classList.remove('hidden');
+    return;
+  }
+  if(playing && mode==='ai' && turn==='b'){
+    setTimeout(()=>{
+      const ms = allMoves('b');
+      if(!ms.length) return;
+      // Prefer captures & king-making
+      ms.sort((a,b)=>((b.cap?10:0)+(b.r2===7?5:0)) - ((a.cap?10:0)+(a.r2===7?5:0)) + (Math.random()-0.5));
+      applyMove(ms[0]);
+    }, 340);
+  }
+}
+function render(){
+  const el=document.getElementById('board'); el.innerHTML='';
+  let rc=0, bc=0;
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const p=board[r][c]; if(p){ if(p.c==='r')rc++; else bc++; }
+    const sq=document.createElement('div');
+    sq.className='sq '+((r+c)%2===0?'l':'d');
+    if(sel && sel[0]===r && sel[1]===c) sq.classList.add('sel');
+    if(p){
+      const d=document.createElement('div');
+      d.className='disc '+p.c;
+      if(p.k) d.textContent='👑';
+      sq.appendChild(d);
+    }
+    if(legal.some(m=>m.r2===r && m.c2===c)){
+      const dot=document.createElement('div'); dot.className='dot'; sq.appendChild(dot);
+    }
+    sq.addEventListener('click',()=>{
+      if(!playing || (mode==='ai' && turn==='b')) return;
+      const mv = legal.find(m=>m.r2===r && m.c2===c);
+      if(mv){ applyMove(mv); return; }
+      if(p && p.c===turn){
+        const all = allMoves(turn);
+        const mine = all.filter(m=>m.r1===r && m.c1===c);
+        if(mine.length){ sel=[r,c]; legal=mine; sfx(460,0.04,0.04); render(); }
+      }
+    });
+    el.appendChild(sq);
+  }
+  document.getElementById('rcVal').textContent=rc;
+  document.getElementById('bcVal').textContent=bc;
+  document.getElementById('turnPill').textContent = turn==='r' ? '🔴 Sıra: Kırmızı' : (mode==='ai' ? '🤖 Sıra: Yapay Zeka' : '⚫ Sıra: Siyah');
+}
+function startGame(){
+  initBoard(); playing=true;
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  render(); sfx(480,0.1);
+}
+document.querySelectorAll('.m-chip').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;document.querySelectorAll('.m-chip').forEach(x=>x.classList.toggle('active',x===b));}));
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+document.getElementById('newBtn').addEventListener('click',()=>document.getElementById('startOverlay').classList.remove('hidden'));
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+initBoard(); render();
+</script>
+</body>
+</html>
