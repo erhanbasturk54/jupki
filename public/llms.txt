@@ -1,6 +1,6 @@
 # Jupki.com
 
-> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 70+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
+> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 80+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
 
 - Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES) · https://jupki.com/pt/ (PT-BR) · https://jupki.com/fr/ (FR)
 - Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)
@@ -90,3 +90,13 @@
 - [Piano Tiles Rhythm](https://jupki.com/game/piano-tiles-rhythm/): Tap descending neon piano keys in rhythm to perform classical masterpieces like Fur Elise and Turkish March with real synthesized grand-piano tones!
 - [Whack-a-Goblin Arcade](https://jupki.com/game/whack-a-goblin-arcade/): Lightning-fast carnival reflex game! Bonk cheeky meadow goblins and 3x golden crown goblins with your mallet while avoiding explosive bomb traps.
 - [Target Pop Sniper](https://jupki.com/game/target-pop-sniper/): Step up to the carnival shooting gallery! Snipe moving bullseyes, ducks, and time-extending golden stars across 3 wooden rail tiers while dodging skul
+- [Drone Delivery 3D](https://jupki.com/game/drone-delivery-3d/): Pilot a Blender 3D quadcopter over displaced green hills with Atmospheric Scattering skies! Pick up cargo crates, fly through spline bonus orbs, and l
+- [Train Rail Rush 3D](https://jupki.com/game/train-rail-rush-3d/): Command a 3D Blender bullet train across 3 sunlit alpine railway tracks! Switch lanes, leap over rail barriers with coyote-time jump physics, and coll
+- [Robot Boxing 3D](https://jupki.com/game/robot-boxing-3d/): Step into the neon 3D steel ring! Throw articulated Inverse Kinematics jabs and power hooks with spark explosions and camera shake to knock out rival 
+- [Kayak Rapids 3D](https://jupki.com/game/kayak-rapids-3d/): Paddle down real-time displaced whitewater rapids through towering 3D canyon cliffs! Dodge mossy river boulders and slice through glowing golden slalo
+- [Sliding Puzzle 15](https://jupki.com/game/sliding-puzzle-15/): Classic 4x4 sliding number puzzle rebuilt with glossy beveled tiles, tactile squash-and-stretch snaps, and green glow feedback on every solved tile!
+- [Pipe Flow Connect](https://jupki.com/game/pipe-flow-connect/): Link matching glowing neon energy cores across 6 handcrafted puzzles without crossing paths! Experience radiant bloom pipes and electric spark bursts.
+- [Plumber Water Rotate](https://jupki.com/game/plumber-water-rotate/): Rotate brass industrial pipe tiles to route pressurized blue water from the inlet valve to the drain! Infinite solvable levels with escalating grid si
+- [Nonogram Pixel Art](https://jupki.com/game/nonogram-pixel-art/): Solve row and column number clues to reveal hidden glowing pixel artworks! Toggle between Fill and X-Mark modes across 6 handcrafted Picross boards.
+- [Word Search Safari](https://jupki.com/game/word-search-safari/): Hunt for hidden Turkish safari, nature, ocean, and space words across a glowing sunset letter grid! Drag horizontally, vertically, or diagonally.
+- [Hangman Pirate Quest](https://jupki.com/game/hangman-pirate-quest/): Crack secret Turkish pirate and sea-adventure words before your 6 lives run out! Features parallax ocean waves, moonlit bloom, and swaying rope physic

@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Train Rail Rush 3D</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+  *, *::before, *::after, html, body, button, span, div, canvas, svg {
+    -webkit-user-select: none !important; user-select: none !important;
+    -webkit-touch-callout: none !important; -webkit-user-drag: none !important;
+    -webkit-tap-highlight-color: transparent !important; box-sizing: border-box;
+  }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; touch-action: none; }
+  .hidden { display: none !important; }
+  button, [role="button"] { touch-action: manipulation; }
+  button *, .tbtn * { pointer-events: none !important; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; z-index: 15; }
+  .hud-l, .hud-r { display: flex; gap: 8px; align-items: center; }
+  .pill { background: rgba(15,23,42,0.84); border: 1.5px solid rgba(56,189,248,0.55); backdrop-filter: blur(8px); padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 13px; }
+  .pill span { color: #38bdf8; font-variant-numeric: tabular-nums; }
+  @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+    .hud { left: 76px; top: 10px; right: 10px; }
+    .pill { font-size: 11px; padding: 5px 8px; }
+  }
+  .touch-bar { position: fixed; bottom: 22px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 20; }
+  .tgrp { display: flex; gap: 12px; }
+  .tbtn { pointer-events: auto; width: 72px; height: 72px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.65); background: rgba(15,23,42,0.72); color: #fff; font-weight: 900; font-size: 24px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
+  .tbtn.jump { width: 84px; height: 84px; background: linear-gradient(135deg, #0284c7, #38bdf8); font-size: 14px; }
+  @media (hover: hover) and (pointer: fine) { .touch-bar { display: none !important; } }
+  .overlay { position: fixed; inset: 0; background: rgba(8,14,28,0.86); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 18px; }
+  .card { background: linear-gradient(160deg, #1e293b, #0b1222); border: 2px solid rgba(56,189,248,0.55); border-radius: 24px; padding: 26px 22px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.5); margin-bottom: 10px; }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 900; background: linear-gradient(90deg, #f8fafc, #38bdf8, #fde047); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .sub { margin: 0 0 18px; color: #cbd5e1; font-size: 14px; line-height: 1.45; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .sbox { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 10px; }
+  .sbox .l { font-size: 11px; color: #94a3b8; font-weight: 700; }
+  .sbox .v { font-size: 22px; font-weight: 900; color: #fde047; margin-top: 2px; }
+  .play-btn { width: 100%; padding: 15px; border: none; border-radius: 16px; background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; font-size: 18px; font-weight: 900; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="hud-l">
+    <div class="pill">🚄 SKOR <span id="scoreEl">0</span></div>
+    <div class="pill">⚡ <span id="spdEl">160</span> km/s</div>
+  </div>
+  <div class="hud-r">
+    <div class="pill">🪙 <span id="coinEl">0</span></div>
+  </div>
+</div>
+
+<div class="touch-bar hidden" id="touchUI">
+  <div class="tgrp">
+    <button class="tbtn" id="leftBtn" type="button"><span>◀</span></button>
+    <button class="tbtn" id="rightBtn" type="button"><span>▶</span></button>
+  </div>
+  <button class="tbtn jump" id="jumpBtn" type="button"><span>ZIPLA</span></button>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">BLENDER 3D • HIZLI TREN HATTI</div>
+    <h1>TRAIN RAIL RUSH 3D</h1>
+    <p class="sub">Yüksek hızlı mermi trenini 3 ray arasında şerit değiştirerek sür! Bariyerlerin üzerinden zıpla, enerji jetonlarını topla ve rekor kır!</p>
+    <button class="play-btn" id="startBtn" type="button">🚄 SEFERE BAŞLA</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="card">
+    <div class="badge">ACİL FREN</div>
+    <h1>HAT KAPANDI!</h1>
+    <div class="stats">
+      <div class="sbox"><div class="l">SKOR</div><div class="v" id="finalScore">0</div></div>
+      <div class="sbox"><div class="l">EN İYİ</div><div class="v" id="bestScore">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR SÜR</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+import {
+  setupCinemaRenderer, addAtmosphericSky, addGlobalIllumination,
+  createNormalMap, createContactAO, createDisplacedTerrain,
+  createBloomSprite, createParticleSystem, createScreenShake, enableShadowsOnModel
+} from '../shared/aaa_fx.js';
+
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev => window.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+
+let ac = null;
+function sfx(f, d = 0.09, t = 'triangle', v = 0.12) {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, ac.currentTime);
+    g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  } catch {}
+}
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+setupCinemaRenderer(renderer, 1.18);
+
+const scene = new THREE.Scene();
+addAtmosphericSky(scene, { zenith: 0x0c4a6e, horizon: 0xfde68a, sunColor: 0xfff7d6, fogColor: 0xdbeafe, fogDensity: 0.0085 });
+addGlobalIllumination(scene, { sky: 0xbae6fd, ground: 0x475569, sunPos: [22, 42, 18], shadowExtent: 45 });
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.3, 240);
+
+// Vertex-Displaced Alpine Valley Terrain + Normal Map PBR
+const rockNorm = createNormalMap('stone', 18);
+const valley = createDisplacedTerrain(200, 260, 44, 44, (x, z) => {
+  const ax = Math.abs(x);
+  if (ax < 10) return -0.1;
+  return Math.min(20, (ax - 10) * 0.45 + Math.sin(x * 0.15 + z * 0.08) * 2.5);
+}, new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.85, normalMap: rockNorm }));
+valley.position.set(0, 0, -90);
+scene.add(valley);
+
+// Track bed & 3 metallic rail tracks
+const gravelNorm = createNormalMap('stone', 12);
+const bed = new THREE.Mesh(new THREE.PlaneGeometry(16, 260), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9, normalMap: gravelNorm }));
+bed.rotation.x = -Math.PI / 2; bed.position.set(0, 0.01, -90); bed.receiveShadow = true;
+scene.add(bed);
+
+const LANES = [-4.2, 0, 4.2];
+const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 });
+for (const lx of LANES) {
+  for (const off of [-0.85, 0.85]) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 260), railMat);
+    r.position.set(lx + off, 0.1, -90); r.receiveShadow = true;
+    scene.add(r);
+  }
+}
+
+// Overhead catenary arches moving past
+const arches = [];
+const archMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+for (let i = 0; i < 10; i++) {
+  const g = new THREE.Group();
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 7, 0.35), archMat); pL.position.set(-7.5, 3.5, 0);
+  const pR = new THREE.Mesh(new THREE.BoxGeometry(0.35, 7, 0.35), archMat); pR.position.set(7.5, 3.5, 0);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.35, 0.35), archMat); top.position.set(0, 7, 0);
+  g.add(pL, pR, top); g.position.z = -i * 22;
+  scene.add(g); arches.push(g);
+}
+
+const loader = new GLTFLoader();
+const train = new THREE.Group();
+scene.add(train);
+const trainAO = createContactAO(2.4, 0.5);
+scene.add(trainAO);
+// Bloom headlights
+const hlBloom = createBloomSprite('#fef08a', 3.4);
+hlBloom.position.set(0, 1.3, -4.4);
+train.add(hlBloom);
+
+let barrierTpl = null;
+loader.load('./models/bullet_train.glb', g => { enableShadowsOnModel(g.scene); train.add(g.scene); });
+loader.load('./models/rail_barrier.glb', g => { enableShadowsOnModel(g.scene); barrierTpl = g.scene; });
+
+const particles = createParticleSystem(scene, 160, 0.55);
+const shaker = createScreenShake();
+
+// Physics with Gravity Scale & Coyote Time & Squash-Stretch!
+let playing = false, score = 0, coins = 0, best = Number(localStorage.getItem('jupki_train3d_best') || 0);
+let laneIdx = 1, curX = 0, ty = 0, vy = 0, coyoteT = 0, squashT = 0;
+let speed = 44, spawnT = 0.6;
+const obstacles = [], pickups = [];
+
+function jump() {
+  if (!playing) return;
+  if (ty <= 0.05 || coyoteT > 0) {
+    vy = 16.5;
+    coyoteT = 0;
+    squashT = 1;
+    particles.emit(curX, 0.4, 0, 0x38bdf8, 14, 7);
+    sfx(460, 0.12);
+  }
+}
+function shiftLane(dir) {
+  if (!playing) return;
+  const nxt = THREE.MathUtils.clamp(laneIdx + dir, 0, 2);
+  if (nxt !== laneIdx) { laneIdx = nxt; sfx(340, 0.06); }
+}
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') shiftLane(-1);
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') shiftLane(1);
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); jump(); }
+});
+
+function bindTouchBtn(id, fn) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} fn(); });
+}
+bindTouchBtn('leftBtn', () => shiftLane(-1));
+bindTouchBtn('rightBtn', () => shiftLane(1));
+bindTouchBtn('jumpBtn', () => jump());
+
+function spawnWave() {
+  const blocked = Math.floor(Math.random() * 3);
+  const b = barrierTpl ? barrierTpl.clone() : new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.7, 0.6), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+  b.position.set(LANES[blocked], 0, -145);
+  scene.add(b);
+  obstacles.push({ mesh: b, lane: blocked, z: -145 });
+
+  // Coins on another lane
+  const coinLane = (blocked + 1 + Math.floor(Math.random() * 2)) % 3;
+  for (let k = 0; k < 3; k++) {
+    const cg = new THREE.Group();
+    const cm = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.16, 14), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.8, roughness: 0.2 }));
+    cm.rotation.z = Math.PI / 2;
+    cg.add(cm, createBloomSprite('#fde047', 1.8));
+    cg.position.set(LANES[coinLane], 1.2, -140 - k * 5);
+    scene.add(cg);
+    pickups.push({ mesh: cg, lane: coinLane, z: -140 - k * 5 });
+  }
+}
+
+function startGame() {
+  obstacles.forEach(o => scene.remove(o.mesh)); obstacles.length = 0;
+  pickups.forEach(p => scene.remove(p.mesh)); pickups.length = 0;
+  score = 0; coins = 0; laneIdx = 1; curX = 0; ty = 0; vy = 0; speed = 44; spawnT = 0.5;
+  playing = true;
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+  document.getElementById('touchUI').classList.remove('hidden');
+  sfx(520, 0.12);
+}
+function gameOver() {
+  playing = false; shaker.add(0.9);
+  particles.emit(curX, 1.4, -2, 0xef4444, 34, 14);
+  sfx(110, 0.3, 'sawtooth', 0.2);
+  if (score > best) { best = Math.floor(score); localStorage.setItem('jupki_train3d_best', best); }
+  document.getElementById('finalScore').textContent = Math.floor(score);
+  document.getElementById('bestScore').textContent = best;
+  document.getElementById('touchUI').classList.add('hidden');
+  document.getElementById('endOverlay').classList.remove('hidden');
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('retryBtn').addEventListener('click', startGame);
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+let last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.04, (now - last) / 1000); last = now;
+
+  if (playing) {
+    speed = Math.min(82, speed + dt * 0.75);
+    score += dt * speed * 0.6;
+    const targetX = LANES[laneIdx];
+    const dx = targetX - curX;
+    curX += dx * Math.min(1, dt * 13);
+
+    // Gravity Scale (snappier downward pull) + Coyote Time
+    const wasGrounded = ty <= 0.01;
+    const gravScale = vy > 0 ? 1.0 : 1.75;
+    vy -= 36 * gravScale * dt;
+    ty += vy * dt;
+    if (ty <= 0) {
+      if (!wasGrounded) { squashT = 1; particles.emit(curX, 0.2, 0, 0x94a3b8, 10, 5); }
+      ty = 0; vy = 0; coyoteT = 0.12;
+    } else {
+      coyoteT = Math.max(0, coyoteT - dt);
+    }
+
+    // Squash & Stretch elastic deformation
+    if (squashT > 0) {
+      squashT = Math.max(0, squashT - dt * 5);
+      const sq = Math.sin(squashT * Math.PI) * 0.18;
+      train.scale.set(1 + sq, 1 - sq, 1 + sq * 0.4);
+    } else train.scale.set(1, 1, 1);
+
+    train.position.set(curX, ty, 0);
+    train.rotation.z = THREE.MathUtils.clamp(-dx * 0.08, -0.22, 0.22);
+    trainAO.position.set(curX, 0.04, 0);
+
+    for (const a of arches) { a.position.z += speed * dt; if (a.position.z > 16) a.position.z -= 220; }
+
+    spawnT -= dt;
+    if (spawnT <= 0) { spawnWave(); spawnT = Math.max(0.55, 1.35 - (speed - 44) * 0.014); }
+
+    // Collision with rail barriers (jumpable if ty > 1.35!)
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const o = obstacles[i];
+      o.z += speed * dt; o.mesh.position.z = o.z;
+      if (Math.abs(o.z) < 2.8 && Math.abs(LANES[o.lane] - curX) < 1.65 && ty < 1.35) {
+        gameOver(); break;
+      }
+      if (o.z > 16) { scene.remove(o.mesh); obstacles.splice(i, 1); }
+    }
+    for (let i = pickups.length - 1; i >= 0; i--) {
+      const p = pickups[i];
+      p.z += speed * dt; p.mesh.position.z = p.z; p.mesh.rotation.y += dt * 4;
+      if (Math.abs(p.z) < 2.8 && Math.abs(LANES[p.lane] - curX) < 1.9) {
+        coins++; score += 60;
+        particles.emit(LANES[p.lane], 1.4, 0, 0xfde047, 12, 7);
+        sfx(780, 0.08);
+        scene.remove(p.mesh); pickups.splice(i, 1); continue;
+      }
+      if (p.z > 16) { scene.remove(p.mesh); pickups.splice(i, 1); }
+    }
+
+    camera.position.set(curX * 0.55, 6.2 + ty * 0.35, 12.2);
+    camera.lookAt(curX * 0.4, 1.8, -28);
+    shaker.apply(camera, dt);
+    document.getElementById('scoreEl').textContent = Math.floor(score);
+    document.getElementById('spdEl').textContent = Math.floor(speed * 3.8);
+    document.getElementById('coinEl').textContent = coins;
+  } else {
+    const t = now * 0.0005;
+    train.position.set(0, 0, 0);
+    camera.position.set(Math.sin(t) * 6, 5.2, 11.5);
+    camera.lookAt(0, 1.6, -10);
+  }
+
+  particles.update(dt, 14);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Word Search Safari</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #2c1608; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+  .hidden { display: none !important; }
+  .hud { position: fixed; top: 10px; left: 14px; right: 14px; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }
+  .pill { background: rgba(44,22,8,0.88); border: 1.5px solid rgba(251,191,36,0.55); padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 13px; }
+  .pill span { color: #fde047; }
+  @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+    .hud { left: 76px; top: 8px; right: 10px; }
+    .pill { padding: 5px 9px; font-size: 11px; }
+  }
+  .word-bank {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 96vw;
+    background: rgba(34,17,6,0.88); border: 1.5px solid rgba(251,191,36,0.45); border-radius: 16px; padding: 8px 12px;
+  }
+  .wchip { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); font-weight: 800; font-size: 12px; color: #fef08a; letter-spacing: 0.6px; }
+  .wchip.found { background: #15803d; color: #dcfce7; text-decoration: line-through; }
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(28,12,4,0.88); backdrop-filter: blur(7px); padding: 20px; }
+  .card { width: min(400px, 92vw); background: linear-gradient(180deg, #5c280b 0%, #240f04 100%); border: 2px solid rgba(251,191,36,0.6); border-radius: 24px; padding: 26px 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(251,191,36,0.2); color: #fde68a; font-size: 11px; font-weight: 800; letter-spacing: 1px; margin-bottom: 10px; }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 900; color: #fde047; }
+  p.sub { margin: 0 0 18px; font-size: 14px; color: #ffedd5; line-height: 1.45; }
+  .btn-main { width: 100%; padding: 14px; border: none; border-radius: 14px; cursor: pointer; background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; font-weight: 900; font-size: 17px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="pill">🦁 SAFARİ <span id="lvlEl">1</span></div>
+  <div class="pill">KELİME <span id="foundEl">0/5</span></div>
+</div>
+<div class="word-bank" id="wordBank"></div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">PARALLAX SAVANA KELİME AVI</div>
+    <h1>WORD SEARCH SAFARI</h1>
+    <p class="sub">Harf tahtasında gizlenmiş Türkçe safari kelimelerini yatay, dikey veya çapraz olarak parmağınla ya da fareyle çizerek bul!</p>
+    <button class="btn-main" id="startBtn" type="button">SAFARİYE BAŞLA</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="winOverlay">
+  <div class="card">
+    <div class="badge">SAFARİ TAMAMLANDI</div>
+    <h1>TÜM KELİMELER BULUNDU!</h1>
+    <p class="sub">Harika gözlem gücü! Yeni bir Türkçe kelime avı seni bekliyor.</p>
+    <button class="btn-main" id="nextBtn" type="button">SONRAKİ SAFARİ</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  ['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev => window.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const SETS = [
+    ['ASLAN','ZEBRA','KAPLAN','KARTAL','GÜNEŞ'],
+    ['ORMAN','NEHİR','BULUT','YILDIZ','DAĞLAR'],
+    ['OKYANUS','BALİNA','YUNUS','MERCAN','DALGA'],
+    ['GEZEGEN','ROKET','UZAYLI','YÖRÜNGE','GALAKSİ']
+  ];
+  const ALPH = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+  const N = 8;
+
+  let W = 960, H = 540, BX = 0, BY = 0, BS = 360, CELL = 45;
+  let lvl = 0, board = [], words = [], foundList = [], selStart = null, selEnd = null, playing = false;
+  let particles = [];
+
+  let ac = null;
+  function sfx(f, d = 0.09, t = 'triangle', v = 0.14) {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = t; o.frequency.setValueAtTime(f, ac.currentTime);
+      g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    } catch {}
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    BS = Math.floor(Math.min(W - 32, H - 145, 420));
+    CELL = BS / N;
+    BX = Math.floor((W - BS) / 2);
+    BY = Math.floor((H - BS) / 2 - 4);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function buildPuzzle(i) {
+    lvl = i % SETS.length;
+    words = SETS[lvl];
+    foundList = [];
+    board = Array.from({ length: N }, () => Array(N).fill(''));
+    const dirs = [[0,1],[1,0],[1,1],[0,-1]];
+
+    for (const w of words) {
+      let placed = false;
+      for (let t = 0; t < 120 && !placed; t++) {
+        const [dr, dc] = dirs[Math.floor(Math.random() * dirs.length)];
+        const r0 = Math.floor(Math.random() * N), c0 = Math.floor(Math.random() * N);
+        const r1 = r0 + dr * (w.length - 1), c1 = c0 + dc * (w.length - 1);
+        if (r1 < 0 || r1 >= N || c1 < 0 || c1 >= N) continue;
+        let ok = true;
+        for (let k = 0; k < w.length; k++) {
+          const ch = board[r0 + dr * k][c0 + dc * k];
+          if (ch !== '' && ch !== w[k]) { ok = false; break; }
+        }
+        if (ok) {
+          for (let k = 0; k < w.length; k++) board[r0 + dr * k][c0 + dc * k] = w[k];
+          placed = true;
+        }
+      }
+    }
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (!board[r][c]) board[r][c] = ALPH[Math.floor(Math.random() * ALPH.length)];
+    }
+    renderChips();
+  }
+
+  function renderChips() {
+    const bank = document.getElementById('wordBank');
+    bank.innerHTML = '';
+    words.forEach(w => {
+      const s = document.createElement('span');
+      s.className = 'wchip' + (foundList.some(f => f.word === w) ? ' found' : '');
+      s.textContent = w;
+      bank.appendChild(s);
+    });
+    document.getElementById('lvlEl').textContent = lvl + 1;
+    document.getElementById('foundEl').textContent = `${foundList.length}/${words.length}`;
+  }
+
+  function cellAt(x, y) {
+    const c = Math.floor((x - BX) / CELL), r = Math.floor((y - BY) / CELL);
+    if (r < 0 || r >= N || c < 0 || c >= N) return null;
+    return [r, c];
+  }
+
+  function lineCells(a, b) {
+    const dr = b[0] - a[0], dc = b[1] - a[1];
+    if (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) return [a];
+    const steps = Math.max(Math.abs(dr), Math.abs(dc));
+    const sr = Math.sign(dr), sc = Math.sign(dc);
+    const out = [];
+    for (let i = 0; i <= steps; i++) out.push([a[0] + sr * i, a[1] + sc * i]);
+    return out;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!playing) return;
+    selStart = cellAt(e.clientX, e.clientY);
+    selEnd = selStart;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!playing || !selStart) return;
+    const c = cellAt(e.clientX, e.clientY);
+    if (c) selEnd = c;
+  });
+  window.addEventListener('pointerup', () => {
+    if (!playing || !selStart || !selEnd) { selStart = selEnd = null; return; }
+    const cells = lineCells(selStart, selEnd);
+    const str = cells.map(([r, c]) => board[r][c]).join('');
+    const rev = [...str].reverse().join('');
+    const match = words.find(w => (w === str || w === rev) && !foundList.some(f => f.word === w));
+    if (match) {
+      const cols = ['#22c55e','#38bdf8','#f472b6','#facc15','#fb923c'];
+      const col = cols[foundList.length % cols.length];
+      foundList.push({ word: match, a: cells[0], b: cells[cells.length - 1], col });
+      sfx(720, 0.16);
+      cells.forEach(([r, c]) => {
+        const px = BX + (c + 0.5) * CELL, py = BY + (r + 0.5) * CELL;
+        for (let k = 0; k < 5; k++) {
+          const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 110;
+          particles.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45, color: col });
+        }
+      });
+      renderChips();
+      if (foundList.length === words.length) {
+        playing = false; sfx(920, 0.25);
+        setTimeout(() => document.getElementById('winOverlay').classList.remove('hidden'), 380);
+      }
+    }
+    selStart = selEnd = null;
+  });
+
+  document.getElementById('startBtn').addEventListener('click', () => { playing = true; document.getElementById('startOverlay').classList.add('hidden'); });
+  document.getElementById('nextBtn').addEventListener('click', () => { buildPuzzle(lvl + 1); playing = true; document.getElementById('winOverlay').classList.add('hidden'); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Parallax Golden Savanna Sunset Sky & Rolling Dunes
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#431407'); sky.addColorStop(0.5, '#c2410c'); sky.addColorStop(1, '#1c0a02');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    // Warm sun bloom
+    const sg = ctx.createRadialGradient(W * 0.5, H * 0.25, 10, W * 0.5, H * 0.25, 180);
+    sg.addColorStop(0, 'rgba(254,240,138,0.5)'); sg.addColorStop(1, 'rgba(254,240,138,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    // Parallax drifting hills
+    const drift = Math.sin(now * 0.0003) * 28;
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath(); ctx.ellipse(W * 0.25 + drift, H * 0.92, W * 0.45, 110, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#290f02';
+    ctx.beginPath(); ctx.ellipse(W * 0.78 - drift, H * 0.95, W * 0.5, 100, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Board panel
+    ctx.fillStyle = 'rgba(28,14,6,0.9)';
+    ctx.beginPath(); ctx.roundRect(BX - 10, BY - 10, BS + 20, BS + 20, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 2.5; ctx.stroke();
+
+    // Found word glow pills
+    const drawHighlight = (a, b, col, alpha = 0.42) => {
+      ctx.save();
+      ctx.strokeStyle = col; ctx.globalAlpha = alpha;
+      ctx.lineWidth = CELL * 0.72; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(BX + (a[1] + 0.5) * CELL, BY + (a[0] + 0.5) * CELL);
+      ctx.lineTo(BX + (b[1] + 0.5) * CELL, BY + (b[0] + 0.5) * CELL);
+      ctx.stroke();
+      ctx.restore();
+    };
+    foundList.forEach(f => drawHighlight(f.a, f.b, f.col, 0.46));
+    if (selStart && selEnd) {
+      const cells = lineCells(selStart, selEnd);
+      drawHighlight(cells[0], cells[cells.length - 1], '#fde047', 0.48);
+    }
+
+    // Letters Tileset
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        ctx.strokeStyle = 'rgba(254,215,170,0.12)'; ctx.lineWidth = 1;
+        ctx.strokeRect(BX + c * CELL, BY + r * CELL, CELL, CELL);
+        ctx.fillStyle = '#fff7ed';
+        ctx.font = `900 ${Math.floor(CELL * 0.52)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(board[r][c], BX + (c + 0.5) * CELL, BY + (r + 0.5) * CELL + 1);
+      }
+    }
+
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life * 2.2);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(loop);
+  }
+  buildPuzzle(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

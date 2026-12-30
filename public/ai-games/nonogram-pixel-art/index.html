@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Nonogram Pixel Art</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #171329; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; touch-action: manipulation; }
+  .hidden { display: none !important; }
+  .app { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 56px 12px 16px; background: radial-gradient(circle at 50% 30%, #2a214a, #0e0b1a); }
+  .hud { position: fixed; top: 12px; left: 14px; right: 14px; z-index: 20; display: flex; justify-content: space-between; align-items: center; pointer-events: none; gap: 8px; }
+  .pill { background: rgba(18,14,36,0.88); border: 1.5px solid rgba(192,132,252,0.5); padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 13px; }
+  .pill span { color: #f0abfc; }
+  @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+    .hud { left: 76px; top: 10px; right: 10px; }
+    .pill { padding: 5px 9px; font-size: 11px; }
+  }
+  .board {
+    display: grid; gap: 4px; background: rgba(12,9,24,0.88); padding: 14px; border-radius: 20px;
+    border: 2px solid rgba(192,132,252,0.45); box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .clue { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #cbd5e1; padding: 2px 6px; }
+  .clue.col { flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 44px; }
+  .clue.row { justify-content: flex-end; gap: 6px; min-width: 48px; }
+  .clue.done { color: #4ade80; }
+  .cell {
+    width: clamp(36px, 9.5vw, 56px); height: clamp(36px, 9.5vw, 56px); border-radius: 10px;
+    background: #231c3d; border: 1.5px solid rgba(148,163,184,0.22); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900;
+    transition: transform 0.12s cubic-bezier(.34,1.56,.64,1), background 0.15s;
+  }
+  .cell.filled { background: linear-gradient(135deg, #c084fc, #7c3aed); border-color: #f5d0fe; box-shadow: 0 0 14px rgba(192,132,252,0.55); transform: scale(1.03); }
+  .cell.marked { background: #1a1530; color: #f87171; }
+  .cell.wrong { animation: shakeCell 0.25s; background: #7f1d1d; }
+  @keyframes shakeCell { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  .tools { display: flex; gap: 10px; }
+  .tool-btn {
+    padding: 10px 18px; border-radius: 14px; border: 2px solid rgba(192,132,252,0.35);
+    background: rgba(255,255,255,0.06); color: #fff; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+  .tool-btn.active { border-color: #e879f9; background: rgba(192,132,252,0.26); color: #fdf4ff; }
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(10,7,20,0.88); backdrop-filter: blur(7px); padding: 20px; }
+  .card { width: min(400px, 92vw); background: linear-gradient(180deg, #271e48 0%, #110c24 100%); border: 2px solid rgba(217,70,239,0.55); border-radius: 24px; padding: 26px 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(217,70,239,0.2); color: #f0abfc; font-size: 11px; font-weight: 800; letter-spacing: 1px; margin-bottom: 10px; }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 900; background: linear-gradient(90deg, #f0abfc, #38bdf8, #fde047); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  p.sub { margin: 0 0 18px; font-size: 14px; color: #ddd6fe; line-height: 1.45; }
+  .btn-main { width: 100%; padding: 14px; border: none; border-radius: 14px; cursor: pointer; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; font-weight: 900; font-size: 17px; }
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="pill">TABLO <span id="lvlEl">1</span>/6 — <span id="nameEl">KALP</span></div>
+  <div class="pill">❤️ <span id="hpEl">3</span></div>
+</div>
+
+<div class="app">
+  <div class="board" id="board"></div>
+  <div class="tools">
+    <button class="tool-btn active" id="modeFill" type="button">🟪 DOLDUR</button>
+    <button class="tool-btn" id="modeMark" type="button">✕ BOŞ İŞARETLE</button>
+  </div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">PİKSEL SANAT MANTIK BULMACASI</div>
+    <h1>NONOGRAM PIXEL ART</h1>
+    <p class="sub">Satır ve sütunlardaki sayı ipuçlarını takip ederek gizli piksel tablolarını ortaya çıkar!</p>
+    <button class="btn-main" id="startBtn" type="button">ÇİZİME BAŞLA</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="card">
+    <div class="badge" id="endBadge">TABLO TAMAMLANDI!</div>
+    <h1 id="endTitle">HARİKA SANAT!</h1>
+    <p class="sub" id="endSub">Gizli piksel figürünü başarıyla keşfettin!</p>
+    <button class="btn-main" id="nextBtn" type="button">SONRAKİ TABLO</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  ['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev => window.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  const PUZZLES = [
+    { name: 'KALP', grid: [[0,1,0,1,0],[1,1,1,1,1],[1,1,1,1,1],[0,1,1,1,0],[0,0,1,0,0]] },
+    { name: 'TAÇ', grid: [[1,0,1,0,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[0,1,1,1,0]] },
+    { name: 'ROKET', grid: [[0,0,1,0,0],[0,1,1,1,0],[0,1,1,1,0],[1,1,1,1,1],[1,0,1,0,1]] },
+    { name: 'ÇAM AĞACI', grid: [[0,0,1,0,0],[0,1,1,1,0],[1,1,1,1,1],[0,1,1,1,0],[0,0,1,0,0]] },
+    { name: 'ROBOT', grid: [[0,1,1,1,0],[1,0,1,0,1],[1,1,1,1,1],[0,1,0,1,0],[1,1,0,1,1]] },
+    { name: 'KUPA', grid: [[1,1,1,1,1],[1,1,1,1,1],[0,1,1,1,0],[0,0,1,0,0],[0,1,1,1,0]] }
+  ];
+
+  let idx = 0, hp = 3, mode = 'fill', state = [];
+
+  let ac = null;
+  function sfx(f, d = 0.08, t = 'triangle', v = 0.14) {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = t; o.frequency.setValueAtTime(f, ac.currentTime);
+      g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    } catch {}
+  }
+
+  function calcClues(line) {
+    const res = []; let run = 0;
+    for (const v of line) { if (v) run++; else if (run) { res.push(run); run = 0; } }
+    if (run) res.push(run);
+    return res.length ? res : [0];
+  }
+
+  function renderBoard() {
+    const P = PUZZLES[idx];
+    const N = P.grid.length;
+    const board = document.getElementById('board');
+    board.style.gridTemplateColumns = `auto repeat(${N}, 1fr)`;
+    board.innerHTML = '';
+
+    document.getElementById('lvlEl').textContent = idx + 1;
+    document.getElementById('nameEl').textContent = '???';
+    document.getElementById('hpEl').textContent = hp;
+
+    // Top-left corner spacer
+    board.appendChild(document.createElement('div'));
+
+    // Column clues
+    for (let c = 0; c < N; c++) {
+      const col = P.grid.map(row => row[c]);
+      const d = document.createElement('div');
+      d.className = 'clue col';
+      d.id = `colClue${c}`;
+      calcClues(col).forEach(n => { const s = document.createElement('span'); s.textContent = n; d.appendChild(s); });
+      board.appendChild(d);
+    }
+
+    // Rows
+    for (let r = 0; r < N; r++) {
+      const rc = document.createElement('div');
+      rc.className = 'clue row';
+      rc.id = `rowClue${r}`;
+      calcClues(P.grid[r]).forEach(n => { const s = document.createElement('span'); s.textContent = n; rc.appendChild(s); });
+      board.appendChild(rc);
+
+      for (let c = 0; c < N; c++) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'cell';
+        cell.dataset.r = r; cell.dataset.c = c;
+        cell.addEventListener('click', () => handleCell(r, c, cell));
+        board.appendChild(cell);
+      }
+    }
+  }
+
+  function updateClueHighlights() {
+    const P = PUZZLES[idx], N = P.grid.length;
+    for (let r = 0; r < N; r++) {
+      const done = P.grid[r].every((v, c) => v === 0 || state[r][c] === 1);
+      document.getElementById(`rowClue${r}`).classList.toggle('done', done);
+    }
+    for (let c = 0; c < N; c++) {
+      const done = P.grid.every((row, r) => row[c] === 0 || state[r][c] === 1);
+      document.getElementById(`colClue${c}`).classList.toggle('done', done);
+    }
+  }
+
+  function handleCell(r, c, el) {
+    if (state[r][c] === 1) return;
+    const P = PUZZLES[idx];
+    const target = P.grid[r][c];
+    if (mode === 'mark') {
+      if (state[r][c] === 2) { state[r][c] = 0; el.classList.remove('marked'); el.textContent = ''; }
+      else { state[r][c] = 2; el.classList.add('marked'); el.textContent = '✕'; sfx(300, 0.05); }
+      return;
+    }
+    if (target === 1) {
+      state[r][c] = 1;
+      el.classList.remove('marked'); el.classList.add('filled'); el.textContent = '';
+      sfx(540 + r * 35, 0.07);
+      updateClueHighlights();
+      const won = P.grid.every((row, rr) => row.every((v, cc) => v === 0 || state[rr][cc] === 1));
+      if (won) {
+        document.getElementById('nameEl').textContent = P.name;
+        sfx(860, 0.25);
+        document.getElementById('endBadge').textContent = `TABLO ${idx + 1} KEŞFEDİLDİ`;
+        document.getElementById('endTitle').textContent = `✨ ${P.name}!`;
+        document.getElementById('endSub').textContent = 'Tüm piksel bloklarını kusursuz çözdün!';
+        document.getElementById('nextBtn').textContent = 'SONRAKİ TABLO';
+        setTimeout(() => document.getElementById('endOverlay').classList.remove('hidden'), 320);
+      }
+    } else {
+      hp--;
+      document.getElementById('hpEl').textContent = hp;
+      el.classList.add('wrong'); el.textContent = '✕'; state[r][c] = 2;
+      setTimeout(() => el.classList.remove('wrong'), 280);
+      sfx(140, 0.16, 'sawtooth', 0.16);
+      if (hp <= 0) {
+        document.getElementById('endBadge').textContent = 'CAN BİTTİ';
+        document.getElementById('endTitle').textContent = 'TEKRAR DENE!';
+        document.getElementById('endSub').textContent = 'Sayı ipuçlarını takip ederek bu tabloyu yeniden çözebilirsin.';
+        document.getElementById('nextBtn').textContent = 'BU TABLOYU TEKRARLA';
+        document.getElementById('endOverlay').classList.remove('hidden');
+      }
+    }
+  }
+
+  function loadPuzzle(i) {
+    idx = i % PUZZLES.length;
+    hp = 3;
+    const N = PUZZLES[idx].grid.length;
+    state = Array.from({ length: N }, () => Array(N).fill(0));
+    renderBoard();
+  }
+
+  document.getElementById('modeFill').addEventListener('click', () => {
+    mode = 'fill'; document.getElementById('modeFill').classList.add('active'); document.getElementById('modeMark').classList.remove('active');
+  });
+  document.getElementById('modeMark').addEventListener('click', () => {
+    mode = 'mark'; document.getElementById('modeMark').classList.add('active'); document.getElementById('modeFill').classList.remove('active');
+  });
+  document.getElementById('startBtn').addEventListener('click', () => document.getElementById('startOverlay').classList.add('hidden'));
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    document.getElementById('endOverlay').classList.add('hidden');
+    loadPuzzle(hp > 0 ? idx + 1 : idx);
+  });
+
+  loadPuzzle(0);
+})();
+</script>
+</body>
+</html>
