@@ -1,463 +1,383 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8" />
-<link rel="icon" href="/favicon.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Obby Parkur Kulesi — Jupki</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; height: 100dvh; overflow: hidden; background: #38bdf8; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; touch-action: none; user-select: none; color: #fff; }
-  canvas { display: block; width: 100%; height: 100%; }
-  .hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 76px; right: 12px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; pointer-events: none; z-index: 10; }
-  @media (min-width: 768px) { .hud { left: 16px; justify-content: space-between; } }
-  .hud-group { display: flex; align-items: center; gap: 6px; }
-  .pill { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px); border: 1.5px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 5px 11px; font-size: clamp(11px, 2.2vw, 13px); font-weight: 800; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-  .pill .lbl { color: #fde047; font-size: 0.86em; }
-  .btn-icon { pointer-events: auto; cursor: pointer; background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(255,255,255,0.22); color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
-  .touch-ui { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10; }
-  @media (hover: hover) and (pointer: fine) { .touch-ui { display: none; } }
-  .pair { display: flex; gap: 10px; pointer-events: auto; }
-  .tbtn { width: 62px; height: 62px; border-radius: 20px; border: 2px solid rgba(255,255,255,0.32); background: rgba(15,23,42,0.68); color: #fff; font-size: 22px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
-  .tbtn.jump { width: 76px; height: 76px; border-radius: 50%; background: linear-gradient(135deg, #f97316, #eab308); color: #0f172a; font-size: 14px; pointer-events: auto; }
-  .tbtn:active, .tbtn.on { transform: scale(0.92); filter: brightness(1.15); }
-  .overlay { position: fixed; inset: 0; background: rgba(9, 20, 42, 0.74); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 20; }
-  .overlay.hidden { display: none; }
-  .card { background: linear-gradient(160deg, #1d4ed8, #0f172a); border: 2px solid rgba(253, 224, 71, 0.45); border-radius: 28px; padding: 24px 22px; max-width: 390px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
-  .card h1 { font-size: clamp(22px, 5vw, 28px); font-weight: 900; margin-bottom: 8px; color: #fde047; }
-  .card p { font-size: 13px; color: #e0f2fe; line-height: 1.5; margin-bottom: 18px; }
-  .play-btn { width: 100%; padding: 14px; border: 0; border-radius: 999px; background: linear-gradient(90deg, #facc15, #f97316); color: #0f172a; font-size: 16px; font-weight: 900; cursor: pointer; }
-
-    /* Bulletproof iOS Safari & Android long-press / text-selection guard */
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Obby Parkur Kulesi 3D — Jupki Stüdyo</title>
+  <link rel="icon" href="/favicon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #1e3a8a; color: #fff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; touch-action: none; }
+    #glWrap { position: fixed; inset: 0; }
+    #glWrap canvas { display: block; width: 100% !important; height: 100% !important; }
+    .hud { position: fixed; top: 12px; left: 14px; right: 14px; z-index: 10; display: flex; justify-content: space-between; pointer-events: none; }
+    .hg { display: flex; gap: 8px; align-items: center; }
+    .pill { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.22); border-radius: 14px; padding: 6px 13px; display: flex; flex-direction: column; pointer-events: auto; }
+    .pill .lbl { font-size: 10px; color: #bae6fd; font-weight: 800; }
+    .pill .val { font-size: 16px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .icon-btn { width: 38px; height: 38px; padding: 0; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; color: #fff; }
+    #toast { position: fixed; top: 82px; left: 50%; transform: translateX(-50%) scale(0.85); z-index: 12; pointer-events: none; opacity: 0; padding: 7px 16px; border-radius: 999px; background: linear-gradient(135deg, #22c55e, #facc15); color: #05130a; font-weight: 900; font-size: 14px; transition: all 0.2s ease; white-space: nowrap; }
+    #toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(12, 24, 58, 0.62); backdrop-filter: blur(5px); }
+    .card { width: 100%; max-width: 410px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255,255,255,0.2); border-radius: 24px; padding: 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 99px; background: rgba(249,115,22,0.22); border: 1px solid rgba(251,146,60,0.5); color: #fdba74; font-size: 11px; font-weight: 800; margin-bottom: 8px; }
+    .card h1 { font-size: 27px; font-weight: 900; margin-bottom: 6px; background: linear-gradient(135deg, #fde047, #fb923c, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .card p { font-size: 13px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.45; }
+    .cta { width: 100%; border: none; border-radius: 16px; padding: 14px; background: linear-gradient(135deg, #f97316, #ec4899); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
+    .cta:disabled { opacity: 0.6; cursor: wait; }
+    .touch-controls { position: fixed; left: 18px; right: 18px; bottom: 18px; z-index: 14; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+    .joy-base { width: 112px; height: 112px; border-radius: 50%; background: rgba(15, 23, 42, 0.62); border: 2px solid rgba(255,255,255,0.42); display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; }
+    .joy-knob { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #f97316, #facc15); border: 2px solid #fff; pointer-events: none; }
+    .tbtn { width: 78px; height: 78px; border-radius: 50%; background: linear-gradient(135deg, #22c55e, #0ea5e9); border: 2px solid #fff; color: #fff; font-size: 13px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; }
+    .tbtn.pressed { transform: scale(0.92); }
+    @media (hover: hover) and (pointer: fine) { .touch-controls { display: none !important; } }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) { .hud { left: 76px; right: 10px; top: 10px; } #toast { top: 96px; } }
+    .hidden { display: none !important; }
     *, *::before, *::after, html, body, button, span, div, canvas, svg {
-      -webkit-user-select: none !important;
-      -moz-user-select: none !important;
-      -ms-user-select: none !important;
-      user-select: none !important;
-      -webkit-touch-callout: none !important;
-      -webkit-user-drag: none !important;
-      -webkit-tap-highlight-color: transparent !important;
+      -webkit-user-select: none !important; -moz-user-select: none !important; user-select: none !important;
+      -webkit-touch-callout: none !important; -webkit-user-drag: none !important; -webkit-tap-highlight-color: transparent !important;
     }
-    button, [role="button"] {
-      touch-action: manipulation;
-    }
-    button *, .tbtn *, .mbtn *, .pbtn *, .ctrl-btn *, .touch-btn * {
-      pointer-events: none !important;
-    }
+    button { touch-action: manipulation; }
+    button *, .joy-base * { pointer-events: none !important; }
   </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-
-<div class="hud">
-  <div class="hud-group">
-    <div class="pill"><span class="lbl">BAYRAK</span><span id="uiCp">1/6</span></div>
-    <div class="pill"><span class="lbl">🪙</span><span id="uiCoins">0</span></div>
-    <div class="pill"><span class="lbl">SÜRE</span><span id="uiTime">0s</span></div>
+  <div id="glWrap"></div>
+  <div class="hud hidden" id="hud">
+    <div class="hg">
+      <div class="pill"><span class="lbl">KONTROL NOKTASI</span><span class="val" id="uiCp">1 / 5</span></div>
+      <div class="pill"><span class="lbl">YILDIZ</span><span class="val" id="uiStars" style="color:#facc15">0</span></div>
+    </div>
+    <div class="hg">
+      <div class="pill"><span class="lbl">SÜRE</span><span class="val" id="uiTime">0.0s</span></div>
+      <button class="pill icon-btn" id="btnMute" aria-label="Ses">🔊</button>
+    </div>
   </div>
-  <div class="hud-group">
-    <button class="btn-icon" id="btnMute" aria-label="Ses">🔊</button>
+  <div id="toast">🚩 KONTROL NOKTASI KAYDEDİLDİ!</div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <div class="badge">✦ BLENDER 3D • GÖKYÜZÜ PARKURU</div>
+      <h1>OBBY PARKUR KULESİ 3D</h1>
+      <p>Bulutların üzerindeki renkli 3D adalardan atla, hareketli platformları ve dönen lazer çubuklarını geç, altın kupaya ulaş!</p>
+      <button class="cta" id="btnPlay" disabled>3D Parkur Yükleniyor...</button>
+    </div>
   </div>
-</div>
 
-<div class="touch-ui">
-  <div class="pair">
-    <button class="tbtn" id="btnL">◀</button>
-    <button class="tbtn" id="btnR">▶</button>
+  <div class="overlay hidden" id="winOverlay">
+    <div class="card">
+      <div class="badge">🏆 ZİRVEYE ULAŞTIN!</div>
+      <h1>PARKUR ŞAMPİYONU!</h1>
+      <p id="winMsg">Süper zıplama yeteneği!</p>
+      <button class="cta" id="btnRetry">TEKRAR YARIŞ</button>
+    </div>
   </div>
-  <button class="tbtn jump" id="btnJ">ZIPLA</button>
-</div>
 
-<div class="overlay" id="overlayStart">
-  <div class="card">
-    <h1>👑 OBBY PARKUR KULESİ</h1>
-    <p>Gökkuşağı blokları, zıplatan yaylar ve hareketli platformlardan geçip zirvedeki <strong>Altın Taca</strong> ulaş!</p>
-    <button class="play-btn" id="btnPlay">PARKURA BAŞLA</button>
+  <div class="touch-controls hidden" id="touchControls">
+    <div class="joy-base" id="joyBase"><div class="joy-knob" id="joyKnob"></div></div>
+    <button class="tbtn" id="btnJump"><span style="font-size:24px">⬆</span><span>ZIPLA</span></button>
   </div>
-</div>
 
-<div class="overlay hidden" id="overlayWin">
-  <div class="card">
-    <h1>👑 ZİRVEYE ULAŞTIN!</h1>
-    <p id="winMsg">Harika parkur performansı!</p>
-    <button class="play-btn" id="btnRestart">TEKRAR OYNA</button>
-  </div>
-</div>
+  <script type="module">
+    import * as THREE from '../shared/three.module.min.js';
+    import { GLTFLoader } from '../shared/GLTFLoader.js';
 
-<script>
-(() => {
-  const canvas = document.getElementById('c');
-  const ctx = canvas.getContext('2d');
-  const uiCp = document.getElementById('uiCp');
-  const uiCoins = document.getElementById('uiCoins');
-  const uiTime = document.getElementById('uiTime');
-  const overlayStart = document.getElementById('overlayStart');
-  const overlayWin = document.getElementById('overlayWin');
-  const winMsg = document.getElementById('winMsg');
+    const glWrap = document.getElementById('glWrap');
+    const hud = document.getElementById('hud');
+    const startOverlay = document.getElementById('startOverlay');
+    const winOverlay = document.getElementById('winOverlay');
+    const touchControls = document.getElementById('touchControls');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnRetry = document.getElementById('btnRetry');
+    const btnMute = document.getElementById('btnMute');
+    const toast = document.getElementById('toast');
 
-  let W = 0, H = 0, dpr = 1;
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  window.addEventListener('resize', resize);
-  resize();
+    let muted = false, actx = null;
+    function sfx(f, d, t='sine', v=0.1, sl=null) {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const o = actx.createOscillator(), g = actx.createGain(), now = actx.currentTime;
+        o.type = t; o.frequency.setValueAtTime(f, now);
+        if (sl) o.frequency.exponentialRampToValueAtTime(sl, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
+        o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + d);
+      } catch {}
+    }
+    btnMute.onclick = () => { muted = !muted; btnMute.textContent = muted ? '🔇' : '🔊'; };
 
-  let muted = false, audioCtx = null;
-  function sfx(type) {
-    if (muted) return;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
-      o.connect(g); g.connect(audioCtx.destination);
-      if (type === 'jump') { o.type='triangle'; o.frequency.setValueAtTime(320,t); o.frequency.exponentialRampToValueAtTime(640,t+0.12); g.gain.setValueAtTime(0.12,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.14); o.start(t); o.stop(t+0.14); }
-      else if (type === 'bounce') { o.type='sine'; o.frequency.setValueAtTime(260,t); o.frequency.exponentialRampToValueAtTime(920,t+0.18); g.gain.setValueAtTime(0.16,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.2); o.start(t); o.stop(t+0.2); }
-      else if (type === 'coin') { o.type='sine'; o.frequency.setValueAtTime(880,t); o.frequency.exponentialRampToValueAtTime(1320,t+0.09); g.gain.setValueAtTime(0.1,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.1); o.start(t); o.stop(t+0.1); }
-      else if (type === 'cp') { o.type='triangle'; o.frequency.setValueAtTime(523,t); o.frequency.setValueAtTime(784,t+0.1); g.gain.setValueAtTime(0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.28); o.start(t); o.stop(t+0.28); }
-      else if (type === 'fall') { o.type='sawtooth'; o.frequency.setValueAtTime(220,t); o.frequency.exponentialRampToValueAtTime(80,t+0.2); g.gain.setValueAtTime(0.14,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.22); o.start(t); o.stop(t+0.22); }
-    } catch {}
-  }
-  document.getElementById('btnMute').onclick = () => {
-    muted = !muted;
-    document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
-  };
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    glWrap.appendChild(renderer.domElement);
 
-  const keys = { l: false, r: false };
-  let jumpBuffer = 0;
-  function pressJump() { jumpBuffer = 0.14; }
-  window.addEventListener('keydown', e => {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = true;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = true;
-    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); pressJump(); }
-  });
-  window.addEventListener('keyup', e => {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = false;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = false;
-  });
-  function hold(el, k) {
-    const d = e => { e.preventDefault(); keys[k] = true; el.classList.add('on'); };
-    const u = e => { e.preventDefault(); keys[k] = false; el.classList.remove('on'); };
-    el.addEventListener('pointerdown', d); el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u); el.addEventListener('pointerleave', u);
-  }
-  hold(document.getElementById('btnL'), 'l');
-  hold(document.getElementById('btnR'), 'r');
-  document.getElementById('btnJ').addEventListener('pointerdown', e => { e.preventDefault(); pressJump(); });
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x38bdf8);
+    scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0075);
 
-  const PLAT_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#a855f7', '#ec4899'];
-  let platforms = [], coins = [], particles = [], crown = { x: 0, y: 0 };
-  let state = 'menu', elapsed = 0, coinCount = 0, cpIdx = 1, timeAcc = 0;
-  let spawn = { x: 90, y: 340 };
-  let p = { x: 90, y: 340, vx: 0, vy: 0, w: 28, h: 38, grounded: false, jumps: 0, coyote: 0, facing: 1 };
-  let cam = { x: 0, y: 0 };
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.2, 260);
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x3b82f6, 1.15));
+    const sun = new THREE.DirectionalLight(0xfffbeb, 2.3);
+    sun.position.set(24, 48, 22); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
+    sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
+    scene.add(sun); scene.add(sun.target);
 
-  function buildCourse() {
-    platforms = []; coins = [];
-    // Stage 1: Starting island
-    platforms.push({ x: 20, y: 400, w: 180, h: 28, type: 'cp', cp: 1, color: '#22c55e' });
-    let cx = 250, cy = 385;
-    const steps = [
-      // Stage 1 -> 2
-      { dx: 120, dy: -20, w: 95, type: 'solid' },
-      { dx: 135, dy: -25, w: 90, type: 'solid' },
-      { dx: 140, dy: -15, w: 90, type: 'bounce' },
-      { dx: 155, dy: -105, w: 110, type: 'cp', cp: 2 },
-      // Stage 2 -> 3 (moving platforms)
-      { dx: 150, dy: -10, w: 92, type: 'move', range: 55, speed: 1.9 },
-      { dx: 165, dy: -30, w: 92, type: 'move', range: 60, speed: 2.2 },
-      { dx: 160, dy: -20, w: 85, type: 'lava_top' },
-      { dx: 145, dy: -25, w: 115, type: 'cp', cp: 3 },
-      // Stage 3 -> 4 (vertical climb)
-      { dx: 125, dy: -45, w: 88, type: 'solid' },
-      { dx: 125, dy: -55, w: 84, type: 'bounce' },
-      { dx: 155, dy: -115, w: 88, type: 'solid' },
-      { dx: 140, dy: -35, w: 115, type: 'cp', cp: 4 },
-      // Stage 4 -> 5 (moving + lava)
-      { dx: 155, dy: 10, w: 88, type: 'move', range: 68, speed: 2.5 },
-      { dx: 155, dy: -35, w: 92, type: 'lava_top' },
-      { dx: 150, dy: -30, w: 88, type: 'move', range: 60, speed: 2.7 },
-      { dx: 155, dy: -25, w: 115, type: 'cp', cp: 5 },
-      // Stage 5 -> 6 (final sprint)
-      { dx: 130, dy: -30, w: 82, type: 'solid' },
-      { dx: 130, dy: -35, w: 82, type: 'bounce' },
-      { dx: 165, dy: -110, w: 88, type: 'move', range: 55, speed: 2.6 },
-      { dx: 165, dy: -20, w: 160, type: 'cp', cp: 6 },
-    ];
-    steps.forEach((st, idx) => {
-      cx += st.dx; cy += st.dy;
-      const plat = {
-        x: cx, y: cy, baseX: cx, baseY: cy, w: st.w, h: 24,
-        type: st.type, cp: st.cp || 0, range: st.range || 0, speed: st.speed || 0,
-        phase: idx * 1.1, color: PLAT_COLORS[idx % PLAT_COLORS.length], prevX: cx,
-      };
-      platforms.push(plat);
-      if (st.type !== 'cp' && st.type !== 'lava_top') {
-        coins.push({ x: cx + st.w / 2, y: cy - 36, taken: false });
+    // Bright Sky Dome + Fluffy 3D Floating Clouds
+    const sc = document.createElement('canvas'); sc.width = 512; sc.height = 256;
+    const sg = sc.getContext('2d');
+    const sgr = sg.createLinearGradient(0,0,0,256);
+    sgr.addColorStop(0,'#0284c7'); sgr.addColorStop(0.55,'#38bdf8'); sgr.addColorStop(0.85,'#e0f2fe'); sgr.addColorStop(1,'#bae6fd');
+    sg.fillStyle = sgr; sg.fillRect(0,0,512,256);
+    const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 14), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), side: THREE.BackSide, fog: false }));
+    scene.add(skyMesh);
+
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+    for (let i = 0; i < 24; i++) {
+      const grp = new THREE.Group();
+      for (let b = 0; b < 3; b++) {
+        const s = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4 + b*0.6, 1), cloudMat);
+        s.position.set((b-1)*2.4, (b===1?0.7:0), 0); grp.add(s);
       }
-    });
-    const lastP = platforms[platforms.length - 1];
-    crown = { x: lastP.x + lastP.w / 2, y: lastP.y - 46 };
-  }
-
-  function respawn() {
-    p.x = spawn.x; p.y = spawn.y; p.vx = 0; p.vy = 0; p.jumps = 0;
-  }
-
-  function startGame() {
-    buildCourse();
-    state = 'play'; elapsed = 0; coinCount = 0; cpIdx = 1; particles = [];
-    spawn = { x: 90, y: 340 };
-    respawn();
-    cam = { x: p.x - W * 0.3, y: p.y - H * 0.55 };
-    overlayStart.classList.add('hidden');
-    overlayWin.classList.add('hidden');
-    uiCp.textContent = '1/6';
-    uiCoins.textContent = '0';
-  }
-  document.getElementById('btnPlay').onclick = startGame;
-  document.getElementById('btnRestart').onclick = startGame;
-
-  function burst(x, y, color, n = 12) {
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 170;
-      particles.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 40, r: 3 + Math.random()*3, color, life: 0.45 });
-    }
-  }
-
-  function update(dt) {
-    timeAcc += dt;
-    if (state !== 'play') return;
-    elapsed += dt;
-    uiTime.textContent = Math.floor(elapsed) + 's';
-
-    for (const pl of platforms) {
-      pl.prevX = pl.x;
-      if (pl.type === 'move') pl.x = pl.baseX + Math.sin(timeAcc * pl.speed + pl.phase) * pl.range;
+      grp.position.set((Math.random()-0.5)*75, -6 + Math.random()*28, -i*9 + 10);
+      scene.add(grp);
     }
 
-    const dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
-    if (dir !== 0) p.facing = dir;
-    p.vx += (dir * 270 - p.vx) * Math.min(1, dt * 14);
-    p.vy += 1280 * dt;
+    // Build Colorful 3D Sky Obby Course along -Z!
+    const PLAT_COLS = [0x22c55e, 0xf97316, 0xec4899, 0x8b5cf6, 0xeab308, 0x06b6d4];
+    const platforms = [], lasers = [], stars = [];
+    const starGeo = new THREE.OctahedronGeometry(0.45, 0);
+    const starMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.7, metalness: 0.9, roughness: 0.15 });
+    const cpMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.7 });
+    const bounceMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.8 });
+    const laserMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff1122, emissiveIntensity: 2.2 });
 
-    if (jumpBuffer > 0) jumpBuffer -= dt;
-    if (p.coyote > 0) p.coyote -= dt;
-
-    if (jumpBuffer > 0 && (p.coyote > 0 || p.jumps < 2)) {
-      p.vy = -515;
-      p.jumps = p.coyote > 0 ? 1 : 2;
-      p.coyote = 0;
-      jumpBuffer = 0;
-      p.grounded = false;
-      sfx('jump');
-      burst(p.x + p.w/2, p.y + p.h, '#ffffff', 6);
-    }
-
-    const prevBottom = p.y + p.h;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.grounded = false;
-
-    for (const pl of platforms) {
-      const overlapX = p.x + p.w - 4 > pl.x && p.x + 4 < pl.x + pl.w;
-      if (overlapX && p.vy >= 0 && prevBottom <= pl.y + 10 && p.y + p.h >= pl.y) {
-        p.y = pl.y - p.h;
-        p.vy = 0;
-        p.grounded = true;
-        p.jumps = 0;
-        p.coyote = 0.12;
-        if (pl.type === 'move') p.x += (pl.x - pl.prevX);
-        if (pl.type === 'bounce') {
-          p.vy = -760; p.grounded = false; p.jumps = 1;
-          sfx('bounce'); burst(p.x + p.w/2, pl.y, '#facc15', 12);
-        } else if (pl.type === 'lava_top') {
-          // Safe outer edges, hot glowing center strip!
-          const mid = pl.x + pl.w / 2;
-          if (Math.abs((p.x + p.w/2) - mid) < 16) {
-            sfx('fall'); burst(p.x + p.w/2, p.y + p.h, '#ef4444', 14); respawn(); return;
-          }
-        } else if (pl.type === 'cp' && pl.cp > cpIdx) {
-          cpIdx = pl.cp;
-          spawn = { x: pl.x + pl.w / 2 - p.w / 2, y: pl.y - p.h - 4 };
-          uiCp.textContent = `${cpIdx}/6`;
-          sfx('cp'); burst(pl.x + pl.w/2, pl.y - 20, '#4ade80', 18);
-        }
+    function addPlatform(x, y, z, w, d, col, opts = {}) {
+      const mat = opts.cp ? cpMat : (opts.bounce ? bounceMat : new THREE.MeshStandardMaterial({ color: col, roughness: 0.42 }));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, d), mat);
+      m.position.set(x, y - 0.45, z); m.castShadow = true; m.receiveShadow = true;
+      scene.add(m);
+      const p = { mesh: m, baseX: x, x, y, z, w, d, moveAmp: opts.moveAmp || 0, moveSp: opts.moveSp || 1.6, cp: opts.cp || 0, bounce: !!opts.bounce, goal: !!opts.goal };
+      platforms.push(p);
+      if (opts.star) {
+        const sm = new THREE.Mesh(starGeo, starMat); sm.position.set(x, y + 1.15, z); scene.add(sm);
+        stars.push({ mesh: sm, got: false });
+      }
+      if (opts.laser) {
+        const lm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, w * 0.92, 10), laserMat);
+        lm.rotation.z = Math.PI / 2; lm.position.set(x, y + 0.55, z); scene.add(lm);
+        lasers.push({ mesh: lm, x, y: y + 0.55, z, len: w * 0.46, sp: opts.laserSp || 1.9 });
+      }
+      if (opts.goal) {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.4, 1.8, 12), starMat);
+        cup.position.set(x, y + 1.2, z); scene.add(cup);
       }
     }
 
-    // Fall into clouds -> respawn at checkpoint
-    if (p.y > spawn.y + 420) {
-      sfx('fall');
-      respawn();
-    }
+    // 22 Handcrafted Rising 3D Sky Platforms + 5 Checkpoints!
+    addPlatform(0, 0, 0, 6.5, 6.5, 0x22c55e, { cp: 1 });
+    addPlatform(0, 0.4, -7.2, 4.2, 4.2, PLAT_COLS[1], { star: true });
+    addPlatform(-2.2, 0.9, -13.6, 3.8, 3.8, PLAT_COLS[2]);
+    addPlatform( 2.2, 1.4, -19.8, 3.8, 3.8, PLAT_COLS[3], { star: true });
+    addPlatform(0, 1.9, -26.5, 5.5, 5.5, 0x22c55e, { cp: 2 }); // CP 2
+    addPlatform(0, 2.2, -33.5, 4.4, 4.4, PLAT_COLS[5], { moveAmp: 3.2, moveSp: 1.5 });
+    addPlatform(0, 2.5, -40.8, 5.2, 5.2, PLAT_COLS[1], { laser: true, star: true });
+    addPlatform(0, 2.8, -48.0, 4.0, 4.0, PLAT_COLS[4], { bounce: true }); // Trampoline!
+    addPlatform(0, 6.2, -56.5, 6.0, 6.0, 0x22c55e, { cp: 3 }); // CP 3 high!
+    addPlatform(-3.0, 6.6, -63.5, 3.4, 3.4, PLAT_COLS[2], { star: true });
+    addPlatform( 3.0, 7.0, -70.0, 3.4, 3.4, PLAT_COLS[3]);
+    addPlatform(0, 7.4, -77.0, 4.2, 4.2, PLAT_COLS[5], { moveAmp: 3.8, moveSp: 1.85, star: true });
+    addPlatform(0, 7.8, -84.8, 5.5, 5.5, 0x22c55e, { cp: 4 }); // CP 4
+    addPlatform(0, 8.2, -92.0, 5.4, 5.4, PLAT_COLS[1], { laser: true, laserSp: 2.3 });
+    addPlatform(0, 8.6, -99.5, 4.2, 4.2, PLAT_COLS[2], { moveAmp: 4.0, moveSp: 2.1, star: true });
+    addPlatform(0, 9.0, -106.8, 4.0, 4.0, PLAT_COLS[4], { bounce: true });
+    addPlatform(0, 12.6, -115.5, 7.5, 7.5, 0x22c55e, { cp: 5, goal: true }); // SUMMIT!
 
-    // Coins
-    for (const c of coins) {
-      if (!c.taken && Math.hypot((p.x + p.w/2) - c.x, (p.y + p.h/2) - c.y) < 30) {
-        c.taken = true; coinCount++; uiCoins.textContent = coinCount;
-        sfx('coin'); burst(c.x, c.y, '#fde047', 8);
-      }
-    }
-
-    // Reach Golden Crown
-    if (Math.hypot((p.x + p.w/2) - crown.x, (p.y + p.h/2) - crown.y) < 42) {
-      state = 'win';
-      sfx('cp');
-      winMsg.textContent = `Süre: ${Math.floor(elapsed)} saniye · Toplanan Altın: ${coinCount}`;
-      overlayWin.classList.remove('hidden');
-    }
-
-    cam.x += (p.x - W * 0.34 - cam.x) * Math.min(1, dt * 7);
-    cam.y += (p.y - H * 0.56 - cam.y) * Math.min(1, dt * 6);
-
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const pt = particles[i];
-      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
-      if (pt.life <= 0) particles.splice(i, 1);
-    }
-  }
-
-  function render() {
-    const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#0284c7');
-    sky.addColorStop(0.65, '#38bdf8');
-    sky.addColorStop(1, '#e0f2fe');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
-
-    // Fluffy parallax clouds
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    for (let i = 0; i < 8; i++) {
-      const cx = ((i * 260 - cam.x * 0.18) % (W + 320) + (W + 320)) % (W + 320) - 120;
-      const cy = 90 + (i % 4) * 95;
-      ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI*2); ctx.arc(cx+24, cy-8, 22, 0, Math.PI*2); ctx.arc(cx+46, cy+2, 20, 0, Math.PI*2); ctx.fill();
-    }
-
-    ctx.save();
-    ctx.translate(-cam.x, -cam.y);
-
-    // Textured 3D voxel platforms with checkered studs & side depth
-    for (const pl of platforms) {
-      ctx.fillStyle = 'rgba(15,23,42,0.28)';
-      ctx.beginPath(); ctx.roundRect(pl.x, pl.y + 9, pl.w, pl.h, 8); ctx.fill();
-      const baseC = pl.type === 'cp' ? '#16a34a' : pl.color;
-      ctx.fillStyle = baseC;
-      ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 8); ctx.fill();
-      // Checkered voxel texture tiles along platform top
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      for (let tx = pl.x + 4; tx < pl.x + pl.w - 10; tx += 18) {
-        ctx.fillRect(tx, pl.y + 3, 9, 8);
-        ctx.fillRect(tx + 9, pl.y + 11, 9, 7);
-      }
-      ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 8); ctx.stroke();
-
-      if (pl.type === 'bounce') {
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath(); ctx.roundRect(pl.x + pl.w/2 - 22, pl.y - 10, 44, 10, 5); ctx.fill();
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(pl.x + pl.w/2 - 14, pl.y - 7, 28, 4);
-      } else if (pl.type === 'lava_top') {
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(pl.x + pl.w/2 - 16, pl.y - 4, 32, 8);
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(pl.x + pl.w/2 - 10, pl.y - 2, 20, 3);
-      } else if (pl.type === 'cp') {
-        const fx = pl.x + pl.w/2;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(fx - 2, pl.y - 44, 4, 44);
-        ctx.fillStyle = pl.cp <= cpIdx ? '#fde047' : '#94a3b8';
-        ctx.beginPath(); ctx.moveTo(fx + 2, pl.y - 44); ctx.lineTo(fx + 26, pl.y - 34); ctx.lineTo(fx + 2, pl.y - 24); ctx.closePath(); ctx.fill();
-      }
-    }
-
-    // Golden Crown at summit
-    const bob = Math.sin(timeAcc * 4) * 6;
-    ctx.font = '38px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText('👑', crown.x, crown.y + bob + 14);
-
-    // Coins
-    for (const c of coins) {
-      if (c.taken) continue;
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath(); ctx.arc(c.x, c.y + Math.sin(timeAcc*5 + c.x)*4, 11, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.arc(c.x, c.y + Math.sin(timeAcc*5 + c.x)*4, 7.5, 0, Math.PI*2); ctx.fill();
-    }
-
-    // Detailed animated Voxel Obby Character (sneakers, swinging limbs, hoodie, cap brim, expression)
-    const walk = Math.abs(p.vx) > 20 ? Math.sin(timeAcc * 14) * 5 : 0;
-    // Backpack
-    ctx.fillStyle = '#eab308';
-    ctx.beginPath(); ctx.roundRect(p.facing > 0 ? p.x - 4 : p.x + p.w - 3, p.y + 12, 7, 13, 3); ctx.fill();
-    // Legs + sneakers
-    ctx.fillStyle = '#f97316';
-    ctx.fillRect(p.x + 4, p.y + 24 + walk*0.4, 9, 10);
-    ctx.fillRect(p.x + 15, p.y + 24 - walk*0.4, 9, 10);
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(p.x + 3, p.y + 33 + walk*0.4, 11, 5);
-    ctx.fillRect(p.x + 14, p.y + 33 - walk*0.4, 11, 5);
-    // Shaded hoodie torso
-    const hg = ctx.createLinearGradient(p.x, p.y + 10, p.x, p.y + 27);
-    hg.addColorStop(0, '#38bdf8'); hg.addColorStop(1, '#0284c7');
-    ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(p.x + 2, p.y + 10, p.w - 4, 16, 4); ctx.fill();
-    // Voxel head with blush & smile
-    ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.roundRect(p.x + 4, p.y - 6, p.w - 8, 17, 4); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 1.5; ctx.stroke();
-    // Red cap + visor brim
-    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(p.x + 3, p.y - 9, p.w - 6, 6, 2); ctx.fill();
-    ctx.fillRect(p.facing > 0 ? p.x + p.w - 5 : p.x - 3, p.y - 6, 8, 3);
-    // Expressive eyes
-    ctx.fillStyle = '#0f172a';
-    const eyeOff = p.facing > 0 ? 15 : 7;
-    ctx.fillRect(p.x + eyeOff, p.y + 1, 3, 4.5);
-    ctx.fillRect(p.x + eyeOff + 5, p.y + 1, 3, 4.5);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(p.x + eyeOff, p.y + 1, 1.4, 1.4);
-    ctx.fillRect(p.x + eyeOff + 5, p.y + 1, 1.4, 1.4);
-
-    for (const pt of particles) {
-      ctx.globalAlpha = Math.max(0, pt.life * 2);
-      ctx.fillStyle = pt.color;
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI*2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
-  }
-
-  let last = performance.now();
-  function loop(now) {
-    const dt = Math.min(0.04, (now - last) / 1000);
-    last = now;
-    update(dt);
-    render();
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
-})();
-</script>
-
-  <script>
-    (function () {
-      const stop = (e) => { e.preventDefault(); return false; };
-      window.addEventListener('contextmenu', stop, { passive: false });
-      window.addEventListener('selectstart', stop, { passive: false });
-      document.addEventListener('dragstart', stop, { passive: false });
-      document.addEventListener('gesturestart', stop, { passive: false });
-      const holdSelectors = [
-        '.touch-controls button', '.tbtn', '.mbtn', '.pbtn', '.ctrl-btn', '.touch-btn',
-        '#btnLeft', '#btnRight', '#btnNitro', '#btnGas', '#btnBrake',
-        '#btnL', '#btnR', '#btnU', '#btnD', '#btnJ', '#btnBoost', '#btnFire', '#joy',
-        '#mL', '#mR', '#mU', '#mD', '#mF'
-      ].join(',');
-      document.querySelectorAll(holdSelectors).forEach((el) => {
-        el.style.touchAction = 'none';
-        el.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
-        el.addEventListener('contextmenu', stop, { passive: false });
+    const heroRoot = new THREE.Group(); scene.add(heroRoot);
+    let limbs = {};
+    const loader = new GLTFLoader();
+    loader.load('./models/obby_hero.glb', (gltf) => {
+      const m = gltf.scene;
+      m.traverse(o => {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+        if (['Leg_L','Leg_R','Arm_L','Arm_R'].includes(o.name)) limbs[o.name] = o;
       });
+      heroRoot.add(m);
+      btnPlay.disabled = false; btnPlay.textContent = 'PARKURA BAŞLA';
+    });
+
+    const state = {
+      mode: 'menu', x: 0, y: 0.2, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0,
+      grounded: true, cp: 1, spawn: { x: 0, y: 0.5, z: 0 }, stars: 0, time: 0, elapsed: 0
+    };
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Space' && state.mode === 'play' && state.grounded) doJump();
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    function doJump() {
+      if (!state.grounded) return;
+      state.vy = 12.6; state.grounded = false;
+      sfx(340, 0.14, 'triangle', 0.1, 680);
+    }
+
+    // Mobile 360° Joystick + Jump Button
+    const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+    let jId = null, jx = 0, jz = 0;
+    function updJ(e) {
+      const r = joyBase.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width/2), dy = e.clientY - (r.top + r.height/2);
+      const maxR = r.width*0.34, d = Math.min(maxR, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+      joyKnob.style.transform = `translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`;
+      jx = Math.cos(a)*d/maxR; jz = Math.sin(a)*d/maxR;
+    }
+    joyBase.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    joyBase.addEventListener('pointerdown', e => { e.preventDefault(); jId = e.pointerId; try { joyBase.setPointerCapture(e.pointerId); } catch {} updJ(e); });
+    joyBase.addEventListener('pointermove', e => { if (e.pointerId === jId) updJ(e); });
+    const endJ = e => { if (e.pointerId !== jId) return; jId = null; jx = jz = 0; joyKnob.style.transform = 'translate(0,0)'; };
+    joyBase.addEventListener('pointerup', endJ); joyBase.addEventListener('pointercancel', endJ);
+
+    const bJ = document.getElementById('btnJump');
+    bJ.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    bJ.addEventListener('pointerdown', e => { e.preventDefault(); bJ.classList.add('pressed'); doJump(); });
+    bJ.addEventListener('pointerup', () => bJ.classList.remove('pressed'));
+
+    let toastT = null;
+    function showToast(m) { toast.textContent = m; toast.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('show'), 1200); }
+
+    function respawn() {
+      state.x = state.spawn.x; state.y = state.spawn.y + 1.2; state.z = state.spawn.z;
+      state.vx = state.vy = state.vz = 0; state.grounded = false;
+      sfx(170, 0.2, 'sawtooth', 0.1, 70);
+    }
+
+    function startGame() {
+      state.mode = 'play'; state.cp = 1; state.spawn = { x: 0, y: 0.4, z: 0 };
+      state.stars = 0; state.time = 0;
+      stars.forEach(s => { s.got = false; s.mesh.visible = true; });
+      respawn();
+      document.getElementById('uiCp').textContent = '1 / 5';
+      document.getElementById('uiStars').textContent = '0';
+      startOverlay.classList.add('hidden'); winOverlay.classList.add('hidden');
+      hud.classList.remove('hidden'); touchControls.classList.remove('hidden');
+    }
+    btnPlay.onclick = startGame; btnRetry.onclick = startGame;
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - last)/1000, 0.045); last = now; state.elapsed += dt;
+
+      // Animate moving platforms & spinning lasers
+      for (const p of platforms) {
+        if (p.moveAmp) {
+          const prevX = p.x;
+          p.x = p.baseX + Math.sin(state.elapsed * p.moveSp) * p.moveAmp;
+          p.dx = p.x - prevX;
+          p.mesh.position.x = p.x;
+        } else p.dx = 0;
+      }
+      for (const l of lasers) l.mesh.rotation.y = state.elapsed * l.sp;
+      for (const s of stars) s.mesh.rotation.y += dt * 3;
+
+      if (state.mode === 'menu') {
+        const a = state.elapsed * 0.45;
+        camera.position.set(Math.sin(a)*6, 3.2, Math.cos(a)*6); camera.lookAt(0, 1.0, 0);
+      } else if (state.mode === 'play') {
+        state.time += dt;
+        let mx = ((keys.KeyD||keys.ArrowRight)?1:0) - ((keys.KeyA||keys.ArrowLeft)?1:0) + jx;
+        let mz = ((keys.KeyS||keys.ArrowDown)?1:0) - ((keys.KeyW||keys.ArrowUp)?1:0) + jz;
+        const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+        state.x += mx * 8.6 * dt; state.z += mz * 8.6 * dt;
+        if (ml > 0.12) state.yaw = Math.atan2(-mx, -mz);
+
+        const prevY = state.y;
+        state.vy -= 28 * dt;
+        state.y += state.vy * dt;
+        state.grounded = false;
+
+        // Platform landing check
+        for (const p of platforms) {
+          if (Math.abs(state.x - p.x) <= p.w * 0.5 + 0.35 && Math.abs(state.z - p.z) <= p.d * 0.5 + 0.35) {
+            if (prevY >= p.y - 0.18 && state.y <= p.y + 0.12 && state.vy <= 0) {
+              state.y = p.y; state.vy = 0; state.grounded = true;
+              state.x += p.dx;
+              if (p.bounce) {
+                state.vy = 18.8; state.grounded = false;
+                sfx(420, 0.2, 'triangle', 0.13, 960);
+                showToast('⚡ TRAMBOLİN ZIPLAMASI!');
+              }
+              if (p.cp > state.cp) {
+                state.cp = p.cp; state.spawn = { x: p.x, y: p.y, z: p.z };
+                document.getElementById('uiCp').textContent = `${state.cp} / 5`;
+                sfx(620, 0.18, 'triangle', 0.12, 1120);
+                showToast(`🚩 KONTROL NOKTASI ${state.cp}!`);
+              }
+              if (p.goal) {
+                state.mode = 'win';
+                document.getElementById('winMsg').textContent = `Süre: ${state.time.toFixed(1)}s • Yıldızlar: ${state.stars} ⭐`;
+                hud.classList.add('hidden'); touchControls.classList.add('hidden'); winOverlay.classList.remove('hidden');
+                sfx(580, 0.35, 'triangle', 0.16, 1280);
+              }
+            }
+          }
+        }
+
+        // Laser sweep hazard
+        for (const l of lasers) {
+          if (Math.abs(state.y - (l.y - 0.55)) < 0.9 && Math.hypot(state.x - l.x, state.z - l.z) < l.len) {
+            const ang = Math.atan2(state.z - l.z, state.x - l.x);
+            const diff = Math.abs(Math.sin(ang + l.mesh.rotation.y));
+            if (diff < 0.18) { respawn(); showToast('🔥 LAZERE DEĞDİN!'); break; }
+          }
+        }
+
+        // Stars
+        for (const s of stars) {
+          if (!s.got && Math.hypot(state.x - s.mesh.position.x, state.z - s.mesh.position.z) < 1.2 && Math.abs(state.y + 0.8 - s.mesh.position.y) < 1.4) {
+            s.got = true; s.mesh.visible = false; state.stars++;
+            document.getElementById('uiStars').textContent = state.stars;
+            sfx(880, 0.1, 'triangle', 0.1, 1320);
+          }
+        }
+
+        if (state.y < state.spawn.y - 12) respawn();
+
+        heroRoot.position.set(state.x, state.y, state.z);
+        heroRoot.rotation.y = state.yaw;
+        const sw = ml > 0.1 && state.grounded ? Math.sin(state.elapsed * 14) * 0.72 : (state.grounded ? 0 : 0.45);
+        if (limbs.Leg_L) limbs.Leg_L.rotation.x = sw;
+        if (limbs.Leg_R) limbs.Leg_R.rotation.x = -sw;
+        if (limbs.Arm_L) limbs.Arm_L.rotation.x = -sw;
+        if (limbs.Arm_R) limbs.Arm_R.rotation.x = sw;
+
+        camera.position.x += (state.x - camera.position.x) * Math.min(1, dt * 6);
+        camera.position.y += (state.y + 4.8 - camera.position.y) * Math.min(1, dt * 6);
+        camera.position.z += (state.z + 8.8 - camera.position.z) * Math.min(1, dt * 6);
+        camera.lookAt(state.x, state.y + 1.2, state.z - 4);
+        sun.position.set(state.x + 20, state.y + 40, state.z + 18);
+        sun.target.position.set(state.x, state.y, state.z);
+        skyMesh.position.set(state.x, state.y, state.z);
+        document.getElementById('uiTime').textContent = `${state.time.toFixed(1)}s`;
+      }
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(loop);
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  </script>
+  <script>
+    (function(){ const s = e => { e.preventDefault(); return false; };
+      window.addEventListener('contextmenu', s, { passive: false });
+      window.addEventListener('selectstart', s, { passive: false });
+      document.addEventListener('dragstart', s, { passive: false });
+      document.addEventListener('gesturestart', s, { passive: false });
     })();
   </script>
 </body>
