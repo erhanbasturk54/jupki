@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Ninja Wall Jump</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+  *, *::before, *::after, html, body, button, span, div, canvas, svg {
+    -webkit-user-select: none !important; user-select: none !important;
+    -webkit-touch-callout: none !important; -webkit-user-drag: none !important;
+    -webkit-tap-highlight-color: transparent !important; box-sizing: border-box;
+  }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f1024; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+  .hidden { display: none !important; }
+  .hud { position: fixed; top: 12px; left: 16px; right: 16px; z-index: 20; display: flex; justify-content: space-between; align-items: center; pointer-events: none; gap: 8px; }
+  .pill { background: rgba(15,16,36,0.85); border: 1.5px solid rgba(244,63,94,0.55); padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 13px; }
+  .pill span { color: #fde047; }
+  @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+    .hud { left: 76px; top: 10px; right: 10px; }
+    .pill { padding: 5px 9px; font-size: 11px; }
+  }
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(10,10,26,0.88); backdrop-filter: blur(7px); padding: 20px; }
+  .card { width: min(400px, 92vw); background: linear-gradient(180deg, #1f1b40 0%, #0d0d1f 100%); border: 2px solid rgba(244,63,94,0.55); border-radius: 24px; padding: 26px 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(244,63,94,0.2); color: #fda4af; font-size: 11px; font-weight: 800; letter-spacing: 1px; margin-bottom: 10px; }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 900; background: linear-gradient(90deg, #f43f5e, #fde047); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  p.sub { margin: 0 0 18px; font-size: 14px; color: #e2e8f0; line-height: 1.45; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .sbox { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 10px; }
+  .sbox .l { font-size: 11px; color: #fda4af; font-weight: 700; }
+  .sbox .v { font-size: 22px; font-weight: 900; color: #fde047; margin-top: 2px; }
+  .btn-main { width: 100%; padding: 14px; border: none; border-radius: 14px; cursor: pointer; background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; font-weight: 900; font-size: 17px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="pill">🥷 YÜKSEKLİK <span id="scoreEl">0m</span></div>
+  <div class="pill">🏆 <span id="bestHud">0m</span></div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">COYOTE TIME • SQUASH & STRETCH DOJO</div>
+    <h1>NINJA WALL JUMP</h1>
+    <p class="sub">Ay ışığındaki ninja kulesinde duvardan duvara sıçrayarak yüksel! Kırmızı diken tuzaklarından kaç, altın shurikenleri topla!</p>
+    <button class="btn-main" id="startBtn" type="button">🥷 TIRMANIŞA BAŞLA</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="card">
+    <div class="badge">GÖLGE GÖREVİ BİTTİ</div>
+    <h1>KULE REKORU</h1>
+    <div class="stats">
+      <div class="sbox"><div class="l">YÜKSEKLİK</div><div class="v" id="finalScore">0m</div></div>
+      <div class="sbox"><div class="l">EN İYİ</div><div class="v" id="bestScore">0m</div></div>
+    </div>
+    <button class="btn-main" id="retryBtn" type="button">🔄 TEKRAR TIRMAN</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  ['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev => window.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W = 960, H = 540, laneL = 260, laneR = 700, wallW = 42;
+  let playing = false, score = 0, best = Number(localStorage.getItem('jupki_ninja_best') || 0);
+  let speed = 260, shake = 0, coyoteT = 0;
+  const ninja = { x: 0, y: 0, vx: 0, side: -1, air: false, sq: 0, rot: 0, scarf: [] };
+  let hazards = [], stars = [], particles = [], scrollY = 0;
+  document.getElementById('bestHud').textContent = best + 'm';
+
+  let ac = null;
+  function sfx(f, d = 0.08, t = 'triangle', v = 0.14) {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = t; o.frequency.setValueAtTime(f, ac.currentTime);
+      g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    } catch {}
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const span = Math.min(340, W - 92);
+    laneL = Math.floor((W - span) / 2);
+    laneR = laneL + span;
+    ninja.y = H * 0.72;
+    if (!ninja.air) ninja.x = ninja.side < 0 ? laneL + 18 : laneR - 18;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function wallJump() {
+    if (!playing) return;
+    if (!ninja.air || coyoteT > 0) {
+      ninja.side *= -1;
+      ninja.air = true;
+      coyoteT = 0;
+      ninja.vx = ninja.side * Math.max(680, (laneR - laneL) * 3.1);
+      ninja.sq = 1.0;
+      sfx(460, 0.08);
+      for (let i = 0; i < 10; i++) {
+        particles.push({ x: ninja.x, y: ninja.y, vx: -ninja.side * (60 + Math.random() * 140), vy: (Math.random() - 0.5) * 140, life: 0.35, color: '#e2e8f0' });
+      }
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => { if (playing) wallJump(); });
+  window.addEventListener('keydown', e => {
+    if (['Space','ArrowLeft','ArrowRight','ArrowUp','KeyW','KeyA','KeyD'].includes(e.code) && playing) {
+      e.preventDefault(); wallJump();
+    }
+  });
+
+  function spawnRow(yPos) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    hazards.push({ side, y: yPos, h: 46 });
+    if (Math.random() < 0.55) {
+      stars.push({ side: -side, y: yPos - 40, taken: false });
+    }
+  }
+
+  function startGame() {
+    score = 0; speed = 260; scrollY = 0; hazards = []; stars = []; particles = [];
+    ninja.side = -1; ninja.air = false; ninja.x = laneL + 18; ninja.y = H * 0.72; ninja.sq = 0; ninja.scarf = [];
+    for (let i = 0; i < 5; i++) spawnRow(-120 - i * 210);
+    playing = true;
+    document.getElementById('startOverlay').classList.add('hidden');
+    document.getElementById('endOverlay').classList.add('hidden');
+    sfx(540, 0.1);
+  }
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.04, (now - last) / 1000)); last = now;
+    if (shake > 0) shake = Math.max(0, shake - dt * 32);
+    ninja.sq = Math.max(0, ninja.sq - dt * 5.5);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    if (playing) {
+      speed = Math.min(540, speed + dt * 6.5);
+      scrollY += speed * dt;
+      score += (speed * dt) / 28;
+      document.getElementById('scoreEl').textContent = Math.floor(score) + 'm';
+
+      if (ninja.air) {
+        ninja.x += ninja.vx * dt;
+        ninja.rot += ninja.side * dt * 16;
+        coyoteT = Math.max(0, coyoteT - dt);
+        if (ninja.side < 0 && ninja.x <= laneL + 18) {
+          ninja.x = laneL + 18; ninja.air = false; ninja.rot = 0; ninja.sq = 1; coyoteT = 0.12;
+          shake = 3.5; sfx(280, 0.05);
+        } else if (ninja.side > 0 && ninja.x >= laneR - 18) {
+          ninja.x = laneR - 18; ninja.air = false; ninja.rot = 0; ninja.sq = 1; coyoteT = 0.12;
+          shake = 3.5; sfx(280, 0.05);
+        }
+      } else {
+        coyoteT = 0.12;
+      }
+
+      ninja.scarf.unshift({ x: ninja.x, y: ninja.y });
+      if (ninja.scarf.length > 10) ninja.scarf.pop();
+      ninja.scarf.forEach(s => { s.y += speed * dt * 0.5; });
+
+      let minY = 9999;
+      for (let i = hazards.length - 1; i >= 0; i--) {
+        const h = hazards[i]; h.y += speed * dt;
+        if (h.y < minY) minY = h.y;
+        const hx = h.side < 0 ? laneL + 14 : laneR - 14;
+        if (Math.hypot(ninja.x - hx, ninja.y - h.y) < 28) {
+          playing = false; shake = 14; sfx(110, 0.28, 'sawtooth', 0.18);
+          for (let k = 0; k < 24; k++) {
+            const a = Math.random() * Math.PI * 2, sp = 70 + Math.random() * 200;
+            particles.push({ x: ninja.x, y: ninja.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.55, color: '#f43f5e' });
+          }
+          const sc = Math.floor(score);
+          if (sc > best) { best = sc; localStorage.setItem('jupki_ninja_best', best); document.getElementById('bestHud').textContent = best + 'm'; }
+          document.getElementById('finalScore').textContent = sc + 'm';
+          document.getElementById('bestScore').textContent = best + 'm';
+          setTimeout(() => document.getElementById('endOverlay').classList.remove('hidden'), 320);
+        }
+        if (h.y > H + 60) hazards.splice(i, 1);
+      }
+      while (minY > -40) { minY -= Math.max(135, 195 - (speed - 260) * 0.14); spawnRow(minY); }
+
+      for (let i = stars.length - 1; i >= 0; i--) {
+        const s = stars[i]; s.y += speed * dt;
+        const sx = s.side < 0 ? laneL + 22 : laneR - 22;
+        if (!s.taken && Math.hypot(ninja.x - sx, ninja.y - s.y) < 30) {
+          s.taken = true; score += 25; sfx(820, 0.1);
+          for (let k = 0; k < 12; k++) {
+            const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 140;
+            particles.push({ x: sx, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.4, color: '#fde047' });
+          }
+        }
+        if (s.y > H + 40) stars.splice(i, 1);
+      }
+    }
+
+    // Parallax Moonlit Japanese Night Sky
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0f1024'); sky.addColorStop(1, '#261436');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    // Blood-orange Moon Bloom
+    const mg = ctx.createRadialGradient(W / 2, H * 0.28, 16, W / 2, H * 0.28, 140);
+    mg.addColorStop(0, 'rgba(254,240,138,0.95)'); mg.addColorStop(0.35, 'rgba(244,63,94,0.32)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+    // Parallax Distant Pagoda Roofs
+    ctx.fillStyle = 'rgba(15,16,36,0.65)';
+    const pyOff = (scrollY * 0.18) % 260;
+    for (let y = -260; y < H + 260; y += 260) {
+      ctx.fillRect(laneL - 120, y + pyOff, 80, 14);
+      ctx.fillRect(laneR + 40, y + pyOff + 110, 80, 14);
+    }
+
+    // Stone Brick Wall Tileset (Left & Right)
+    const brickH = 44;
+    const offY = scrollY % brickH;
+    const drawWall = (wx) => {
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(wx, 0, wallW, H);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+      for (let y = -brickH; y < H + brickH; y += brickH) {
+        ctx.strokeRect(wx + 2, y + offY, wallW - 4, brickH - 2);
+      }
+      ctx.fillStyle = 'rgba(244,63,94,0.45)';
+      ctx.fillRect(wx === laneL - wallW ? laneL - 3 : laneR, 0, 3, H);
+    };
+    drawWall(laneL - wallW);
+    drawWall(laneR);
+
+    // Spikes
+    for (const h of hazards) {
+      ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#fecaca'; ctx.lineWidth = 1.5;
+      const baseX = h.side < 0 ? laneL : laneR;
+      const tipX = h.side < 0 ? laneL + 26 : laneR - 26;
+      for (const dy of [-14, 0, 14]) {
+        ctx.beginPath(); ctx.moveTo(baseX, h.y + dy - 8); ctx.lineTo(tipX, h.y + dy); ctx.lineTo(baseX, h.y + dy + 8); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // Golden Shurikens
+    for (const s of stars) {
+      if (s.taken) continue;
+      const sx = s.side < 0 ? laneL + 22 : laneR - 22;
+      ctx.save(); ctx.translate(sx, s.y); ctx.rotate(now * 0.008);
+      ctx.shadowColor = '#fde047'; ctx.shadowBlur = 12; ctx.fillStyle = '#fde047';
+      ctx.fillRect(-10, -3, 20, 6); ctx.fillRect(-3, -10, 6, 20);
+      ctx.restore();
+    }
+
+    // Ninja Flowing Red Scarf
+    if (ninja.scarf.length > 1) {
+      ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ninja.scarf.forEach((pt, idx) => { if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+      ctx.stroke();
+    }
+
+    // Ninja Hero with Squash & Stretch
+    ctx.save();
+    ctx.translate(ninja.x, ninja.y); ctx.rotate(ninja.rot);
+    const sq = Math.sin(ninja.sq * Math.PI) * 0.25;
+    ctx.scale(1 - sq * 0.5, 1 + sq);
+    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-14, -18, 28, 36, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f43f5e'; ctx.fillRect(-14, -11, 28, 7);
+    ctx.fillStyle = '#fde68a'; ctx.fillRect(-8, -4, 16, 6);
+    ctx.restore();
+
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life * 2.4);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    requestAnimationFrame(loop);
+  }
+  ninja.x = laneL + 18;
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

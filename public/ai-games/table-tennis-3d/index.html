@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Table Tennis 3D</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+  *, *::before, *::after, html, body, button, span, div, canvas, svg {
+    -webkit-user-select: none !important; user-select: none !important;
+    -webkit-touch-callout: none !important; -webkit-user-drag: none !important;
+    -webkit-tap-highlight-color: transparent !important; box-sizing: border-box;
+  }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1628; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; touch-action: none; }
+  .hidden { display: none !important; }
+  button, [role="button"] { touch-action: manipulation; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: none; }
+  .hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; z-index: 15; }
+  .pill { background: rgba(11,22,40,0.86); border: 1.5px solid rgba(56,189,248,0.55); backdrop-filter: blur(8px); padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 14px; }
+  .pill span { color: #fde047; }
+  @media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+    .hud { left: 76px; top: 10px; right: 10px; }
+    .pill { font-size: 11px; padding: 5px 10px; }
+  }
+  .overlay { position: fixed; inset: 0; background: rgba(7,14,28,0.88); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 18px; }
+  .card { background: linear-gradient(160deg, #162a4a, #091324); border: 2px solid rgba(56,189,248,0.55); border-radius: 24px; padding: 26px 22px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.5); margin-bottom: 10px; }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 900; background: linear-gradient(90deg, #38bdf8, #fde047, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .sub { margin: 0 0 18px; color: #dbeafe; font-size: 14px; line-height: 1.45; }
+  .play-btn { width: 100%; padding: 15px; border: none; border-radius: 16px; background: linear-gradient(135deg, #0284c7, #ef4444); color: #fff; font-size: 18px; font-weight: 900; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="pill">🏓 SEN <span id="pScore">0</span> — <span id="aiScore">0</span> AI (11)</div>
+  <div class="pill">🔥 RALLİ <span id="rallyEl">0</span></div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">BLENDER 3D • ŞAMPİYONA MASA TENİSİ</div>
+    <h1>TABLE TENNIS 3D</h1>
+    <p class="sub">Gerçek 3D masa tenisi fiziği ve hızlı spin vuruşlarıyla yapay zeka rakibini 11 sayıda mağlup et!</p>
+    <button class="play-btn" id="startBtn" type="button">🏓 MAÇA BAŞLA</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="card">
+    <div class="badge">MAÇ SONUCU</div>
+    <h1 id="winTitle">ŞAMPİYON SENSİN!</h1>
+    <p class="sub" id="winSub">Harika ralliler ve keskin spinler!</p>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR OYNA</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+import {
+  setupCinemaRenderer, addGlobalIllumination, createNormalMap,
+  createContactAO, createBloomSprite, createParticleSystem,
+  createScreenShake, enableShadowsOnModel
+} from '../shared/aaa_fx.js';
+
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev => window.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+
+let ac = null;
+function sfx(f, d = 0.06, t = 'triangle', v = 0.16) {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, ac.currentTime);
+    g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  } catch {}
+}
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+setupCinemaRenderer(renderer, 1.2);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d1b2e);
+scene.fog = new THREE.FogExp2(0x0d1b2e, 0.015);
+addGlobalIllumination(scene, { sky: 0xe0f2fe, ground: 0x1e293b, sunPos: [8, 22, 10], sunIntensity: 2.3, shadowExtent: 18 });
+
+// Championship Arena Floor with Normal Map
+const floorNorm = createNormalMap('grid', 12);
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(60, 60),
+  new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25, normalMap: floorNorm })
+);
+floor.rotation.x = -Math.PI / 2; floor.position.y = -3.4; floor.receiveShadow = true;
+scene.add(floor);
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 120);
+camera.position.set(0, 6.2, 11.4);
+camera.lookAt(0, 0.4, -1.2);
+
+const loader = new GLTFLoader();
+loader.load('./models/pingpong_table.glb', g => { enableShadowsOnModel(g.scene); scene.add(g.scene); });
+
+const pPaddle = new THREE.Group(); pPaddle.position.set(0, 0.9, 6.3); scene.add(pPaddle);
+const aiPaddle = new THREE.Group(); aiPaddle.position.set(0, 0.9, -6.3); aiPaddle.rotation.y = Math.PI; scene.add(aiPaddle);
+loader.load('./models/pingpong_paddle.glb', g => {
+  enableShadowsOnModel(g.scene);
+  pPaddle.add(g.scene.clone());
+  aiPaddle.add(g.scene.clone());
+});
+
+const ball = new THREE.Group();
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 18), new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfacc15, emissiveIntensity: 0.35, roughness: 0.2 }));
+ballMesh.castShadow = true;
+ball.add(ballMesh, createBloomSprite('#fef08a', 1.2));
+scene.add(ball);
+const ballAO = createContactAO(0.35, 0.45);
+ballAO.position.y = 0.16;
+scene.add(ballAO);
+
+const particles = createParticleSystem(scene, 140, 0.4);
+const shaker = createScreenShake();
+
+let playing = false, pScore = 0, aiScore = 0, rally = 0, targetPX = 0, squashT = 0;
+let bx = 0, by = 1.6, bz = 0, bvx = 1.2, bvy = 2.0, bvz = 8.8;
+const keys = {};
+
+window.addEventListener('keydown', e => { keys[e.code] = true; });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+function movePointer(clientX) {
+  const nx = (clientX / window.innerWidth) * 2 - 1;
+  targetPX = THREE.MathUtils.clamp(nx * 4.4, -3.7, 3.7);
+}
+window.addEventListener('pointermove', e => movePointer(e.clientX));
+window.addEventListener('pointerdown', e => movePointer(e.clientX));
+
+function resetServe(towardsPlayer) {
+  bx = 0; by = 1.7; bz = towardsPlayer ? -2.2 : 2.2;
+  bvx = (Math.random() - 0.5) * 3.2; bvy = 2.4;
+  bvz = towardsPlayer ? 9.5 : -9.5;
+  rally = 0;
+  document.getElementById('rallyEl').textContent = '0';
+}
+
+function updateScore() {
+  document.getElementById('pScore').textContent = pScore;
+  document.getElementById('aiScore').textContent = aiScore;
+  if (pScore >= 11 || aiScore >= 11) {
+    playing = false;
+    const won = pScore >= 11;
+    document.getElementById('winTitle').textContent = won ? '🏆 ŞAMPİYON SENSİN!' : 'RAKİP KAZANDI!';
+    document.getElementById('winSub').textContent = `Skor: ${pScore} - ${aiScore}`;
+    document.getElementById('endOverlay').classList.remove('hidden');
+  }
+}
+
+function startGame() {
+  pScore = 0; aiScore = 0; updateScore(); resetServe(true);
+  playing = true;
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+  sfx(520, 0.1);
+}
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('retryBtn').addEventListener('click', startGame);
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+let last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.max(0, Math.min(0.04, (now - last) / 1000)); last = now;
+
+  if (playing) {
+    if (keys['ArrowLeft'] || keys['KeyA']) targetPX = Math.max(-3.7, targetPX - 11 * dt);
+    if (keys['ArrowRight'] || keys['KeyD']) targetPX = Math.min(3.7, targetPX + 11 * dt);
+    pPaddle.position.x += (targetPX - pPaddle.position.x) * Math.min(1, dt * 16);
+    pPaddle.rotation.z = THREE.MathUtils.clamp(-(targetPX - pPaddle.position.x) * 0.25, -0.45, 0.45);
+
+    // AI paddle tracks ball smoothly
+    const aiTarget = THREE.MathUtils.clamp(bx, -3.5, 3.5);
+    aiPaddle.position.x += (aiTarget - aiPaddle.position.x) * Math.min(1, dt * 5.2);
+
+    // Ball Gravity Scale physics
+    const gScale = bvy > 0 ? 1.0 : 1.35;
+    bvy -= 14.5 * gScale * dt;
+    bx += bvx * dt; by += bvy * dt; bz += bvz * dt;
+
+    // Table surface bounce with Squash & Stretch
+    if (by < 0.38 && Math.abs(bx) < 3.65 && Math.abs(bz) < 6.35 && bvy < 0) {
+      by = 0.38; bvy = Math.max(4.4, -bvy * 0.86);
+      squashT = 1;
+      particles.emit(bx, 0.25, bz, 0x38bdf8, 6, 4);
+      sfx(620, 0.04, 'sine', 0.1);
+    }
+
+    // Player paddle hit
+    if (bvz > 0 && bz > 5.7 && bz < 6.9 && Math.abs(bx - pPaddle.position.x) < 1.35) {
+      rally++;
+      const spin = (bx - pPaddle.position.x) * 3.8;
+      bvz = -Math.min(17.5, Math.abs(bvz) + 0.55);
+      bvx = THREE.MathUtils.clamp(spin, -5.8, 5.8);
+      bvy = 4.6;
+      squashT = 1; shaker.add(0.22);
+      particles.emit(bx, by, bz, 0xfde047, 14, 7);
+      sfx(460, 0.07, 'triangle', 0.18);
+      document.getElementById('rallyEl').textContent = rally;
+    }
+
+    // AI paddle hit
+    if (bvz < 0 && bz < -5.7 && bz > -6.9 && Math.abs(bx - aiPaddle.position.x) < 1.25) {
+      rally++;
+      bvz = Math.min(17.5, Math.abs(bvz) + 0.45);
+      bvx = THREE.MathUtils.clamp((Math.random() - 0.5) * 6.5, -5.4, 5.4);
+      bvy = 4.6;
+      squashT = 1;
+      particles.emit(bx, by, bz, 0xf97316, 12, 6);
+      sfx(380, 0.07, 'triangle', 0.16);
+      document.getElementById('rallyEl').textContent = rally;
+    }
+
+    // Point scored
+    if (bz > 8.6 || (by < -1.5 && bz > 0)) {
+      aiScore++; shaker.add(0.45); sfx(160, 0.18, 'sawtooth'); updateScore();
+      if (playing) resetServe(true);
+    } else if (bz < -8.6 || (by < -1.5 && bz < 0)) {
+      pScore++; shaker.add(0.35); sfx(820, 0.16); updateScore();
+      if (playing) resetServe(false);
+    }
+
+    ball.position.set(bx, by, bz);
+    ballAO.position.set(bx, 0.16, bz);
+    ballAO.visible = Math.abs(bx) < 3.6 && Math.abs(bz) < 6.3;
+
+    if (squashT > 0) {
+      squashT = Math.max(0, squashT - dt * 8);
+      const s = Math.sin(squashT * Math.PI) * 0.35;
+      ballMesh.scale.set(1 + s, 1 - s, 1 + s);
+    } else ballMesh.scale.set(1, 1, 1);
+
+    camera.position.set(pPaddle.position.x * 0.22, 6.2, 11.4);
+    camera.lookAt(0, 0.4, -1.2);
+    shaker.apply(camera, dt);
+  } else {
+    const t = now * 0.0006;
+    ball.position.set(Math.sin(t * 3) * 2, 1.4 + Math.abs(Math.sin(t * 6)) * 1.2, Math.cos(t * 2) * 3);
+    camera.position.set(Math.sin(t * 0.4) * 3.5, 6.0, 11.2); camera.lookAt(0, 0.5, 0);
+  }
+
+  particles.update(dt, 10);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

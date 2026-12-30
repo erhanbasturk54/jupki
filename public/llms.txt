@@ -1,6 +1,6 @@
 # Jupki.com
 
-> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 80+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
+> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 90+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
 
 - Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES) · https://jupki.com/pt/ (PT-BR) · https://jupki.com/fr/ (FR)
 - Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)
@@ -100,3 +100,13 @@
 - [Nonogram Pixel Art](https://jupki.com/game/nonogram-pixel-art/): Solve row and column number clues to reveal hidden glowing pixel artworks! Toggle between Fill and X-Mark modes across 6 handcrafted Picross boards.
 - [Word Search Safari](https://jupki.com/game/word-search-safari/): Hunt for hidden Turkish safari, nature, ocean, and space words across a glowing sunset letter grid! Drag horizontally, vertically, or diagonally.
 - [Hangman Pirate Quest](https://jupki.com/game/hangman-pirate-quest/): Crack secret Turkish pirate and sea-adventure words before your 6 lives run out! Features parallax ocean waves, moonlit bloom, and swaying rope physic
+- [Glider Wingsuit 3D](https://jupki.com/game/glider-wingsuit-3d/): Dive between snow-covered displaced Alpine peaks in a Blender 3D wingsuit! Thread golden bloom sky rings and carve around jagged cliffs at 200+ km/h.
+- [Bumper Cars Arena 3D](https://jupki.com/game/bumper-cars-arena-3d/): Smash rivals across a glowing metallic neon carnival rink! Blender 3D bumper cars with elastic bounce collisions, spark showers, and squash-and-stretc
+- [UFO Abduction 3D](https://jupki.com/game/ufo-abduction-3d/): Pilot a metallic Blender 3D flying saucer across a twilight pasture! Activate your glowing green tractor beam to abduct farm targets and bonus golden 
+- [Table Tennis 3D](https://jupki.com/game/table-tennis-3d/): Championship 3D ping-pong duel with Blender paddles and realistic spin physics! Build blazing rallies and defeat the AI first to 11 points.
+- [Pong Neon Duel 2P](https://jupki.com/game/pong-neon-duel-2p/): Electrifying neon Pong showdown for 1 or 2 players! Features glowing bloom paddles, elastic squash-and-stretch hits, and spark explosions.
+- [Asteroid Orbit Blaster](https://jupki.com/game/asteroid-orbit-blaster/): 360-degree arcade space shooter with parallax starfields and bloom plasma lasers! Shatter drifting asteroid waves and survive endless deep-space orbit
+- [Ninja Wall Jump](https://jupki.com/game/ninja-wall-jump/): Leap wall-to-wall up a moonlit ninja tower! Engineered with coyote-time jumps, squash-and-stretch dashes, crimson spikes, and golden shurikens.
+- [Stickman Hook Swing](https://jupki.com/game/stickman-hook-swing/): Swing through golden sunset skies! Grapple onto glowing overhead anchors, pump momentum like a pendulum, and release at the peak for massive acrobatic
+- [Cannon Castle Crush](https://jupki.com/game/cannon-castle-crush/): Aim your siege cannon with live trajectory arcs! Blast apart stone and timber castles with explosive gravity-scale cannonballs to topple every enemy c
+- [Idle Cookie Galaxy](https://jupki.com/game/idle-cookie-galaxy/): Tap the giant glowing cosmic cookie to build an intergalactic bakery empire! Unlock orbiting satellite ovens, star factories, and endless auto-product
