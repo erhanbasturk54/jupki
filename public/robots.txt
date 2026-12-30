@@ -1,10 +1,14 @@
-# Jupki.com robots.txt — Allow search & ad verification crawlers, block aggressive scrapers & botnets
+# Jupki.com robots.txt — Allow search, AI discovery & ad verification crawlers; block aggressive scrapers
 
 User-agent: Googlebot
 Allow: /
 Disallow: /admin/
 
 User-agent: Googlebot-Image
+Allow: /
+Disallow: /admin/
+
+User-agent: Google-Extended
 Allow: /
 Disallow: /admin/
 
@@ -29,6 +33,14 @@ Allow: /
 Disallow: /admin/
 
 User-agent: Yandex
+Allow: /
+Disallow: /admin/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin/
+
+User-agent: PerplexityBot
 Allow: /
 Disallow: /admin/
 

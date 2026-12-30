@@ -46,6 +46,7 @@ import {
   signInWithGoogle,
   signOutUser,
 } from './firebase';
+import { AdSenseBanner, ADSENSE_SLOTS } from './components/AdSenseBanner';
 import {
   COPY,
   detectSystemLang,
@@ -357,6 +358,12 @@ export default function App() {
       ? `/${lang}`
       : '';
   const getCategoryHref = (cid: string) => `${langUrlPrefix}/category/${cid}/`;
+  const getGameHref = (slug: string) => `${langUrlPrefix}/game/${slug}/`;
+  const absAssetUrl = (u?: string) => {
+    const s = (u || '').trim();
+    if (!s) return 'https://jupki.com/icon-512.png';
+    return /^https?:\/\//i.test(s) ? s : `https://jupki.com${s.startsWith('/') ? '' : '/'}${s}`;
+  };
 
   useEffect(() => {
     const onLangChange = () => setSystemLang(detectSystemLang());
@@ -498,8 +505,15 @@ export default function App() {
 
   useEffect(() => {
     const catCopy = activeCatSeo ? getCategorySeoCopy(activeCatSeo, lang) : null;
+    const gameTitleByLang: Record<string, (name: string) => string> = {
+      tr: (n) => `${n} Oyna — Ücretsiz Online | Jupki`,
+      de: (n) => `${n} — Kostenlos Online Spielen | Jupki`,
+      es: (n) => `${n} — Juega Gratis Online | Jupki`,
+      pt: (n) => `${n} — Jogue Grátis Online | Jupki`,
+      fr: (n) => `${n} — Jouer Gratuitement en Ligne | Jupki`,
+    };
     const pageTitle = activeGame
-      ? `${activeGame.title} — Jupki`
+      ? (gameTitleByLang[lang] ? gameTitleByLang[lang](activeGame.title) : `${activeGame.title} — Play Free Online on Jupki`)
       : catCopy
         ? catCopy.title
         : t.pageTitle;
@@ -508,14 +522,19 @@ export default function App() {
       : catCopy
         ? catCopy.desc
         : t.seoBody1;
+    const relPath = activeGame
+      ? `/game/${activeGame.slug}/`
+      : activeCatSeo
+        ? `/category/${activeCatSeo.id}/`
+        : '/';
     const canonical = activeGame
-      ? `https://jupki.com/game/${activeGame.slug}/`
+      ? `https://jupki.com${getGameHref(activeGame.slug)}`
       : activeCatSeo
         ? `https://jupki.com${getCategoryHref(activeCatSeo.id)}`
         : langUrlPrefix
           ? `https://jupki.com${langUrlPrefix}/`
           : 'https://jupki.com/';
-    const image = activeGame ? activeGame.coverUrl : 'https://jupki.com/icon-512.png';
+    const image = activeGame ? absAssetUrl(activeGame.coverUrl) : 'https://jupki.com/icon-512.png';
 
     document.title = pageTitle;
     const setMeta = (selector: string, content: string) => {
@@ -532,7 +551,28 @@ export default function App() {
     setMeta('meta[name="twitter:image"]', image);
     const canonEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonEl) canonEl.setAttribute('href', canonical);
-  }, [activeGame, activeCatSeo, lang, t.pageTitle, t.seoBody1]);
+
+    // Keep reciprocal hreflang tags synced on SPA route changes
+    const alts: Array<[string, string]> = [
+      ['en', `https://jupki.com${relPath}`],
+      ['tr', `https://jupki.com/tr${relPath}`],
+      ['de', `https://jupki.com/de${relPath}`],
+      ['es', `https://jupki.com/es${relPath}`],
+      ['pt', `https://jupki.com/pt${relPath}`],
+      ['fr', `https://jupki.com/fr${relPath}`],
+      ['x-default', `https://jupki.com${relPath}`],
+    ];
+    for (const [hl, href] of alts) {
+      let el = document.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${hl}"]`);
+      if (!el) {
+        el = document.createElement('link');
+        el.setAttribute('rel', 'alternate');
+        el.setAttribute('hreflang', hl);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('href', href);
+    }
+  }, [activeGame, activeCatSeo, lang, langUrlPrefix, t.pageTitle, t.seoBody1]);
 
   const [translatedDesc, setTranslatedDesc] = useState<string | null>(null);
   const [translatedInstr, setTranslatedInstr] = useState<string | null>(null);
@@ -710,7 +750,7 @@ export default function App() {
     const sendHeartbeat = () => {
       if (document.visibilityState === 'hidden') return;
       const isMobile = window.innerWidth < 768;
-      const page = activeGame ? `/game/${activeGame.slug}/` : '/';
+      const page = activeGame ? getGameHref(activeGame.slug) : (langUrlPrefix ? `${langUrlPrefix}/` : '/');
       const gameTitle = activeGame ? activeGame.title.slice(0, 120) : 'Ana Sayfa';
       void setDoc(doc(db, 'live_sessions', authUser.uid), {
         ownerId: authUser.uid,
@@ -1047,7 +1087,7 @@ export default function App() {
     setActiveGameSlug(g.slug);
     setRecentSlugs((prev) => saveRecentSlug(g.slug, prev));
     setPlayStreak((prev) => recordDailyPlayStreak(prev));
-    const nextPath = `/game/${g.slug}/`;
+    const nextPath = getGameHref(g.slug);
     window.history.pushState({}, '', nextPath);
     trackAnalytics(nextPath, `${g.title} — Jupki`, g);
     // Deduplicate play_events per game (1 event per 5 minutes) to prevent artificial play inflation
@@ -1082,7 +1122,7 @@ export default function App() {
 
   async function handleShareGame(g: StudioGame) {
     SFX.play('click');
-    const url = `https://jupki.com/game/${g.slug}/`;
+    const url = `https://jupki.com${getGameHref(g.slug)}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: `${g.title} — Jupki`, url });
@@ -1863,7 +1903,7 @@ export default function App() {
             {/* MOBILE POKI "TEKRAR OYNA / HEMEN OYNA" HERO BANNER CARD (photo-1.jpg) */}
             {isDefaultBento && mobileHeroGame && (
               <a
-                href={`/game/${mobileHeroGame.slug}/`}
+                href={getGameHref(mobileHeroGame.slug)}
                 onClick={(e) => {
                   if (isPlainLeftClick(e)) {
                     e.preventDefault();
@@ -2009,7 +2049,7 @@ export default function App() {
                   {recentGames.map((g) => (
                     <a
                       key={`recent-${g.id}`}
-                      href={`/game/${g.slug}/`}
+                      href={getGameHref(g.slug)}
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
@@ -2091,7 +2131,7 @@ export default function App() {
                   return (
                     <a
                       key={g.id}
-                      href={`/game/${g.slug}/`}
+                      href={getGameHref(g.slug)}
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
@@ -2257,7 +2297,7 @@ export default function App() {
                   {newGames.slice(0, 12).map((g) => (
                     <a
                       key={`new-${g.id}`}
-                      href={`/game/${g.slug}/`}
+                      href={getGameHref(g.slug)}
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
@@ -2335,7 +2375,7 @@ export default function App() {
                     return (
                       <a
                         key={`trend-${g.id}`}
-                        href={`/game/${g.slug}/`}
+                        href={getGameHref(g.slug)}
                         onClick={(e) => {
                           if (isPlainLeftClick(e)) {
                             e.preventDefault();
@@ -2554,7 +2594,7 @@ export default function App() {
                   {leftRailGames.map((g) => (
                     <a
                       key={g.id}
-                      href={`/game/${g.slug}/`}
+                      href={getGameHref(g.slug)}
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
@@ -2614,7 +2654,7 @@ export default function App() {
                           {activeGame.title}
                         </p>
                         <a
-                          href={`https://jupki.com/game/${activeGame.slug}/`}
+                          href={`https://jupki.com${getGameHref(activeGame.slug)}`}
                           target="_top"
                           rel="noopener noreferrer"
                           className="btn-jupki bg-[#1488f5] text-white px-5 py-2.5 text-xs no-underline shadow-lg"
@@ -2892,15 +2932,24 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Game Info & Controls Card (desktop/tablet) */}
+                {/* Poki-style Below-Game Google AdSense Slot (Zero in-game interruption, Zero CLS, IVT-protected) */}
+                {!isPhoneImmersiveGame && (
+                  <AdSenseBanner
+                    slot={ADSENSE_SLOTS.belowGame}
+                    label={lang === 'tr' ? 'Reklam' : 'Advertisement'}
+                    allowed={!botCheck.isBot && !thirdPartyFramed && !ivtLocked && humanVerified}
+                  />
+                )}
+
+                {/* Game Info, Controls & SEO FAQ Card (desktop/tablet) */}
                 {!isPhoneImmersiveGame && (displayDescription || displayInstructions) && (
-                  <div className="bg-white rounded-2xl p-5 shadow-lg space-y-3.5">
+                  <article className="bg-white rounded-2xl p-5 shadow-lg space-y-4">
                     {displayDescription && (
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                          <span className="bg-[#e3f8fb] text-[#0b8da3] px-3 py-0.5 rounded-full text-[11px] font-extrabold tracking-wider">
-                            {t.aboutGame}
-                          </span>
+                          <h2 className="bg-[#e3f8fb] text-[#0b8da3] px-3 py-0.5 rounded-full text-[11px] font-extrabold tracking-wider uppercase">
+                            {t.aboutGame} — {activeGame.title}
+                          </h2>
                           <div className="flex flex-wrap items-center gap-1.5">
                             {activeGame.categories.map((c) => (
                               <a
@@ -2927,16 +2976,75 @@ export default function App() {
 
                     {displayInstructions && (
                       <div className="pt-3 border-t border-[#e8f2f8]">
-                        <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#0b8da3] uppercase mb-1.5">
+                        <h3 className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#0b8da3] uppercase mb-1.5">
                           <Gamepad2 className="w-3.5 h-3.5" />
                           <span>{t.howToPlay}</span>
-                        </div>
+                        </h3>
                         <p className="text-xs sm:text-sm font-semibold text-[#47688a] leading-relaxed">
                           {displayInstructions}
                         </p>
                       </div>
                     )}
-                  </div>
+
+                    <div className="pt-3 border-t border-[#e8f2f8] grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <details className="rounded-xl bg-[#f5fbfd] border border-[#e2f2f8] px-3.5 py-2.5">
+                        <summary className="font-extrabold text-[#0d223b] cursor-pointer">
+                          {lang === 'tr'
+                            ? `${activeGame.title} ücretsiz ve indirmeden oynanır mı?`
+                            : lang === 'de'
+                              ? `Ist ${activeGame.title} kostenlos ohne Download?`
+                              : lang === 'es'
+                                ? `¿Es gratis jugar ${activeGame.title} sin descargar?`
+                                : lang === 'pt'
+                                  ? `${activeGame.title} é grátis sem baixar?`
+                                  : lang === 'fr'
+                                    ? `${activeGame.title} est-il gratuit sans téléchargement ?`
+                                    : `Is ${activeGame.title} free to play with no download?`}
+                        </summary>
+                        <p className="mt-1.5 font-semibold text-[#47688a] leading-relaxed">
+                          {lang === 'tr'
+                            ? `Evet! ${activeGame.title} oyununu Jupki.com üzerinde tamamen ücretsiz, kurulumsuz ve oyun içi kesici reklam olmadan hemen oynayabilirsin.`
+                            : lang === 'de'
+                              ? `Ja! Spiele ${activeGame.title} 100 % kostenlos direkt im Browser auf Jupki.com ohne Download.`
+                              : lang === 'es'
+                                ? `¡Sí! Juega ${activeGame.title} 100 % gratis directamente en tu navegador en Jupki.com sin descargas.`
+                                : lang === 'pt'
+                                  ? `Sim! Jogue ${activeGame.title} 100% grátis direto no navegador no Jupki.com sem baixar nada.`
+                                  : lang === 'fr'
+                                    ? `Oui ! Jouez gratuitement à ${activeGame.title} directement dans votre navigateur sur Jupki.com.`
+                                    : `Yes! Play ${activeGame.title} 100% free directly in your browser on Jupki.com with zero downloads and no intrusive in-game popups.`}
+                        </p>
+                      </details>
+                      <details className="rounded-xl bg-[#f5fbfd] border border-[#e2f2f8] px-3.5 py-2.5">
+                        <summary className="font-extrabold text-[#0d223b] cursor-pointer">
+                          {lang === 'tr'
+                            ? `${activeGame.title} telefon ve tablette çalışır mı?`
+                            : lang === 'de'
+                              ? `Läuft ${activeGame.title} auf Handy und Tablet?`
+                              : lang === 'es'
+                                ? `¿Funciona ${activeGame.title} en móvil y tablet?`
+                                : lang === 'pt'
+                                  ? `${activeGame.title} funciona no celular?`
+                                  : lang === 'fr'
+                                    ? `${activeGame.title} fonctionne-t-il sur mobile ?`
+                                    : `Can I play ${activeGame.title} on mobile & tablet?`}
+                        </summary>
+                        <p className="mt-1.5 font-semibold text-[#47688a] leading-relaxed">
+                          {lang === 'tr'
+                            ? `Evet, ${activeGame.title} iPhone, Android telefon, tablet ve bilgisayar tarayıcılarında tam ekran ve dokunmatik destekle akıcı çalışır.`
+                            : lang === 'de'
+                              ? `Ja, ${activeGame.title} läuft flüssig auf iPhone, Android, Tablet und PC im Vollbildmodus.`
+                              : lang === 'es'
+                                ? `Sí, ${activeGame.title} funciona con fluidez en iPhone, Android, tablets y PC con controles táctiles.`
+                                : lang === 'pt'
+                                  ? `Sim, ${activeGame.title} funciona perfeitamente em Android, iPhone, tablets e PC com controles por toque.`
+                                  : lang === 'fr'
+                                    ? `Oui, ${activeGame.title} fonctionne parfaitement sur iPhone, Android, tablette et ordinateur.`
+                                    : `Yes, ${activeGame.title} runs smoothly on iPhone, Android, tablets, and desktop browsers with full touch and keyboard support.`}
+                        </p>
+                      </details>
+                    </div>
+                  </article>
                 )}
 
                 {/* Related Games Grid (desktop/tablet) */}
@@ -2949,7 +3057,7 @@ export default function App() {
                       {relatedGames.slice(0, 12).map((g) => (
                         <a
                           key={g.id}
-                          href={`/game/${g.slug}/`}
+                          href={getGameHref(g.slug)}
                           onClick={(e) => {
                             if (isPlainLeftClick(e)) {
                               e.preventDefault();
@@ -2975,7 +3083,7 @@ export default function App() {
                   {rightRailGames.map((g) => (
                     <a
                       key={g.id}
-                      href={`/game/${g.slug}/`}
+                      href={getGameHref(g.slug)}
                       onClick={(e) => {
                         if (isPlainLeftClick(e)) {
                           e.preventDefault();
@@ -3081,7 +3189,7 @@ export default function App() {
               {searchResults.map((g) => (
                 <a
                   key={g.id}
-                  href={`/game/${g.slug}/`}
+                  href={getGameHref(g.slug)}
                   onClick={(e) => {
                     if (isPlainLeftClick(e)) {
                       e.preventDefault();

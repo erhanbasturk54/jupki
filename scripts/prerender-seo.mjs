@@ -32,6 +32,13 @@ function safeJsonLd(obj) {
   return JSON.stringify(obj).replace(/</g, '\\u003c');
 }
 
+function absUrl(u = '') {
+  const s = String(u || '').trim();
+  if (!s) return `${SITE_URL}/icon-512.png`;
+  if (/^https?:\/\//i.test(s)) return s;
+  return `${SITE_URL}${s.startsWith('/') ? '' : '/'}${s}`;
+}
+
 const CATEGORIES = [
   {
     id: 'popular',
@@ -469,66 +476,119 @@ const liveAddedCount = games.filter((g) => g.isCustom).length;
 const baseHtml = fs.readFileSync(distIndexPath, 'utf8');
 const today = new Date().toISOString().slice(0, 10);
 
-// 1. Enrich homepage dist/index.html with ItemList + FAQPage JSON-LD & <noscript> indexable category + game links
-const homeItemListLd = {
+// 1. Enrich homepage dist/index.html with ItemList + localized FAQPage JSON-LD & indexable links
+function buildHomeFaqLd(code) {
+  const map = {
+    en: [
+      ['Are all games on Jupki.com completely free to play?', 'Yes! Every 3D WebGL and HTML5 game on Jupki.com is 100% free to play with no subscriptions, no downloads, and no intrusive in-game ad popups.'],
+      ['Do I need to download or install anything to play?', 'No downloads or plugins are needed. All 100+ Jupki games launch directly inside your desktop or mobile web browser in seconds.'],
+      ['Can I play Jupki games on my phone or tablet?', 'Yes, every Jupki game is optimized for iPhone, Android smartphones, tablets, and desktop computers with responsive touch and keyboard controls.'],
+      ['How do I save my favorite games?', 'Click the Favorite heart icon on any game to save it locally or sign in with Google to sync your favorite titles across all devices.'],
+    ],
+    tr: [
+      ['Jupki.com üzerindeki tüm oyunlar gerçekten ücretsiz mi?', 'Evet! Jupki.com’daki 100+ 3D WebGL ve HTML5 oyunun tamamı %100 ücretsizdir; abonelik, indirme veya oyun içi kesici reklam yoktur.'],
+      ['Oyun oynamak için indirme veya kurulum gerekiyor mu?', 'Hayır, hiçbir dosya veya uygulama indirmenize gerek yok. Tüm oyunlar bilgisayar, telefon ve tablet tarayıcısında saniyeler içinde açılır.'],
+      ['Jupki oyunları telefonda ve tablette çalışır mı?', 'Evet, tüm oyunlar iPhone, Android telefon, tablet ve bilgisayar ekranlarına özel dokunmatik ve klavye kontrolleriyle uyumludur.'],
+      ['Favori oyunlarımı nasıl kaydederim?', 'Herhangi bir oyundaki kalp (Favori) butonuna tıklayarak oyunlarını kaydedebilir, Google ile giriş yapıp tüm cihazlarında senkronize edebilirsin.'],
+    ],
+    de: [
+      ['Sind alle Spiele auf Jupki.com kostenlos?', 'Ja! Alle 100+ 3D-WebGL- und HTML5-Spiele auf Jupki.com sind zu 100 % kostenlos ohne Abo oder Download.'],
+      ['Muss ich etwas herunterladen, um zu spielen?', 'Nein, alle Spiele starten direkt in Sekunden in deinem Desktop- oder Mobil-Browser ohne Installation.'],
+      ['Funktionieren Jupki-Spiele auf Handy und Tablet?', 'Ja, alle Spiele unterstützen Touch-Steuerung auf iPhone, Android und Tablet sowie Tastatur und Maus am PC.'],
+    ],
+    es: [
+      ['¿Todos los juegos en Jupki.com son gratis?', '¡Sí! Los más de 100 juegos 3D WebGL y HTML5 en Jupki.com son 100 % gratis, sin suscripciones ni descargas.'],
+      ['¿Necesito descargar algo para jugar?', 'No necesitas instalar nada: todos los juegos cargan al instante directamente en tu navegador web.'],
+      ['¿Puedo jugar en celular y tablet?', 'Sí, Jupki funciona perfectamente en iPhone, Android, tablets y PC con controles táctiles y de teclado.'],
+    ],
+    pt: [
+      ['Todos os jogos no Jupki.com são gratuitos?', 'Sim! Todos os mais de 100 jogos 3D WebGL e HTML5 no Jupki.com são 100% grátis, sem downloads e sem anúncios interrompendo a partida.'],
+      ['Preciso baixar algum aplicativo para jogar?', 'Não! Todos os jogos abrem na hora diretamente no navegador do seu celular, tablet ou computador.'],
+      ['Os jogos funcionam no celular?', 'Sim, todos os jogos são otimizados para Android, iPhone, tablet e PC com controles por toque e teclado.'],
+    ],
+    fr: [
+      ['Tous les jeux sur Jupki.com sont-ils gratuits ?', 'Oui ! Plus de 100 jeux 3D WebGL et HTML5 sur Jupki.com sont 100 % gratuits, sans abonnement ni téléchargement.'],
+      ['Faut-il installer quelque chose pour jouer ?', 'Aucun téléchargement requis : chaque jeu démarre instantanément dans votre navigateur PC ou mobile.'],
+      ['Puis-je jouer sur téléphone et tablette ?', 'Oui, Jupki est optimisé pour iPhone, Android, tablettes et ordinateurs avec commandes tactiles et clavier.'],
+    ],
+  };
+  const pairs = map[code] || map.en;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: pairs.map(([q, a]) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  };
+}
+
+function buildCatFaqLd(code, label, count, top3Names) {
+  const l = label.toLowerCase();
+  const map = {
+    en: [
+      [`Are ${label} on Jupki.com free to play?`, `Yes! All ${count} ${l} on Jupki.com are 100% free to play online with no downloads or registration.`],
+      [`What are the best ${l} on Jupki?`, `Top ${l} on Jupki.com include ${top3Names}, all playable instantly in your desktop or mobile browser.`],
+      [`Can I play ${l} on mobile and desktop?`, `Yes, Jupki ${l} run smoothly in Chrome, Safari, and Edge across PC, tablet, iPhone, and Android.`],
+    ],
+    tr: [
+      [`Jupki.com’daki ${label} ücretsiz mi?`, `Evet! Jupki.com üzerindeki ${count} adet ${l} %100 ücretsizdir; indirme veya üyelik gerektirmeden hemen oynanır.`],
+      [`En popüler ${l} hangileri?`, `Jupki’de en çok oynanan ${l} arasında ${top3Names} yer alır; hepsi tarayıcıda anında açılır.`],
+      [`${label} telefondan oynanabilir mi?`, `Evet, tüm ${l} iPhone, Android telefon, tablet ve bilgisayarda dokunmatik ve klavye desteğiyle sorunsuz çalışır.`],
+    ],
+    de: [
+      [`Sind die ${label} auf Jupki.com kostenlos?`, `Ja! Alle ${count} ${label} auf Jupki.com sind 100 % kostenlos ohne Download oder Anmeldung spielbar.`],
+      [`Welche sind die beliebtesten ${label}?`, `Zu den Top-${label} zählen ${top3Names} — alle direkt im Browser auf PC und Handy spielbar.`],
+    ],
+    es: [
+      [`¿Son gratis los ${l} en Jupki.com?`, `¡Sí! Los ${count} ${l} en Jupki.com son 100 % gratis, sin descargas ni registro.`],
+      [`¿Cuáles son los mejores ${l}?`, `Entre los más jugados destacan ${top3Names}, disponibles al instante en PC y móvil.`],
+    ],
+    pt: [
+      [`Os ${l} no Jupki.com são gratuitos?`, `Sim! Todos os ${count} ${l} no Jupki.com são 100% grátis, sem precisar baixar nada.`],
+      [`Quais são os melhores ${l}?`, `Os destaques incluem ${top3Names}, todos jogáveis instantaneamente no celular e computador.`],
+    ],
+    fr: [
+      [`Les ${l} sur Jupki.com sont-ils gratuits ?`, `Oui ! Les ${count} ${l} sur Jupki.com sont 100 % gratuits, sans téléchargement ni inscription.`],
+      [`Quels sont les meilleurs ${l} ?`, `Parmi les plus populaires figurent ${top3Names}, jouables immédiatement sur PC et mobile.`],
+    ],
+  };
+  const pairs = map[code] || map.en;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: pairs.map(([q, a]) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  };
+}
+
+const buildHomeItemListLd = (prefix = '', name = 'Popular Free Online Games on Jupki') => ({
   '@context': 'https://schema.org',
   '@type': 'ItemList',
-  name: 'Popular Free Online Games on Jupki',
-  url: `${SITE_URL}/`,
+  name,
+  url: `${SITE_URL}${prefix}/`,
   numberOfItems: games.length,
   itemListElement: games.slice(0, 24).map((g, idx) => ({
     '@type': 'ListItem',
     position: idx + 1,
     name: g.title,
-    url: `${SITE_URL}/game/${g.slug}/`,
-    image: g.coverUrl,
+    url: `${SITE_URL}${prefix}/game/${g.slug}/`,
+    image: absUrl(g.coverUrl),
   })),
-};
+});
 
-const homeFaqLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'Are all games on Jupki.com completely free to play?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes! Every 3D WebGL and HTML5 game on Jupki.com is 100% free to play with no subscriptions or hidden fees.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Do I need to download or install anything to play?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'No downloads or plugins are needed. All games launch directly inside your desktop or mobile web browser in seconds.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Can I play Jupki games on my phone or tablet?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes, Jupki is optimized for iPhone, Android smartphones, tablets, and desktop computers with full touch and keyboard/mouse support.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'How do I save my favorite games?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Sign in for free with Google and click the Favorite heart icon on any game to sync your favorite titles across all your devices.',
-      },
-    },
-  ],
-};
+const homeItemListLd = buildHomeItemListLd('', 'Popular Free Online Games on Jupki');
+const homeFaqLd = buildHomeFaqLd('en');
 
 const homeNoscript = `<noscript>
   <main style="max-width:960px;margin:24px auto;padding:20px;background:#fff;border-radius:16px;font-family:sans-serif;color:#0d223b">
     <h1>Jupki — Free Online 3D &amp; HTML5 Games</h1>
-    <p>Play curated free online racing, shooting, action, sports, .io, arcade and puzzle games instantly in your browser on Jupki.com — no downloads required.</p>
-    <p lang="tr">Jupki.com üzerinde ücretsiz 3D araba yarışı, FPS nişancı, aksiyon, obby parkur, spor, .io, bulmaca ve arcade oyunlarını indirmeden hemen oyna.</p>
+    <p>Play ${games.length}+ curated free online racing, 2-player, shooting, action, sports, .io, arcade and puzzle games instantly in your browser on Jupki.com — zero downloads, no in-game ads.</p>
+    <p lang="tr">Jupki.com üzerinde ${games.length}+ ücretsiz 3D araba yarışı, 2 kişilik, FPS nişancı, aksiyon, obby parkur, spor, .io, bulmaca ve arcade oyunlarını indirmeden hemen oyna.</p>
     <nav aria-label="Game Categories">
       <h2>Game Categories</h2>
       <ul>
@@ -584,10 +644,9 @@ for (const loc of ALT_LOCALES) {
     </nav>
     <ul>
       ${games
-        .slice(0, 40)
         .map(
           (g) =>
-            `<li><a href="/game/${escapeHtml(g.slug)}/">${escapeHtml(g.title)}</a> — ${escapeHtml(((loc.code === 'tr' && g.descriptionTr) || g.description || '').slice(0, 140))}</li>`
+            `<li><a href="${loc.prefix}/game/${escapeHtml(g.slug)}/">${escapeHtml(g.title)}</a> — ${escapeHtml(((loc.code === 'tr' && g.descriptionTr) || g.description || '').slice(0, 140))}</li>`
         )
         .join('\n      ')}
     </ul>
@@ -601,10 +660,7 @@ for (const loc of ALT_LOCALES) {
     htmlLang: loc.code,
     ogLocale: loc.ogLocale,
     hreflangLinks: homeHreflangs,
-    ldBlocks: [
-      { ...homeItemListLd, url: canonical, name: loc.homeH1 },
-      homeFaqLd,
-    ],
+    ldBlocks: [buildHomeItemListLd(loc.prefix, loc.homeH1), buildHomeFaqLd(loc.code)],
     noscriptHtml: locNoscript,
   });
   const locDir = path.join(distDir, loc.code);
@@ -612,7 +668,7 @@ for (const loc of ALT_LOCALES) {
   fs.writeFileSync(path.join(locDir, 'index.html'), locHtml, 'utf8');
 }
 
-// 2. Generate 8 pre-rendered HTTP 200 static Category Landing Pages (/category/<id>/index.html)
+// 2. Generate 54 pre-rendered HTTP 200 static Category Landing Pages (9 categories × 6 languages)
 const categorySitemapMeta = [];
 
 for (const cat of CATEGORIES) {
@@ -622,7 +678,7 @@ for (const cat of CATEGORIES) {
       ? games
       : games.filter((g) => Array.isArray(g.categories) && g.categories.includes(cat.id));
   const listGames = catGames.length ? catGames : games.slice(0, 12);
-  const cover = listGames[0]?.coverUrl || `${SITE_URL}/icon-512.png`;
+  const cover = absUrl(listGames[0]?.coverUrl);
   const top3Names =
     listGames
       .slice(0, 3)
@@ -637,20 +693,22 @@ for (const cat of CATEGORIES) {
     count: listGames.length,
   });
 
-  const itemListLd = {
+  const buildCatItemListLd = (prefix, heading) => ({
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `${cat.headingEn} on Jupki`,
-    url: canonical,
+    name: `${heading} — Jupki`,
+    url: `${SITE_URL}${prefix}/category/${cat.id}/`,
     numberOfItems: listGames.length,
     itemListElement: listGames.map((g, idx) => ({
       '@type': 'ListItem',
       position: idx + 1,
       name: g.title,
-      url: `${SITE_URL}/game/${g.slug}/`,
-      image: g.coverUrl,
+      url: `${SITE_URL}${prefix}/game/${g.slug}/`,
+      image: absUrl(g.coverUrl),
     })),
-  };
+  });
+
+  const itemListLd = buildCatItemListLd('', cat.headingEn);
 
   const collectionPageLd = {
     '@context': 'https://schema.org',
@@ -659,7 +717,7 @@ for (const cat of CATEGORIES) {
     url: canonical,
     description: cat.descEn,
     keywords: cat.keywords,
-    inLanguage: ['en', 'tr'],
+    inLanguage: 'en',
     isPartOf: {
       '@type': 'WebSite',
       name: 'Jupki',
@@ -681,51 +739,12 @@ for (const cat of CATEGORIES) {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Jupki Games',
-        item: `${SITE_URL}/`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: cat.labelEn,
-        item: canonical,
-      },
+      { '@type': 'ListItem', position: 1, name: 'Jupki Games', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: cat.labelEn, item: canonical },
     ],
   };
 
-  const catFaqLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: `Are ${cat.labelEn} on Jupki.com free to play?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `Yes! All ${listGames.length} featured ${cat.labelEn.toLowerCase()} on Jupki.com are 100% free to play online with no downloads or registration.`,
-        },
-      },
-      {
-        '@type': 'Question',
-        name: `What are the most popular ${cat.labelEn.toLowerCase()} on Jupki?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `Top ${cat.labelEn.toLowerCase()} on Jupki.com include ${top3Names}, all playable instantly in your desktop or mobile browser.`,
-        },
-      },
-      {
-        '@type': 'Question',
-        name: `Can I play ${cat.labelEn.toLowerCase()} on mobile and desktop?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `Yes, Jupki ${cat.labelEn.toLowerCase()} run directly in Chrome, Safari, and Edge across desktop PCs, tablets, iPhones, and Android devices.`,
-        },
-      },
-    ],
-  };
+  const catFaqLd = buildCatFaqLd('en', cat.labelEn, listGames.length, top3Names);
 
   const otherCatLinks = CATEGORIES.filter((c) => c.id !== cat.id)
     .map((c) => `<li><a href="/category/${escapeHtml(c.id)}/">${escapeHtml(c.labelEn)}</a></li>`)
@@ -736,8 +755,6 @@ for (const cat of CATEGORIES) {
     <nav aria-label="Breadcrumb"><a href="/">Jupki Home</a> &rsaquo; <span>${escapeHtml(cat.labelEn)}</span></nav>
     <h1>${escapeHtml(cat.headingEn)}</h1>
     <p>${escapeHtml(cat.introEn)}</p>
-    <h2 lang="tr">${escapeHtml(cat.headingTr)}</h2>
-    <p lang="tr">${escapeHtml(cat.introTr)}</p>
     <ul>
       ${listGames
         .map(
@@ -769,7 +786,6 @@ for (const cat of CATEGORIES) {
   fs.mkdirSync(catDir, { recursive: true });
   fs.writeFileSync(path.join(catDir, 'index.html'), html, 'utf8');
 
-  // Localized HTTP 200 category pages (/tr/, /de/, /es/, /pt/, /fr/ category/<id>/)
   const locCopyByLang = {
     tr: {
       title: `${cat.headingTr} — Ücretsiz Online Oyna | Jupki`,
@@ -824,18 +840,25 @@ for (const cat of CATEGORIES) {
         { '@type': 'ListItem', position: 2, name: lc.label, item: locCanonical },
       ],
     };
+    const locItemListLd = buildCatItemListLd(loc.prefix, lc.heading);
     const locCollectionLd = {
       ...collectionPageLd,
       name: lc.heading,
       url: locCanonical,
       description: lc.desc,
       inLanguage: loc.code,
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: listGames.length,
+        itemListElement: listGames.slice(0, 12).map((g, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          url: `${SITE_URL}${loc.prefix}/game/${g.slug}/`,
+          name: g.title,
+        })),
+      },
     };
-    const locItemListLd = {
-      ...itemListLd,
-      name: `${lc.heading} — Jupki`,
-      url: locCanonical,
-    };
+    const locCatFaqLd = buildCatFaqLd(loc.code, lc.label, listGames.length, top3Names);
     const locCatNoscript = `<noscript>
   <main style="max-width:960px;margin:24px auto;padding:20px;background:#fff;border-radius:16px;font-family:sans-serif;color:#0d223b">
     <nav aria-label="Breadcrumb"><a href="${loc.prefix}/">${escapeHtml(lc.homeName)}</a> &rsaquo; <span>${escapeHtml(lc.label)}</span></nav>
@@ -845,7 +868,7 @@ for (const cat of CATEGORIES) {
       ${listGames
         .map(
           (g) =>
-            `<li><a href="/game/${escapeHtml(g.slug)}/">${escapeHtml(g.title)}</a> — ${escapeHtml(((loc.code === 'tr' && g.descriptionTr) || g.description || '').slice(0, 140))}</li>`
+            `<li><a href="${loc.prefix}/game/${escapeHtml(g.slug)}/">${escapeHtml(g.title)}</a> — ${escapeHtml(((loc.code === 'tr' && g.descriptionTr) || g.description || '').slice(0, 140))}</li>`
         )
         .join('\n      ')}
     </ul>
@@ -859,7 +882,7 @@ for (const cat of CATEGORIES) {
       htmlLang: loc.code,
       ogLocale: loc.ogLocale,
       hreflangLinks: catHreflangs,
-      ldBlocks: [locCollectionLd, locItemListLd, locBreadcrumbLd, catFaqLd],
+      ldBlocks: [locCollectionLd, locItemListLd, locBreadcrumbLd, locCatFaqLd],
       noscriptHtml: locCatNoscript,
     });
     const locCatDir = path.join(distDir, loc.code, 'category', cat.id);
@@ -868,114 +891,137 @@ for (const cat of CATEGORIES) {
   }
 }
 
-// 3. Generate 40 pre-rendered HTTP 200 static Game Pages (/game/<slug>/index.html)
+// 3. Generate 600 pre-rendered HTTP 200 static Multilingual Game Pages (100 games × 6 languages: EN/TR/DE/ES/PT/FR)
+const GAME_LOCALE_CONFIGS = [
+  { code: 'en', ogLocale: 'en_US', prefix: '', homeName: 'Jupki Games', similarTitle: 'Similar Free Games', controlsLabel: 'Controls', moreLabel: 'More' },
+  { code: 'tr', ogLocale: 'tr_TR', prefix: '/tr', homeName: 'Jupki Oyunları', similarTitle: 'Benzer Ücretsiz Oyunlar', controlsLabel: 'Kontroller', moreLabel: 'Daha Fazla' },
+  { code: 'de', ogLocale: 'de_DE', prefix: '/de', homeName: 'Jupki Spiele', similarTitle: 'Ähnliche kostenlose Spiele', controlsLabel: 'Steuerung', moreLabel: 'Mehr' },
+  { code: 'es', ogLocale: 'es_ES', prefix: '/es', homeName: 'Juegos Jupki', similarTitle: 'Juegos Similares Gratis', controlsLabel: 'Controles', moreLabel: 'Más' },
+  { code: 'pt', ogLocale: 'pt_BR', prefix: '/pt', homeName: 'Jogos Jupki', similarTitle: 'Jogos Parecidos Grátis', controlsLabel: 'Controles', moreLabel: 'Mais' },
+  { code: 'fr', ogLocale: 'fr_FR', prefix: '/fr', homeName: 'Jeux Jupki', similarTitle: 'Jeux Similaires Gratuits', controlsLabel: 'Commandes', moreLabel: 'Plus de' },
+];
+
+function buildGameLocalizedMeta(g, loc, primaryCat) {
+  const catLbl = catLabelForLoc(primaryCat, loc.code);
+  const enDesc = g.description || `Play ${g.title} free online instantly in your browser on Jupki.com.`;
+  const trDesc = g.descriptionTr || `${g.title} oyununu Jupki.com üzerinde indirmeden, ücretsiz ve reklamsız olarak hemen oyna!`;
+  const enCtrl = g.instructions || `Launch ${g.title} on Jupki.com and play instantly with keyboard, mouse, or touch controls.`;
+  const trCtrl = g.instructionsTr || `${g.title} oyununu Jupki.com üzerinde hemen başlat; bilgisayar klavyesi, fare veya mobil dokunmatik kontrollerle oyna.`;
+
+  const byLang = {
+    en: {
+      title: `${g.title} — Play Free Online on Jupki`,
+      fullDesc: enDesc,
+      controls: enCtrl,
+      howToName: `How to Play ${g.title}`,
+      steps: [
+        `Open ${g.title} free on Jupki.com in your desktop or mobile browser — no download required.`,
+        enCtrl,
+        `Switch to fullscreen mode anytime for maximum precision and chase a new high score!`,
+      ],
+      faqs: [
+        [`Is ${g.title} free to play online?`, `Yes! You can play ${g.title} 100% free directly in your web browser on Jupki.com with zero downloads and no in-game popups.`],
+        [`How do you play ${g.title}?`, enCtrl],
+        [`Does ${g.title} work on mobile phones and tablets?`, `Yes! ${g.title} runs smoothly in Chrome, Safari, and Edge across desktop PCs, iPhones, iPads, and Android devices.`],
+      ],
+      keywords: [g.title, `play ${g.title} online`, `${g.title} free`, `${catLbl.toLowerCase()}`, 'free online games', 'jupki'].join(', '),
+    },
+    tr: {
+      title: `${g.title} Oyna — Ücretsiz Online | Jupki`,
+      fullDesc: trDesc,
+      controls: trCtrl,
+      howToName: `${g.title} Nasıl Oynanır?`,
+      steps: [
+        `${g.title} oyununu Jupki.com üzerinden indirme ve üyelik gerektirmeden anında aç.`,
+        trCtrl,
+        `Tam ekran moduna geçerek yüksek skorunu kır ve arkadaşlarınla paylaş!`,
+      ],
+      faqs: [
+        [`${g.title} ücretsiz mi oynanır?`, `Evet, ${g.title} oyununu Jupki.com üzerinde tamamen ücretsiz, indirmeden ve oyun içi kesici reklam olmadan oynayabilirsin.`],
+        [`${g.title} nasıl oynanır?`, trCtrl],
+        [`${g.title} telefonda ve tablette çalışır mı?`, `Evet! ${g.title} hem bilgisayar hem de iPhone, Android telefon ve tablet tarayıcılarında dokunmatik kontrollerle sorunsuz çalışır.`],
+      ],
+      keywords: [`${g.title} oyna`, `${g.title} ücretsiz`, catLbl.toLowerCase(), 'ücretsiz online oyunlar', 'tarayıcı oyunları', 'jupki'].join(', '),
+    },
+    de: {
+      title: `${g.title} — Kostenlos Online Spielen | Jupki`,
+      fullDesc: `Spiele ${g.title} (${catLbl}) kostenlos online im Browser auf Jupki.com — ohne Download auf PC, Tablet und Handy! ${enDesc}`,
+      controls: enCtrl,
+      howToName: `So spielst du ${g.title}`,
+      steps: [
+        `Starte ${g.title} kostenlos im Browser auf Jupki.com — kein Download nötig.`,
+        enCtrl,
+        `Aktiviere den Vollbildmodus und stelle deinen neuen Highscore auf!`,
+      ],
+      faqs: [
+        [`Kann man ${g.title} kostenlos online spielen?`, `Ja, ${g.title} ist auf Jupki.com zu 100 % kostenlos und startet sofort ohne Installation im Browser.`],
+        [`Wie spielt man ${g.title}?`, enCtrl],
+        [`Funktioniert ${g.title} auf dem Handy?`, `Ja, ${g.title} läuft flüssig auf PC, Tablet, iPhone und Android-Smartphones.`],
+      ],
+      keywords: [`${g.title} spielen`, `${g.title} kostenlos`, catLbl.toLowerCase(), 'kostenlose online spiele', 'jupki'].join(', '),
+    },
+    es: {
+      title: `${g.title} — Juega Gratis Online | Jupki`,
+      fullDesc: `Juega gratis a ${g.title} (${catLbl}) online al instante en Jupki.com — sin descargas en PC, tablet y celular. ${enDesc}`,
+      controls: enCtrl,
+      howToName: `Cómo jugar ${g.title}`,
+      steps: [
+        `Abre ${g.title} gratis en Jupki.com directamente en tu navegador sin descargar nada.`,
+        enCtrl,
+        `Usa el modo pantalla completa para disfrutar al máximo y superar tu récord.`,
+      ],
+      faqs: [
+        [`¿Es gratis jugar ${g.title} online?`, `¡Sí! Puedes jugar ${g.title} 100 % gratis en Jupki.com sin descargas ni registro.`],
+        [`¿Cómo se juega ${g.title}?`, enCtrl],
+        [`¿Funciona ${g.title} en móvil y tablet?`, `Sí, ${g.title} está optimizado para Android, iPhone, tablets y ordenadores.`],
+      ],
+      keywords: [`jugar ${g.title} gratis`, `${g.title} online`, catLbl.toLowerCase(), 'juegos gratis online', 'jupki'].join(', '),
+    },
+    pt: {
+      title: `${g.title} — Jogue Grátis Online | Jupki`,
+      fullDesc: `Jogue ${g.title} (${catLbl}) grátis online na hora no Jupki.com — sem baixar nada no celular, tablet ou PC! ${enDesc}`,
+      controls: enCtrl,
+      howToName: `Como jogar ${g.title}`,
+      steps: [
+        `Abra ${g.title} grátis no Jupki.com direto no navegador sem precisar instalar nada.`,
+        enCtrl,
+        `Ative a tela cheia e bata seu novo recorde agora mesmo!`,
+      ],
+      faqs: [
+        [`${g.title} é gratuito para jogar online?`, `Sim! Você pode jogar ${g.title} 100% grátis no Jupki.com sem baixar nada e sem anúncios atrapalhando.`],
+        [`Como jogar ${g.title}?`, enCtrl],
+        [`${g.title} funciona no celular?`, `Sim, ${g.title} roda perfeitamente em celulares Android, iPhone, tablets e computadores.`],
+      ],
+      keywords: [`jogar ${g.title} grátis`, `${g.title} online`, catLbl.toLowerCase(), 'jogos online grátis', 'jupki'].join(', '),
+    },
+    fr: {
+      title: `${g.title} — Jouer Gratuitement en Ligne | Jupki`,
+      fullDesc: `Jouez gratuitement à ${g.title} (${catLbl}) en ligne sans téléchargement sur Jupki.com — sur PC, tablette et mobile ! ${enDesc}`,
+      controls: enCtrl,
+      howToName: `Comment jouer à ${g.title}`,
+      steps: [
+        `Lancez ${g.title} gratuitement sur Jupki.com directement dans votre navigateur.`,
+        enCtrl,
+        `Passez en mode plein écran et battez votre meilleur score !`,
+      ],
+      faqs: [
+        [`Peut-on jouer à ${g.title} gratuitement en ligne ?`, `Oui ! ${g.title} est 100 % gratuit sur Jupki.com, sans téléchargement ni inscription.`],
+        [`Comment jouer à ${g.title} ?`, enCtrl],
+        [`${g.title} fonctionne-t-il sur mobile et tablette ?`, `Oui, ${g.title} est compatible avec iPhone, Android, tablettes et ordinateurs.`],
+      ],
+      keywords: [`jouer ${g.title} gratuit`, `${g.title} en ligne`, catLbl.toLowerCase(), 'jeux gratuits en ligne', 'jupki'].join(', '),
+    },
+  };
+  return byLang[loc.code] || byLang.en;
+}
+
 for (const g of games) {
-  const canonical = `${SITE_URL}/game/${g.slug}/`;
-  const pageTitle = `${g.title} — Play Free Online on Jupki`;
-  const desc = (g.description || `Play ${g.title} free online instantly in your browser on Jupki.com.`).slice(0, 160);
-  const fullDesc = g.description || desc;
-  const cover = g.coverUrl || `${SITE_URL}/icon-512.png`;
+  const cover = absUrl(g.coverUrl);
   const rawCats = Array.isArray(g.categories) && g.categories.length ? g.categories : ['arcade'];
   const primaryCatId = rawCats.find((c) => c !== 'popular' && CATEGORY_MAP[c]) || 'popular';
   const primaryCat = CATEGORY_MAP[primaryCatId] || CATEGORY_MAP.popular;
   const genres = rawCats.filter((c) => c !== 'popular').map(genreLabel);
-  const keywords = [
-    g.title,
-    `play ${g.title} online`,
-    `${g.title} free`,
-    ...genres.map((gr) => `${gr.toLowerCase()} game`),
-    'free online games',
-    'jupki',
-  ].join(', ');
-
-  const gameLd = {
-    '@context': 'https://schema.org',
-    '@type': 'VideoGame',
-    name: g.title,
-    url: canonical,
-    image: cover,
-    description: fullDesc,
-    genre: genres.length ? genres : ['Browser Game'],
-    keywords,
-    applicationCategory: 'Game',
-    operatingSystem: 'Any (Web Browser)',
-    gamePlatform: ['Web Browser', 'Desktop', 'Mobile'],
-    playMode:
-      rawCats.includes('io') || rawCats.includes('two-player')
-        ? ['SinglePlayer', 'MultiPlayer']
-        : 'SinglePlayer',
-    inLanguage: ['en', 'tr', 'es', 'pt', 'de', 'fr', 'it', 'ru'],
-    isAccessibleForFree: true,
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-      availability: 'https://schema.org/InStock',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'Jupki',
-      url: `${SITE_URL}/`,
-    },
-  };
-
-  const breadcrumbLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Jupki Games',
-        item: `${SITE_URL}/`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: primaryCat.labelEn,
-        item: `${SITE_URL}/category/${primaryCat.id}/`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: g.title,
-        item: canonical,
-      },
-    ],
-  };
-
-  const gameFaqLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: `Is ${g.title} free to play online?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `Yes, you can play ${g.title} 100% free directly in your web browser on Jupki.com with no downloads or account required.`,
-        },
-      },
-      {
-        '@type': 'Question',
-        name: `How do you play ${g.title}?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text:
-            g.instructions ||
-            `Launch ${g.title} directly on Jupki.com and use your keyboard, mouse, or touchscreen controls to play instantly.`,
-        },
-      },
-      {
-        '@type': 'Question',
-        name: `Does ${g.title} work on mobile phones and tablets?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `Yes! ${g.title} runs inside modern HTML5 and WebGL browsers across desktop PCs, laptops, tablets, iPhones, and Android smartphones.`,
-        },
-      },
-    ],
-  };
+  const gameHreflangs = buildHreflang(`/game/${g.slug}/`);
 
   const sameCatRelated = games.filter(
     (other) => other.slug !== g.slug && (other.categories || []).includes(primaryCatId)
@@ -983,37 +1029,112 @@ for (const g of games) {
   const otherRelated = games.filter(
     (other) => other.slug !== g.slug && !(other.categories || []).includes(primaryCatId)
   );
-  const relatedLinks = [...sameCatRelated, ...otherRelated]
-    .slice(0, 8)
-    .map((other) => `<li><a href="/game/${escapeHtml(other.slug)}/">${escapeHtml(other.title)}</a></li>`)
-    .join('');
+  const relatedList = [...sameCatRelated, ...otherRelated].slice(0, 8);
 
-  const gameNoscript = `<noscript>
+  for (const loc of GAME_LOCALE_CONFIGS) {
+    const canonical = `${SITE_URL}${loc.prefix}/game/${g.slug}/`;
+    const meta = buildGameLocalizedMeta(g, loc, primaryCat);
+    const desc = meta.fullDesc.slice(0, 160);
+    const catLbl = catLabelForLoc(primaryCat, loc.code);
+
+    const gameLd = {
+      '@context': 'https://schema.org',
+      '@type': 'VideoGame',
+      name: g.title,
+      url: canonical,
+      image: cover,
+      description: meta.fullDesc,
+      genre: genres.length ? genres : ['Browser Game'],
+      keywords: meta.keywords,
+      applicationCategory: 'Game',
+      operatingSystem: 'Any (Web Browser)',
+      gamePlatform: ['Web Browser', 'Desktop', 'Mobile'],
+      playMode:
+        rawCats.includes('io') || rawCats.includes('two-player')
+          ? ['SinglePlayer', 'MultiPlayer']
+          : 'SinglePlayer',
+      inLanguage: loc.code,
+      isAccessibleForFree: true,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+        availability: 'https://schema.org/InStock',
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'Jupki',
+        url: `${SITE_URL}/`,
+      },
+    };
+
+    const breadcrumbLd = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: loc.homeName, item: `${SITE_URL}${loc.prefix}/` },
+        { '@type': 'ListItem', position: 2, name: catLbl, item: `${SITE_URL}${loc.prefix}/category/${primaryCat.id}/` },
+        { '@type': 'ListItem', position: 3, name: g.title, item: canonical },
+      ],
+    };
+
+    const gameFaqLd = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: meta.faqs.map(([q, a]) => ({
+        '@type': 'Question',
+        name: q,
+        acceptedAnswer: { '@type': 'Answer', text: a },
+      })),
+    };
+
+    const gameHowToLd = {
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      name: meta.howToName,
+      description: desc,
+      image: cover,
+      step: meta.steps.map((text, idx) => ({
+        '@type': 'HowToStep',
+        position: idx + 1,
+        text,
+      })),
+    };
+
+    const relatedLinks = relatedList
+      .map((other) => `<li><a href="${loc.prefix}/game/${escapeHtml(other.slug)}/">${escapeHtml(other.title)}</a></li>`)
+      .join('');
+
+    const gameNoscript = `<noscript>
   <article style="max-width:800px;margin:24px auto;padding:20px;background:#fff;border-radius:16px;font-family:sans-serif;color:#0d223b">
-    <nav aria-label="Breadcrumb"><a href="/">Jupki Home</a> &rsaquo; <a href="/category/${escapeHtml(primaryCat.id)}/">${escapeHtml(primaryCat.labelEn)}</a> &rsaquo; <span>${escapeHtml(g.title)}</span></nav>
+    <nav aria-label="Breadcrumb"><a href="${loc.prefix}/">${escapeHtml(loc.homeName)}</a> &rsaquo; <a href="${loc.prefix}/category/${escapeHtml(primaryCat.id)}/">${escapeHtml(catLbl)}</a> &rsaquo; <span>${escapeHtml(g.title)}</span></nav>
     <h1>${escapeHtml(g.title)}</h1>
-    <p>${escapeHtml(fullDesc)}</p>
-    ${g.descriptionTr ? `<p lang="tr">${escapeHtml(g.descriptionTr)}</p>` : ''}
-    ${g.instructions ? `<p><strong>Controls:</strong> ${escapeHtml(g.instructions)}</p>` : ''}
-    ${g.instructionsTr ? `<p lang="tr"><strong>Kontroller:</strong> ${escapeHtml(g.instructionsTr)}</p>` : ''}
-    <p><a href="/category/${escapeHtml(primaryCat.id)}/">More ${escapeHtml(primaryCat.labelEn)}</a> | <a href="/">All Free Games on Jupki.com</a></p>
-    <h2>Similar Games</h2>
+    <p>${escapeHtml(meta.fullDesc)}</p>
+    <p><strong>${escapeHtml(loc.controlsLabel)}:</strong> ${escapeHtml(meta.controls)}</p>
+    <p><a href="${loc.prefix}/category/${escapeHtml(primaryCat.id)}/">${escapeHtml(loc.moreLabel)} ${escapeHtml(catLbl)}</a> | <a href="${loc.prefix}/">${escapeHtml(loc.homeName)}</a></p>
+    <h2>${escapeHtml(loc.similarTitle)}</h2>
     <ul>${relatedLinks}</ul>
   </article>
 </noscript>`;
 
-  const html = applyPageMeta(baseHtml, {
-    title: pageTitle,
-    desc,
-    cover,
-    canonical,
-    ldBlocks: [gameLd, breadcrumbLd, gameFaqLd],
-    noscriptHtml: gameNoscript,
-  });
+    const html = applyPageMeta(baseHtml, {
+      title: meta.title,
+      desc,
+      cover,
+      canonical,
+      htmlLang: loc.code,
+      ogLocale: loc.ogLocale,
+      hreflangLinks: gameHreflangs,
+      ldBlocks: [gameLd, breadcrumbLd, gameFaqLd, gameHowToLd],
+      noscriptHtml: gameNoscript,
+    });
 
-  const gameDir = path.join(distDir, 'game', g.slug);
-  fs.mkdirSync(gameDir, { recursive: true });
-  fs.writeFileSync(path.join(gameDir, 'index.html'), html, 'utf8');
+    const gameDir = loc.prefix
+      ? path.join(distDir, loc.code, 'game', g.slug)
+      : path.join(distDir, 'game', g.slug);
+    fs.mkdirSync(gameDir, { recursive: true });
+    fs.writeFileSync(path.join(gameDir, 'index.html'), html, 'utf8');
+  }
 }
 
 // 4. Generate 4 pre-rendered HTTP 200 Legal & Trust pages (/about/, /privacy/, /terms/, /contact/)
@@ -1021,46 +1142,46 @@ const LEGAL_PAGES = [
   {
     slug: 'about',
     title: 'About Jupki.com — Free Online 3D & HTML5 Games',
-    desc: 'Learn about Jupki.com — our mission to deliver fast, curated, free-to-play 3D WebGL and HTML5 browser games on desktop, tablet, and mobile.',
+    desc: 'Learn about Jupki.com — our studio mission to deliver fast, original, free-to-play 3D WebGL and HTML5 browser games on desktop, tablet, and mobile.',
     headingEn: 'About Jupki.com',
     headingTr: 'Jupki.com Hakkında',
     bodyEn: [
-      'Jupki is a free online gaming playground designed for instant fun on desktop, tablet, and mobile browsers — with zero downloads or installations.',
-      'Play 100+ curated 3D WebGL and HTML5 racing, 2-player, action, shooter, sports, .io, arcade, and puzzle games, and sign in with Google to sync your favorite games across devices.',
+      'Jupki is a free online gaming playground designed for instant fun on desktop, tablet, and mobile browsers — with zero downloads and no disruptive in-game ad popups.',
+      'Play 100+ curated Jupki Studio 3D WebGL and HTML5 racing, 2-player, action, shooter, sports, .io, arcade, and puzzle games, and bookmark your favorites across devices.',
     ],
     bodyTr: [
-      'Jupki; masaüstü, tablet ve mobil tarayıcılarda indirme veya kurulum gerektirmeden anında oynayabileceğin ücretsiz çevrimiçi oyun platformudur.',
-      'Özenle seçilmiş 100+ 3D WebGL ve HTML5 yarış, 2 kişilik, aksiyon, nişancı, spor, .io, arcade ve bulmaca oyunlarını hemen oyna.',
+      'Jupki; masaüstü, tablet ve mobil tarayıcılarda indirme veya oyun içi kesici reklam olmadan anında oynayabileceğin ücretsiz çevrimiçi oyun platformudur.',
+      'Özenle geliştirilmiş 100+ Jupki Stüdyo 3D WebGL ve HTML5 yarış, 2 kişilik, aksiyon, nişancı, spor, .io, arcade ve bulmaca oyunlarını hemen oyna.',
     ],
   },
   {
     slug: 'privacy',
     title: 'Privacy Policy — Jupki.com',
-    desc: 'Read the Jupki.com Privacy Policy explaining how we handle cookies, advertising partners (GameMonetize & Google AdSense), and optional Google Sign-In.',
+    desc: 'Read the Jupki.com Privacy Policy explaining how we handle cookies, analytics, Google AdSense advertising, and optional Google Sign-In.',
     headingEn: 'Privacy Policy',
     headingTr: 'Gizlilik Politikası',
     bodyEn: [
-      'Jupki respects player privacy. Visitors can play games without creating an account. When you choose to sign in with Google, we store only your public display name and favorite game bookmarks.',
-      'Advertising partners (such as GameMonetize and Google AdSense) may use cookies to serve relevant ads in accordance with applicable privacy laws (GDPR / CCPA / KVKK). You can manage cookie preferences in your browser settings at any time.',
+      'Jupki respects player privacy. Visitors can play all games without creating an account. When you choose to sign in with Google, we store only your public display name and favorite game bookmarks.',
+      'We use Google Analytics 4 and may display non-intrusive Google AdSense banners outside gameplay areas in compliance with GDPR, CCPA, and KVKK. You can manage cookie preferences in your browser settings at any time.',
     ],
     bodyTr: [
       'Jupki oyuncu gizliliğine saygı duyar. Hesap oluşturmadan tüm oyunları ücretsiz oynayabilirsin. Google ile giriş yaptığında yalnızca görünen adın ve favori oyun listen saklanır.',
-      'Reklam iş ortakları (GameMonetize ve Google AdSense gibi), geçerli gizlilik yasalarına (KVKK / GDPR / CCPA) uygun şekilde reklam sunmak için çerez kullanabilir.',
+      'Google Analytics 4 ve oyun alanının dışındaki Google AdSense reklamları KVKK, GDPR ve CCPA kurallarına uygun şekilde çalışır. Çerez tercihlerini dilediğin zaman tarayıcı ayarlarından yönetebilirsin.',
     ],
   },
   {
     slug: 'terms',
     title: 'Terms of Use — Jupki.com',
-    desc: 'Review the Jupki.com Terms of Use governing free online gameplay, licensed HTML5 game distribution, and fair platform usage.',
+    desc: 'Review the Jupki.com Terms of Use governing free online gameplay, original HTML5 & 3D WebGL games, and fair platform usage.',
     headingEn: 'Terms of Use',
     headingTr: 'Kullanım Koşulları',
     bodyEn: [
-      'All games on Jupki.com are provided free of charge for personal, non-commercial entertainment via licensed HTML5 game distribution networks.',
-      'Abuse, automated traffic manipulation, or attempts to disrupt gameplay or ad delivery are prohibited.',
+      'All games on Jupki.com are provided free of charge for personal, non-commercial entertainment directly inside modern web browsers.',
+      'Automated traffic manipulation, invalid ad clicking, scraping, or attempts to disrupt gameplay are strictly prohibited.',
     ],
     bodyTr: [
-      'Jupki.com üzerindeki tüm oyunlar, lisanslı HTML5 oyun dağıtım ağları aracılığıyla kişisel ve ticari olmayan eğlence amaçlı olarak ücretsiz sunulur.',
-      'Kötüye kullanım, otomatik trafik manipülasyonu veya oyun ve reklam akışını bozmaya yönelik girişimler yasaktır.',
+      'Jupki.com üzerindeki tüm oyunlar, kişisel ve ticari olmayan eğlence amaçlı olarak modern web tarayıcılarında ücretsiz sunulur.',
+      'Otomatik trafik manipülasyonu, geçersiz reklam tıklaması veya oyun deneyimini bozmaya yönelik girişimler kesinlikle yasaktır.',
     ],
   },
   {
@@ -1127,7 +1248,7 @@ for (const lp of LEGAL_PAGES) {
   fs.writeFileSync(path.join(legalDir, 'index.html'), html, 'utf8');
 }
 
-// 5. Generate 144-URL Google Image + xhtml:link hreflang sitemap.xml
+// 5. Generate 664-URL Google Image + xhtml:link hreflang sitemap.xml
 const xhtmlAlts = (relPath) =>
   buildHreflang(relPath)
     .map((a) => `<xhtml:link rel="alternate" hreflang="${escapeXml(a.lang)}" href="${escapeXml(a.href)}"/>`)
@@ -1144,7 +1265,7 @@ const sitemapLines = [
   ...categorySitemapMeta.flatMap((c) => {
     const rel = `/category/${c.id}/`;
     const alts = xhtmlAlts(rel);
-    const imgXml = `<image:image><image:loc>${escapeXml(c.cover)}</image:loc><image:title>${escapeXml(c.title)}</image:title></image:image>`;
+    const imgXml = `<image:image><image:loc>${escapeXml(absUrl(c.cover))}</image:loc><image:title>${escapeXml(c.title)}</image:title></image:image>`;
     return [
       `  <url><loc>${escapeXml(c.loc)}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.95</priority>${alts}${imgXml}</url>`,
       ...ALT_LOCALES.map(
@@ -1153,10 +1274,18 @@ const sitemapLines = [
       ),
     ];
   }),
-  ...games.map(
-    (g) =>
-      `  <url><loc>${SITE_URL}/game/${escapeXml(g.slug)}/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>${escapeXml(g.coverUrl)}</image:loc><image:title>${escapeXml(g.title)}</image:title></image:image></url>`
-  ),
+  ...games.flatMap((g) => {
+    const rel = `/game/${g.slug}/`;
+    const alts = xhtmlAlts(rel);
+    const imgXml = `<image:image><image:loc>${escapeXml(absUrl(g.coverUrl))}</image:loc><image:title>${escapeXml(g.title)}</image:title></image:image>`;
+    return [
+      `  <url><loc>${SITE_URL}${escapeXml(rel)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority>${alts}${imgXml}</url>`,
+      ...ALT_LOCALES.map(
+        (loc) =>
+          `  <url><loc>${SITE_URL}${loc.prefix}${escapeXml(rel)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.88</priority>${alts}${imgXml}</url>`
+      ),
+    ];
+  }),
   ...LEGAL_PAGES.map(
     (lp) =>
       `  <url><loc>${SITE_URL}/${lp.slug}/</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>`
@@ -1172,12 +1301,12 @@ fs.writeFileSync(path.join(rootDir, 'public', 'sitemap.xml'), sitemapXml, 'utf8'
 const llmsLines = [
   '# Jupki.com',
   '',
-  `> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering ${games.length}+ curated racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.`,
+  `> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering ${games.length}+ original ad-free racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.`,
   '',
   '- Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES) · https://jupki.com/pt/ (PT-BR) · https://jupki.com/fr/ (FR)',
-  '- Languages: Auto-localized UI in 8 languages (English, Turkish, Spanish, Portuguese, German, French, Italian, Russian)',
+  '- Languages: 6 fully indexed localized portals (EN, TR, DE, ES, PT, FR) + 8-language auto-localized UI',
   '- Platform: Web Browser (Desktop, Tablet, iOS & Android Mobile — HTML5 & 3D WebGL, PWA installable)',
-  '- Pricing: 100% Free to Play (ad-supported, no subscriptions or downloads)',
+  '- Pricing: 100% Free to Play (no subscriptions, no downloads, zero in-game ad interruptions)',
   '- Sitemap: https://jupki.com/sitemap.xml',
   '',
   '## Categories',
@@ -1185,10 +1314,10 @@ const llmsLines = [
     (c) => `- [${c.labelEn}](${SITE_URL}/category/${c.id}/) · [TR](${SITE_URL}/tr/category/${c.id}/) · [DE](${SITE_URL}/de/category/${c.id}/) · [ES](${SITE_URL}/es/category/${c.id}/) · [PT](${SITE_URL}/pt/category/${c.id}/) · [FR](${SITE_URL}/fr/category/${c.id}/): ${c.descEn}`
   ),
   '',
-  '## Featured Games',
+  '## Featured Games (100+ Instant Play)',
   ...games.map((g) => {
     const shortDesc = (g.description || '').replace(/\s+/g, ' ').trim().slice(0, 150);
-    return `- [${g.title}](${SITE_URL}/game/${g.slug}/): ${shortDesc}`;
+    return `- [${g.title}](${SITE_URL}/game/${g.slug}/) ([TR](${SITE_URL}/tr/game/${g.slug}/)): ${shortDesc}`;
   }),
   '',
 ];
@@ -1211,7 +1340,8 @@ const adminHtml = baseHtml
   );
 fs.writeFileSync(path.join(adminDir, 'index.html'), adminHtml, 'utf8');
 
-const totalSitemapUrls = (1 + ALT_LOCALES.length) * (1 + CATEGORIES.length) + games.length + LEGAL_PAGES.length;
+const totalGamePages = games.length * (1 + ALT_LOCALES.length);
+const totalSitemapUrls = (1 + ALT_LOCALES.length) * (1 + CATEGORIES.length + games.length) + LEGAL_PAGES.length;
 console.log(
-  `Elite SEO prerender complete: ${1 + ALT_LOCALES.length} homepages (EN/TR/DE/ES/PT/FR) + ${(1 + ALT_LOCALES.length) * CATEGORIES.length} category pages + ${games.length} game pages (${liveAddedCount} live admin-added) + ${LEGAL_PAGES.length} legal pages + /admin/ (noindex) + ${totalSitemapUrls}-URL hreflang image sitemap.xml + llms.txt`
+  `Elite SEO prerender complete: ${1 + ALT_LOCALES.length} homepages (EN/TR/DE/ES/PT/FR) + ${(1 + ALT_LOCALES.length) * CATEGORIES.length} category pages + ${totalGamePages} localized game pages (${liveAddedCount} live admin-added) + ${LEGAL_PAGES.length} legal pages + /admin/ (noindex) + ${totalSitemapUrls}-URL hreflang image sitemap.xml + llms.txt`
 );

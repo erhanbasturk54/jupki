@@ -25,7 +25,7 @@ const CONTENT: Record<LangCode, Record<LegalTab, LegalEntry>> = {
       title: 'Gizlilik Politikası',
       body: [
         'Jupki oyuncu gizliliğine saygı duyar. Hesap oluşturmadan tüm oyunları ücretsiz oynayabilirsin. Google ile giriş yaptığında yalnızca görünen adın ve favori oyun listen saklanır.',
-        'Reklam iş ortakları (GameMonetize ve Google AdSense gibi), geçerli gizlilik yasalarına (KVKK / GDPR / CCPA) uygun şekilde ilgili reklamları sunmak için çerez kullanabilir. Çerez tercihlerini dilediğin zaman tarayıcı ayarlarından yönetebilirsin.',
+        'Reklam iş ortakları (Google AdSense gibi), geçerli gizlilik yasalarına (KVKK / GDPR / CCPA) uygun şekilde ilgili reklamları sunmak için çerez kullanabilir. Çerez tercihlerini dilediğin zaman tarayıcı ayarlarından yönetebilirsin.',
       ],
     },
     terms: {
@@ -55,7 +55,7 @@ const CONTENT: Record<LangCode, Record<LegalTab, LegalEntry>> = {
       title: 'Privacy Policy',
       body: [
         'Jupki respects player privacy. Visitors can play games without creating an account. When you choose to sign in with Google, we store only your public display name and favorite game bookmarks.',
-        'Advertising partners (such as GameMonetize and Google AdSense) may use cookies to serve relevant ads in accordance with applicable privacy laws (GDPR / CCPA). You can manage cookie preferences in your browser settings at any time.',
+        'Advertising partners (such as Google AdSense) may use cookies to serve relevant ads in accordance with applicable privacy laws (GDPR / CCPA). You can manage cookie preferences in your browser settings at any time.',
       ],
     },
     terms: {
@@ -85,7 +85,7 @@ const CONTENT: Record<LangCode, Record<LegalTab, LegalEntry>> = {
       title: 'Política de Privacidad',
       body: [
         'Jupki respeta tu privacidad. Puedes jugar sin crear una cuenta. Si inicias sesión con Google, solo guardamos tu nombre visible y tus juegos favoritos.',
-        'Nuestros socios publicitarios (como GameMonetize y Google AdSense) pueden usar cookies para mostrar anuncios relevantes según el RGPD y la CCPA.',
+        'Nuestros socios publicitarios (como Google AdSense) pueden usar cookies para mostrar anuncios relevantes según el RGPD y la CCPA.',
       ],
     },
     terms: {
@@ -115,7 +115,7 @@ const CONTENT: Record<LangCode, Record<LegalTab, LegalEntry>> = {
       title: 'Política de Privacidade',
       body: [
         'O Jupki respeita a sua privacidade. Você pode jogar sem criar conta. Ao entrar com o Google, salvamos apenas seu nome de exibição e seus favoritos.',
-        'Parceiros de anúncios (como GameMonetize e Google AdSense) podem usar cookies para exibir anúncios relevantes conforme a LGPD/GDPR.',
+        'Parceiros de anúncios (como Google AdSense) podem usar cookies para exibir anúncios relevantes conforme a LGPD/GDPR.',
       ],
     },
     terms: {
@@ -145,7 +145,7 @@ const CONTENT: Record<LangCode, Record<LegalTab, LegalEntry>> = {
       title: 'Datenschutz',
       body: [
         'Jupki respektiert deine Privatsphäre. Du kannst alle Spiele ohne Konto spielen. Bei der Google-Anmeldung speichern wir nur deinen Anzeigenamen und deine Favoriten.',
-        'Werbepartner (wie GameMonetize und Google AdSense) können Cookies gemäß DSGVO verwenden, um relevante Werbung anzuzeigen.',
+        'Werbepartner (wie Google AdSense) können Cookies gemäß DSGVO verwenden, um relevante Werbung anzuzeigen.',
       ],
     },
     terms: {
@@ -175,7 +175,7 @@ const CONTENT: Record<LangCode, Record<LegalTab, LegalEntry>> = {
       title: 'Politique de Confidentialité',
       body: [
         'Jupki respecte votre vie privée. Vous pouvez jouer sans créer de compte. Avec la connexion Google, seuls votre nom affiché et vos favoris sont enregistrés.',
-        'Nos partenaires publicitaires (GameMonetize, Google AdSense) peuvent utiliser des cookies conformément au RGPD.',
+        'Nos partenaires publicitaires (Google AdSense) peuvent utiliser des cookies conformément au RGPD.',
       ],
     },
     terms: {
@@ -205,7 +205,7 @@ const CONTENT: Record<LangCode, Record<LegalTab, LegalEntry>> = {
       title: 'Informativa sulla Privacy',
       body: [
         'Jupki rispetta la tua privacy. Puoi giocare senza creare un account. Accedendo con Google salviamo solo il tuo nome visualizzato e i giochi preferiti.',
-        'I partner pubblicitari (come GameMonetize e Google AdSense) possono utilizzare cookie nel rispetto del GDPR.',
+        'I partner pubblicitari (come Google AdSense) possono utilizzare cookie nel rispetto del GDPR.',
       ],
     },
     terms: {
@@ -235,7 +235,7 @@ const CONTENT: Record<LangCode, Record<LegalTab, LegalEntry>> = {
       title: 'Политика конфиденциальности',
       body: [
         'Jupki уважает вашу приватность: играть можно без регистрации. При входе через Google сохраняются только ваше имя и список избранного.',
-        'Рекламные партнёры (GameMonetize, Google AdSense) могут использовать файлы cookie в соответствии с применимыми законами о конфиденциальности.',
+        'Рекламные партнёры (Google AdSense) могут использовать файлы cookie в соответствии с применимыми законами о конфиденциальности.',
       ],
     },
     terms: {
