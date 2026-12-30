@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Space Miner Rover 3D</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg { -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; -webkit-user-drag:none !important; -webkit-tap-highlight-color:transparent !important; box-sizing:border-box; }
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#451a03; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:none; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button *, .joy-base * { pointer-events:none !important; }
+#gameCanvas { display:block; width:100%; height:100%; touch-action:none; }
+.hud { position:fixed; top:12px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; pointer-events:none; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill { background:rgba(36,14,8,0.84); border:1px solid rgba(56,189,248,0.5); backdrop-filter:blur(8px); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { pointer-events:auto; background:rgba(36,14,8,0.88); border:1px solid rgba(56,189,248,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+.joy-wrap { position:fixed; bottom:24px; left:24px; pointer-events:none; z-index:20; }
+.joy-base { pointer-events:auto; width:118px; height:118px; border-radius:50%; background:rgba(36,14,8,0.68); border:2px solid rgba(56,189,248,0.58); position:relative; touch-action:none; }
+.joy-knob { width:48px; height:48px; border-radius:50%; background:linear-gradient(145deg,#38bdf8,#0284c7); border:2px solid #e0f2fe; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+@media (hover:hover) and (pointer:fine) { .joy-wrap { display:none !important; } }
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:10px; right:10px; } .pill { font-size:11px; padding:5px 8px; } }
+.overlay { position:fixed; inset:0; background:rgba(30,10,6,0.9); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#431407,#1c0803); border:1px solid rgba(56,189,248,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid rgba(56,189,248,0.5); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#38bdf8,#fb923c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#fed7aa; font-size:14px; line-height:1.45; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+.stat-box { background:rgba(255,255,255,0.07); border-radius:14px; padding:10px; }
+.stat-lbl { font-size:11px; color:#fdba74; font-weight:700; }
+.stat-val { font-size:22px; font-weight:900; color:#fde047; margin-top:2px; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#06b6d4,#ea580c); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">💎 Kristal: <span id="scoreVal">0</span></div>
+    <div class="pill">🛡️ Zırh: <span id="hpVal">3</span></div>
+    <div class="pill">🏆 <span id="bestHud">0</span></div>
+  </div>
+  <div class="hud-right"><button class="icon-btn" id="muteBtn" type="button">🔊</button></div>
+</div>
+<div class="joy-wrap hidden" id="touchUI">
+  <div class="joy-base" id="joyBase"><div class="joy-knob" id="joyKnob"></div></div>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">BLENDER 3D MARS MADENCİSİ</div>
+    <h1>SPACE MINER ROVER 3D</h1>
+    <p class="sub">Kızıl Mars kraterinde 6 tekerlekli uzay aracını sür! Parlayan mavi enerji kristallerini topla ve gökten düşen alevli meteorlardan kaç!</p>
+    <button class="play-btn" id="startBtn" type="button">🛰️ KEŞFE BAŞLA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">ARAÇ HASAR GÖRDÜ</div>
+    <h1>MARS MADEN REKORU</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">KRİSTAL</div><div class="stat-val" id="finalScore">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">EN YÜKSEK</div><div class="stat-val" id="bestScore">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR OYNA</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.09,t='sine',v=0.08,ef=null){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);if(ef)o.frequency.exponentialRampToValueAtTime(ef,audioCtx.currentTime+d);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const canvas=document.getElementById('gameCanvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true; renderer.toneMapping=THREE.ACESFilmicToneMapping;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x5c2212);
+scene.fog=new THREE.FogExp2(0x7c2d12,0.011);
+const camera=new THREE.PerspectiveCamera(54,window.innerWidth/window.innerHeight,0.3,220);
+
+scene.add(new THREE.HemisphereLight(0xfdba74,0x431407,1.1));
+const sun=new THREE.DirectionalLight(0xffedd5,2.2); sun.position.set(28,44,24); sun.castShadow=true; scene.add(sun);
+
+const mc=document.createElement('canvas'); mc.width=256; mc.height=256;
+const mctx=mc.getContext('2d'); mctx.fillStyle='#9a3412'; mctx.fillRect(0,0,256,256);
+for(let i=0;i<220;i++){mctx.fillStyle=i%2?'rgba(67,20,7,0.3)':'rgba(251,146,60,0.18)';mctx.beginPath();mctx.arc((i*53)%256,(i*37)%256,4+(i%12),0,6.28);mctx.fill();}
+const marsTex=new THREE.CanvasTexture(mc); marsTex.wrapS=marsTex.wrapT=THREE.RepeatWrapping; marsTex.repeat.set(16,16);
+const mars=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({map:marsTex,roughness:0.94}));
+mars.rotation.x=-Math.PI/2; mars.receiveShadow=true; scene.add(mars);
+
+const loader=new GLTFLoader();
+const rover=new THREE.Group(); scene.add(rover);
+let crystalTpl=null;
+const fb=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.1,2.4),new THREE.MeshStandardMaterial({color:0xf8fafc}));
+fb.position.y=0.6; rover.add(fb);
+loader.load('./models/mars_rover.glb', g=>{ rover.remove(fb); g.scene.traverse(o=>{if(o.isMesh)o.castShadow=true;}); rover.add(g.scene); });
+
+const crystals=[], meteors=[];
+function spawnCrystal(){
+  const x=(Math.random()-0.5)*72, z=(Math.random()-0.5)*72;
+  const m = crystalTpl ? crystalTpl.clone() : new THREE.Mesh(new THREE.OctahedronGeometry(1.1),new THREE.MeshStandardMaterial({color:0x38bdf8,emissive:0x0284c7,emissiveIntensity:0.8}));
+  m.position.set(x, 0, z); scene.add(m); crystals.push({mesh:m,x,z});
+}
+loader.load('./models/crystal_node.glb', g=>{ crystalTpl=g.scene; if(crystals.length===0) for(let i=0;i<7;i++) spawnCrystal(); });
+
+function spawnMeteor(){
+  const tx = rx + (Math.random()-0.5)*36, tz = rz + (Math.random()-0.5)*36;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.6,2.1,20),new THREE.MeshBasicMaterial({color:0xef4444,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2; ring.position.set(tx,0.08,tz); scene.add(ring);
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.2),new THREE.MeshStandardMaterial({color:0xf97316,emissive:0xea580c,emissiveIntensity:1.2}));
+  rock.position.set(tx,28,tz); scene.add(rock);
+  meteors.push({ring, rock, x:tx, y:28, z:tz});
+}
+
+let playing=false, score=0, hp=3, best=Number(localStorage.getItem('jupki_rover3d_best')||0);
+let rx=0, rz=0, rAng=0, metT=1.2;
+const keys={}; let joyX=0, joyY=0;
+document.getElementById('bestHud').textContent=best;
+
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+const joyBase=document.getElementById('joyBase'), joyKnob=document.getElementById('joyKnob'); let jPid=null;
+function updJ(cx,cy){const r=joyBase.getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2,mr=r.width*0.38;let dx=cx-ox,dy=cy-oy,d=Math.hypot(dx,dy);if(d>mr){dx=dx/d*mr;dy=dy/d*mr;}joyKnob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;joyX=dx/mr;joyY=dy/mr;}
+joyBase.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+joyBase.addEventListener('pointerdown',e=>{e.preventDefault();jPid=e.pointerId;joyBase.setPointerCapture(jPid);updJ(e.clientX,e.clientY);});
+joyBase.addEventListener('pointermove',e=>{if(e.pointerId===jPid)updJ(e.clientX,e.clientY);});
+const endJ=e=>{if(e.pointerId!==jPid)return;jPid=null;joyX=0;joyY=0;joyKnob.style.transform='translate(-50%,-50%)';};
+joyBase.addEventListener('pointerup',endJ); joyBase.addEventListener('pointercancel',endJ);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+
+function startGame(){
+  crystals.forEach(c=>scene.remove(c.mesh)); crystals.length=0;
+  meteors.forEach(m=>{scene.remove(m.ring);scene.remove(m.rock);}); meteors.length=0;
+  for(let i=0;i<8;i++) spawnCrystal();
+  score=0; hp=3; rx=0; rz=0; rAng=0; metT=1.0; playing=true;
+  document.getElementById('scoreVal').textContent='0';
+  document.getElementById('hpVal').textContent='3';
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  document.getElementById('touchUI').classList.remove('hidden');
+  sfx(480,0.12,'triangle',0.08,880);
+}
+function gameOver(){
+  playing=false; sfx(140,0.3,'sawtooth',0.1,45);
+  if(score>best){best=score;localStorage.setItem('jupki_rover3d_best',best);document.getElementById('bestHud').textContent=best;}
+  document.getElementById('finalScore').textContent=score;
+  document.getElementById('bestScore').textContent=best;
+  document.getElementById('touchUI').classList.add('hidden');
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+
+let last=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.04,(now-last)/1000); last=now;
+  if(playing){
+    let ix=joyX, iz=joyY;
+    if(keys['ArrowLeft']||keys['KeyA']) ix-=1;
+    if(keys['ArrowRight']||keys['KeyD']) ix+=1;
+    if(keys['ArrowUp']||keys['KeyW']) iz-=1;
+    if(keys['ArrowDown']||keys['KeyS']) iz+=1;
+    if(Math.hypot(ix,iz)>0.15){
+      const ta=Math.atan2(-ix,-iz);
+      let d=ta-rAng; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2;
+      rAng += d*Math.min(1,dt*8);
+      rx = Math.max(-46, Math.min(46, rx - Math.sin(rAng)*17*dt));
+      rz = Math.max(-46, Math.min(46, rz - Math.cos(rAng)*17*dt));
+    }
+    rover.position.set(rx, 0, rz); rover.rotation.y = rAng;
+
+    for(let i=crystals.length-1;i>=0;i--){
+      const c=crystals[i]; c.mesh.rotation.y += dt*1.8;
+      if(Math.hypot(c.x-rx,c.z-rz)<2.6){
+        score += 100; sfx(660,0.1,'sine',0.08,1280);
+        scene.remove(c.mesh); crystals.splice(i,1); spawnCrystal();
+        document.getElementById('scoreVal').textContent=score;
+      }
+    }
+    metT -= dt; if(metT<=0){ spawnMeteor(); metT = Math.max(0.45, 1.35 - score*0.0004); }
+    for(let i=meteors.length-1;i>=0;i--){
+      const m=meteors[i]; m.y -= 17*dt; m.rock.position.y=m.y; m.rock.rotation.x+=dt*4;
+      if(m.y <= 0.6){
+        if(Math.hypot(m.x-rx,m.z-rz)<3.2){
+          hp--; document.getElementById('hpVal').textContent=hp; sfx(150,0.2,'sawtooth',0.1,55);
+          if(hp<=0) gameOver();
+        }
+        scene.remove(m.ring); scene.remove(m.rock); meteors.splice(i,1);
+      }
+    }
+    camera.position.x += (rx + 10 - camera.position.x)*dt*4;
+    camera.position.y += (19 - camera.position.y)*dt*4;
+    camera.position.z += (rz + 18 - camera.position.z)*dt*4;
+    camera.lookAt(rx, 0.8, rz);
+  } else {
+    const t=now*0.0006;
+    rover.position.set(0,0,0); rover.rotation.y=t;
+    camera.position.set(Math.sin(t)*11, 7.5, Math.cos(t)*11); camera.lookAt(0,0.8,0);
+  }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

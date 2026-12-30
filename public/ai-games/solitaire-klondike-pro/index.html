@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Solitaire Klondike Pro</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg { -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; -webkit-user-drag:none !important; -webkit-tap-highlight-color:transparent !important; box-sizing:border-box; }
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:radial-gradient(circle at top,#14532d,#052e16); font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:manipulation; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button * { pointer-events:none !important; }
+.hud { position:fixed; top:10px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; }
+.pill { background:rgba(5,32,16,0.84); border:1px solid rgba(74,222,128,0.45); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { background:rgba(5,32,16,0.88); border:1px solid rgba(74,222,128,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+
+.table { max-width:740px; margin:58px auto 0; padding:0 8px; }
+.top-row { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:14px; }
+.top-row .pile { aspect-ratio:2.5/3.5; }
+.tableau { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; align-items:start; }
+.pile { position:relative; min-height:clamp(64px,14vw,108px); border-radius:8px; border:2px dashed rgba(255,255,255,0.22); background:rgba(0,0,0,0.14); cursor:pointer; }
+.pile.found { display:flex; align-items:center; justify-content:center; font-size:22px; color:rgba(255,255,255,0.25); }
+.card-el { position:absolute; left:0; right:0; aspect-ratio:2.5/3.5; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#0f172a; padding:3px 4px; font-weight:900; font-size:clamp(11px,2.5vw,16px); box-shadow:0 3px 8px rgba(0,0,0,0.35); cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; }
+.card-el.red { color:#dc2626; }
+.card-el.back { background:linear-gradient(135deg,#1d4ed8,#1e3a8a); border-color:#93c5fd; color:transparent; }
+.card-el.sel { outline:3px solid #facc15; transform:translateY(-3px); z-index:40 !important; }
+.card-mid { text-align:center; font-size:clamp(16px,3.6vw,26px); line-height:1; }
+
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:8px; right:10px; } .pill { font-size:11px; padding:5px 8px; } }
+.overlay { position:fixed; inset:0; background:rgba(5,32,16,0.9); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card-box { background:linear-gradient(160deg,#14532d,#052e16); border:1px solid rgba(74,222,128,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(74,222,128,0.2); color:#86efac; border:1px solid rgba(74,222,128,0.45); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#fde047,#86efac); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#d1fae5; font-size:14px; line-height:1.45; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#22c55e,#ca8a04); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">🃏 Skor: <span id="scoreVal">0</span></div>
+    <div class="pill">🎯 Hamle: <span id="moveVal">0</span></div>
+  </div>
+  <div class="hud-right">
+    <button class="icon-btn" id="newBtn" type="button">🔄 Yeni</button>
+    <button class="icon-btn" id="muteBtn" type="button">🔊</button>
+  </div>
+</div>
+<div class="table">
+  <div class="top-row" id="topRow"></div>
+  <div class="tableau" id="tableau"></div>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="card-box">
+    <div class="badge">KLASİK KART OYUNU</div>
+    <h1>SOLITAIRE KLONDIKE PRO</h1>
+    <p class="sub">Zümrüt masada klasik Klondike Solitaire! Kartları kırmızı-siyah sırayla diz, As'tan Papaz'a 4 temeli tamamla!</p>
+    <button class="play-btn" id="startBtn" type="button">🃏 DAĞIT & OYNA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card-box">
+    <div class="badge">TEBRİKLER!</div>
+    <h1>SOLITAIRE ZAFERİ!</h1>
+    <p class="sub" id="winMsg">Tüm 52 kartı tamamladın!</p>
+    <button class="play-btn" id="retryBtn" type="button">🔄 YENİ EL</button>
+  </div>
+</div>
+<script>
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.05,v=0.06){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const SUITS=['♠','♥','♣','♦'], RANKS=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+let stock=[], waste=[], found=[[],[],[],[]], cols=[[],[],[],[],[],[],[]];
+let sel=null, score=0, moves=0;
+
+function isRed(s){ return s===1 || s===3; }
+function deal(){
+  const deck=[];
+  for(let s=0;s<4;s++) for(let r=1;r<=13;r++) deck.push({s, r, up:false});
+  deck.sort(()=>Math.random()-0.5);
+  cols=Array.from({length:7},()=>[]); found=[[],[],[],[]]; waste=[]; sel=null; score=0; moves=0;
+  for(let c=0;c<7;c++){
+    for(let k=0;k<=c;k++){
+      const card=deck.pop(); card.up = (k===c); cols[c].push(card);
+    }
+  }
+  stock = deck;
+  render();
+}
+
+function canToFound(card, fIdx){
+  const pile = found[fIdx];
+  if(pile.length===0) return card.r===1;
+  const top = pile[pile.length-1];
+  return top.s===card.s && card.r===top.r+1;
+}
+function canToCol(card, cIdx){
+  const pile = cols[cIdx];
+  if(pile.length===0) return card.r===13;
+  const top = pile[pile.length-1];
+  return top.up && isRed(top.s)!==isRed(card.s) && card.r===top.r-1;
+}
+
+function drawStock(){
+  sel=null;
+  if(stock.length){ const c=stock.pop(); c.up=true; waste.push(c); sfx(420); }
+  else if(waste.length){ while(waste.length){ const c=waste.pop(); c.up=false; stock.push(c); } sfx(300); }
+  moves++; render();
+}
+
+function tryAutoMove(from){
+  // Try moving single top card to any foundation first
+  let card = from.type==='waste' ? waste[waste.length-1] : cols[from.c][from.i];
+  if(!card) return false;
+  const isSingle = from.type==='waste' || from.i === cols[from.c].length-1;
+  if(isSingle){
+    for(let f=0;f<4;f++){
+      if(canToFound(card, f)){
+        if(from.type==='waste') waste.pop();
+        else { cols[from.c].pop(); if(cols[from.c].length) cols[from.c][cols[from.c].length-1].up=true; }
+        found[f].push(card); score+=15; moves++; sfx(680,0.08);
+        checkWin(); render(); return true;
+      }
+    }
+  }
+  return false;
+}
+
+function moveSelTo(dest){
+  if(!sel) return;
+  let moving = sel.type==='waste' ? [waste[waste.length-1]] : cols[sel.c].slice(sel.i);
+  if(!moving.length) { sel=null; render(); return; }
+  const lead = moving[0];
+
+  if(dest.type==='found' && moving.length===1 && canToFound(lead, dest.f)){
+    if(sel.type==='waste') waste.pop();
+    else { cols[sel.c].splice(sel.i); if(cols[sel.c].length) cols[sel.c][cols[sel.c].length-1].up=true; }
+    found[dest.f].push(lead); score+=15; moves++; sfx(680,0.08);
+  } else if(dest.type==='col' && canToCol(lead, dest.c)){
+    if(sel.type==='waste') waste.pop();
+    else { cols[sel.c].splice(sel.i); if(cols[sel.c].length) cols[sel.c][cols[sel.c].length-1].up=true; }
+    cols[dest.c].push(...moving); score+=5; moves++; sfx(500,0.06);
+  }
+  sel=null; checkWin(); render();
+}
+
+function checkWin(){
+  if(found.every(f=>f.length===13)){
+    document.getElementById('winMsg').textContent = `Skor: ${score} · Hamle: ${moves}`;
+    document.getElementById('overOverlay').classList.remove('hidden');
+    sfx(880,0.2,0.09);
+  }
+}
+
+function makeCardEl(c, topPx, isSel){
+  const d=document.createElement('div');
+  d.className='card-el' + (c.up ? (isRed(c.s)?' red':'') : ' back') + (isSel?' sel':'');
+  d.style.top = topPx + 'px';
+  if(c.up) d.innerHTML = `<div>${RANKS[c.r]}${SUITS[c.s]}</div><div class="card-mid">${SUITS[c.s]}</div>`;
+  return d;
+}
+
+function render(){
+  document.getElementById('scoreVal').textContent=score;
+  document.getElementById('moveVal').textContent=moves;
+  const top=document.getElementById('topRow'); top.innerHTML='';
+
+  // Stock
+  const sEl=document.createElement('div'); sEl.className='pile';
+  if(stock.length){ const b=makeCardEl({up:false},0,false); sEl.appendChild(b); }
+  else { sEl.style.display='flex'; sEl.style.alignItems='center'; sEl.style.justifyContent='center'; sEl.textContent='↺'; }
+  sEl.addEventListener('click', drawStock); top.appendChild(sEl);
+
+  // Waste
+  const wEl=document.createElement('div'); wEl.className='pile';
+  if(waste.length){
+    const c=waste[waste.length-1], isSel=sel && sel.type==='waste';
+    const ce=makeCardEl(c,0,isSel);
+    ce.addEventListener('click', e=>{
+      e.stopPropagation();
+      if(isSel){ sel=null; render(); return; }
+      if(!tryAutoMove({type:'waste'})){ sel={type:'waste'}; sfx(460,0.04); render(); }
+    });
+    wEl.appendChild(ce);
+  }
+  top.appendChild(wEl);
+
+  // Spacer
+  top.appendChild(document.createElement('div'));
+
+  // 4 Foundations
+  for(let f=0;f<4;f++){
+    const fEl=document.createElement('div'); fEl.className='pile found';
+    if(found[f].length){ fEl.appendChild(makeCardEl(found[f][found[f].length-1],0,false)); }
+    else fEl.textContent = SUITS[f];
+    fEl.addEventListener('click', ()=>moveSelTo({type:'found', f}));
+    top.appendChild(fEl);
+  }
+
+  // 7 Tableau columns
+  const tab=document.getElementById('tableau'); tab.innerHTML='';
+  const step = window.innerWidth < 520 ? 18 : 24;
+  for(let c=0;c<7;c++){
+    const colEl=document.createElement('div'); colEl.className='pile';
+    colEl.addEventListener('click', ()=>moveSelTo({type:'col', c}));
+    cols[c].forEach((card, i)=>{
+      const isSel = sel && sel.type==='col' && sel.c===c && i>=sel.i;
+      const ce = makeCardEl(card, i*step, isSel);
+      ce.style.zIndex = i+1;
+      ce.addEventListener('click', e=>{
+        e.stopPropagation();
+        if(!card.up) return;
+        if(sel){
+          if(sel.type==='col' && sel.c===c && sel.i===i){ sel=null; render(); }
+          else moveSelTo({type:'col', c});
+        } else {
+          if(!tryAutoMove({type:'col', c, i})){ sel={type:'col', c, i}; sfx(460,0.04); render(); }
+        }
+      });
+      colEl.appendChild(ce);
+    });
+    tab.appendChild(colEl);
+  }
+}
+
+document.getElementById('startBtn').addEventListener('click',()=>{document.getElementById('startOverlay').classList.add('hidden');deal();});
+document.getElementById('retryBtn').addEventListener('click',()=>{document.getElementById('overOverlay').classList.add('hidden');deal();});
+document.getElementById('newBtn').addEventListener('click',deal);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+deal();
+</script>
+</body>
+</html>

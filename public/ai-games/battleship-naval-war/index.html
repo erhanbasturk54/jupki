@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Battleship Naval War</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg { -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; -webkit-user-drag:none !important; -webkit-tap-highlight-color:transparent !important; box-sizing:border-box; }
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:radial-gradient(circle at top,#0c4a6e,#082f49); font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:manipulation; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button * { pointer-events:none !important; }
+.hud { position:fixed; top:10px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill { background:rgba(8,32,52,0.88); border:1px solid rgba(56,189,248,0.5); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { background:rgba(8,32,52,0.9); border:1px solid rgba(56,189,248,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+
+.boards { display:flex; gap:18px; align-items:center; justify-content:center; flex-wrap:wrap; margin-top:40px; padding:0 10px; }
+.b-box { text-align:center; }
+.b-title { font-size:12px; font-weight:900; color:#7dd3fc; margin-bottom:6px; letter-spacing:0.6px; }
+.grid { display:grid; grid-template-columns:repeat(8,1fr); gap:3px; padding:6px; border-radius:12px; background:rgba(2,18,32,0.75); border:2px solid rgba(56,189,248,0.45); }
+.cell { width:clamp(24px,4.5vmin,36px); height:clamp(24px,4.5vmin,36px); border-radius:5px; background:rgba(14,116,144,0.38); border:1px solid rgba(56,189,248,0.22); display:flex; align-items:center; justify-content:center; font-size:clamp(13px,2.5vmin,18px); cursor:pointer; }
+.cell.ship { background:#475569; border-color:#94a3b8; }
+.cell.hit { background:#dc2626 !important; border-color:#fca5a5; }
+.cell.miss { background:#0f172a !important; color:#64748b; }
+.status { margin-top:10px; font-size:14px; font-weight:800; color:#fde047; background:rgba(8,32,52,0.82); padding:6px 16px; border-radius:999px; border:1px solid rgba(250,204,21,0.4); }
+
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:8px; right:10px; } .pill { font-size:11px; padding:5px 8px; } .boards { gap:10px; margin-top:46px; } .cell { width:28px; height:28px; } }
+.overlay { position:fixed; inset:0; background:rgba(5,22,38,0.9); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#0c4a6e,#082038); border:1px solid rgba(56,189,248,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid rgba(56,189,248,0.45); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#38bdf8,#fb923c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#e0f2fe; font-size:14px; line-height:1.45; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#0284c7,#ef4444); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">🎯 Düşman Kalan: <span id="eLeft">14</span></div>
+    <div class="pill">🚢 Filon: <span id="pLeft">14</span></div>
+  </div>
+  <div class="hud-right">
+    <button class="icon-btn" id="newBtn" type="button">🔄 Yeni</button>
+    <button class="icon-btn" id="muteBtn" type="button">🔊</button>
+  </div>
+</div>
+<div class="boards">
+  <div class="b-box"><div class="b-title">🎯 DÜŞMAN RADARI (ATEŞ ET)</div><div class="grid" id="eGrid"></div></div>
+  <div class="b-box"><div class="b-title">🛡️ SENİN FİLON</div><div class="grid" id="pGrid"></div></div>
+</div>
+<div class="status" id="statusBar">Düşman radarından bir koordinata ateş et!</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">AMİRAL BATTI STRATEJİ</div>
+    <h1>BATTLESHIP NAVAL WAR</h1>
+    <p class="sub">Klasik Amiral Battı! 5 gemilik düşman filosunu radar haritasında bul, akıllı düşman donanmasından önce tüm gemileri batır!</p>
+    <button class="play-btn" id="startBtn" type="button">⚓ SAVAŞA BAŞLA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">DENİZ SAVAŞI SONUCU</div>
+    <h1 id="resTitle">ZAFER!</h1>
+    <p class="sub" id="resSub">Düşman donanmasını tamamen batırdın!</p>
+    <button class="play-btn" id="retryBtn" type="button">🔄 YENİ SAVAŞ</button>
+  </div>
+</div>
+<script>
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.1,t='sawtooth',v=0.07){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const N=8, SHIPS=[4,3,3,2,2];
+let pBoard=[], eBoard=[], playing=false, lock=false, aiTargets=[];
+
+function randomFleet(){
+  const b = Array.from({length:N},()=>Array.from({length:N},()=>({ship:false,hit:false,miss:false})));
+  for(const len of SHIPS){
+    let placed=false;
+    while(!placed){
+      const horiz=Math.random()<0.5, r=Math.floor(Math.random()*N), c=Math.floor(Math.random()*N);
+      if(horiz && c+len>N) continue;
+      if(!horiz && r+len>N) continue;
+      let ok=true;
+      for(let k=0;k<len;k++) if(b[horiz?r:r+k][horiz?c+k:c].ship) ok=false;
+      if(ok){ for(let k=0;k<len;k++) b[horiz?r:r+k][horiz?c+k:c].ship=true; placed=true; }
+    }
+  }
+  return b;
+}
+function countLeft(b){ let n=0; b.forEach(r=>r.forEach(x=>{if(x.ship&&!x.hit)n++;})); return n; }
+
+function fireAtEnemy(r, c){
+  if(!playing || lock) return;
+  const cell = eBoard[r][c]; if(cell.hit || cell.miss) return;
+  if(cell.ship){
+    cell.hit=true; sfx(220,0.14,'sawtooth',0.09);
+    document.getElementById('statusBar').textContent='🔥 İSABET! Tekrar ateş et!';
+    render();
+    if(countLeft(eBoard)===0){ endGame(true); return; }
+  } else {
+    cell.miss=true; sfx(420,0.06,'sine',0.05);
+    document.getElementById('statusBar').textContent='💦 Karavana! Düşman ateş ediyor...';
+    lock=true; render();
+    setTimeout(aiTurn, 420);
+  }
+}
+
+function aiTurn(){
+  if(!playing) return;
+  let r=-1, c=-1;
+  while(aiTargets.length){
+    const [tr,tc]=aiTargets.pop();
+    if(pBoard[tr]?.[tc] && !pBoard[tr][tc].hit && !pBoard[tr][tc].miss){ r=tr; c=tc; break; }
+  }
+  if(r<0){
+    const open=[];
+    for(let i=0;i<N;i++) for(let j=0;j<N;j++) if(!pBoard[i][j].hit && !pBoard[i][j].miss) open.push([i,j]);
+    if(!open.length) return;
+    [r,c]=open[Math.floor(Math.random()*open.length)];
+  }
+  const cell=pBoard[r][c];
+  if(cell.ship){
+    cell.hit=true; sfx(160,0.14,'sawtooth',0.08);
+    [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(p=>aiTargets.push(p));
+    render();
+    if(countLeft(pBoard)===0){ endGame(false); return; }
+    setTimeout(aiTurn, 380);
+  } else {
+    cell.miss=true; lock=false;
+    document.getElementById('statusBar').textContent='🎯 Sıra sende! Düşman radarından vur!';
+    render();
+  }
+}
+
+function render(){
+  const eg=document.getElementById('eGrid'), pg=document.getElementById('pGrid');
+  eg.innerHTML=''; pg.innerHTML='';
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const ec=eBoard[r][c], ed=document.createElement('div');
+    ed.className='cell'+(ec.hit?' hit':'')+(ec.miss?' miss':'');
+    ed.textContent = ec.hit ? '💥' : (ec.miss ? '•' : '');
+    ed.addEventListener('click',()=>fireAtEnemy(r,c));
+    eg.appendChild(ed);
+
+    const pc=pBoard[r][c], pd=document.createElement('div');
+    pd.className='cell'+(pc.ship?' ship':'')+(pc.hit?' hit':'')+(pc.miss?' miss':'');
+    pd.textContent = pc.hit ? '💥' : (pc.miss ? '•' : '');
+    pg.appendChild(pd);
+  }
+  document.getElementById('eLeft').textContent=countLeft(eBoard);
+  document.getElementById('pLeft').textContent=countLeft(pBoard);
+}
+
+function startGame(){
+  pBoard=randomFleet(); eBoard=randomFleet(); aiTargets=[]; playing=true; lock=false;
+  document.getElementById('statusBar').textContent='Düşman radarından bir koordinata ateş et!';
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  render(); sfx(440,0.1,'triangle');
+}
+function endGame(won){
+  playing=false;
+  document.getElementById('resTitle').textContent = won ? '🏆 AMİRAL ZAFERİ!' : '💥 FİLON BATTI!';
+  document.getElementById('resSub').textContent = won ? 'Tüm düşman gemilerini başarıyla batırdın!' : 'Düşman filonu ele geçirdi. Rövanşa hazır mısın?';
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+document.getElementById('newBtn').addEventListener('click',startGame);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+pBoard=randomFleet(); eBoard=randomFleet(); render();
+</script>
+</body>
+</html>

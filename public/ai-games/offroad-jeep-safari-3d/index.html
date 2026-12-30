@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Offroad Jeep Safari 3D</title>
+<link rel="icon" href="/favicon.png" />
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg { -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; -webkit-user-drag:none !important; -webkit-tap-highlight-color:transparent !important; box-sizing:border-box; }
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#d97706; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; touch-action:none; }
+.hidden { display:none !important; }
+button, [role="button"] { touch-action:manipulation; }
+button *, .ctrl-btn * { pointer-events:none !important; }
+#gameCanvas { display:block; width:100%; height:100%; touch-action:none; }
+.hud { position:fixed; top:12px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; pointer-events:none; z-index:15; }
+.hud-left, .hud-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill { background:rgba(45,24,10,0.82); border:1px solid rgba(251,191,36,0.5); backdrop-filter:blur(8px); padding:6px 12px; border-radius:999px; font-weight:800; font-size:13px; }
+.icon-btn { pointer-events:auto; background:rgba(45,24,10,0.86); border:1px solid rgba(251,191,36,0.5); color:#fff; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer; }
+.touch-controls { position:fixed; bottom:22px; left:18px; right:18px; display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; z-index:20; }
+.steer-group { display:flex; gap:14px; }
+.ctrl-btn { pointer-events:auto; width:74px; height:74px; border-radius:22px; border:2px solid rgba(254,240,138,0.5); background:rgba(45,24,10,0.78); color:#fff; font-size:24px; font-weight:900; display:flex; flex-direction:column; align-items:center; justify-content:center; touch-action:none; cursor:pointer; }
+.ctrl-gas { width:82px; height:82px; border-radius:50%; font-size:13px; background:radial-gradient(circle at 30% 30%,#f59e0b,#b45309); }
+.ctrl-btn.active { transform:scale(0.92); }
+@media (hover:hover) and (pointer:fine) { .touch-controls { display:none !important; } }
+@media (max-width:767px), (pointer:coarse) and (max-height:480px) { .hud { left:76px; top:10px; right:10px; } .pill { font-size:11px; padding:5px 8px; } }
+.overlay { position:fixed; inset:0; background:rgba(36,18,6,0.88); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:18px; }
+.card { background:linear-gradient(160deg,#45220a,#1f0f04); border:1px solid rgba(251,191,36,0.5); border-radius:24px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+.badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(251,191,36,0.2); color:#fde047; border:1px solid rgba(251,191,36,0.5); margin-bottom:10px; }
+h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient(90deg,#fde047,#fb923c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sub { margin:0 0 18px; color:#fef3c7; font-size:14px; line-height:1.45; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+.stat-box { background:rgba(255,255,255,0.07); border-radius:14px; padding:10px; }
+.stat-lbl { font-size:11px; color:#fde68a; font-weight:700; }
+.stat-val { font-size:22px; font-weight:900; color:#fde047; margin-top:2px; }
+.play-btn { width:100%; padding:15px; border:none; border-radius:16px; background:linear-gradient(135deg,#f59e0b,#16a34a); color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div class="hud">
+  <div class="hud-left">
+    <div class="pill">🚙 Kapı: <span id="scoreVal">0</span></div>
+    <div class="pill">⏱️ <span id="timeVal">45</span>s</div>
+    <div class="pill">🏆 <span id="bestHud">0</span></div>
+  </div>
+  <div class="hud-right"><button class="icon-btn" id="muteBtn" type="button">🔊</button></div>
+</div>
+<div class="touch-controls hidden" id="touchUI">
+  <div class="steer-group">
+    <button class="ctrl-btn" id="leftBtn" type="button"><span>◀</span></button>
+    <button class="ctrl-btn" id="rightBtn" type="button"><span>▶</span></button>
+  </div>
+  <button class="ctrl-btn ctrl-gas" id="gasBtn" type="button"><span>⚡</span><span>4×4</span></button>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">BLENDER 3D SAFARİ 4×4</div>
+    <h1>OFFROAD JEEP SAFARI 3D</h1>
+    <p class="sub">Altın Afrika savanında 4×4 arazi cipini sür! Akasya ağaçları arasından parlayan kontrol noktalarına ulaş ve her kapıda +8 saniye kazan!</p>
+    <button class="play-btn" id="startBtn" type="button">🚙 SAFARİYE BAŞLA</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overOverlay">
+  <div class="card">
+    <div class="badge">SAFARİ SÜRESİ DOLDU</div>
+    <h1>ARAZİ ŞAMPİYONU!</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">KONTROL NOKTASI</div><div class="stat-val" id="finalScore">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">EN YÜKSEK</div><div class="stat-val" id="bestScore">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">🔄 TEKRAR SÜR</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let audioCtx=null, muted=false;
+function sfx(f,d=0.1,t='triangle',v=0.08,ef=null){if(muted)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);if(ef)o.frequency.exponentialRampToValueAtTime(ef,audioCtx.currentTime+d);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch{}}
+
+const canvas=document.getElementById('gameCanvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true; renderer.toneMapping=THREE.ACESFilmicToneMapping;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xf59e0b);
+scene.fog=new THREE.FogExp2(0xfcd34d,0.0065);
+const camera=new THREE.PerspectiveCamera(58,window.innerWidth/window.innerHeight,0.3,260);
+
+scene.add(new THREE.HemisphereLight(0xfef3c7,0x78350f,1.1));
+const sun=new THREE.DirectionalLight(0xfff7ed,2.3); sun.position.set(40,55,25); sun.castShadow=true; scene.add(sun);
+
+const sc=document.createElement('canvas'); sc.width=256; sc.height=256;
+const sctx=sc.getContext('2d'); sctx.fillStyle='#ca8a3e'; sctx.fillRect(0,0,256,256);
+for(let i=0;i<400;i++){sctx.fillStyle=i%3===0?'rgba(120,70,25,0.2)':'rgba(254,240,138,0.16)';sctx.fillRect((i*53)%256,(i*31)%256,14,6);}
+const savTex=new THREE.CanvasTexture(sc); savTex.wrapS=savTex.wrapT=THREE.RepeatWrapping; savTex.repeat.set(22,22);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({map:savTex,roughness:0.92}));
+ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+
+// Golden checkpoint beacon
+const beacon=new THREE.Mesh(
+  new THREE.CylinderGeometry(3.2,3.2,24,20,1,true),
+  new THREE.MeshBasicMaterial({color:0x22c55e,transparent:true,opacity:0.28,side:THREE.DoubleSide})
+);
+scene.add(beacon);
+
+const loader=new GLTFLoader();
+const jeep=new THREE.Group(); scene.add(jeep);
+const fb=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.4,3.6),new THREE.MeshStandardMaterial({color:0xd97706}));
+fb.position.y=0.9; jeep.add(fb);
+loader.load('./models/safari_jeep.glb', g=>{ jeep.remove(fb); g.scene.traverse(o=>{if(o.isMesh)o.castShadow=true;}); jeep.add(g.scene); });
+
+const trees=[];
+loader.load('./models/acacia_tree.glb', g=>{
+  for(let i=0;i<26;i++){
+    const tx=(Math.random()-0.5)*150, tz=(Math.random()-0.5)*150;
+    if(Math.hypot(tx,tz)<14) continue;
+    const c=g.scene.clone(); c.position.set(tx,0,tz); c.scale.setScalar(0.85+Math.random()*0.4);
+    scene.add(c); trees.push({x:tx,z:tz});
+  }
+});
+
+let playing=false, score=0, timeLeft=45, best=Number(localStorage.getItem('jupki_safari3d_best')||0);
+let jx=0, jz=0, jAng=0, jSpd=0, cpX=22, cpZ=-24;
+const keys={}; let tL=false, tR=false, tG=false;
+document.getElementById('bestHud').textContent=best;
+
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp'].includes(e.code))e.preventDefault();});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+function bindB(id,fn){const el=document.getElementById(id);let pid=null;el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});el.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;el.setPointerCapture(pid);el.classList.add('active');fn(true);});const off=e=>{if(e.pointerId!==pid)return;pid=null;el.classList.remove('active');fn(false);};el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);}
+bindB('leftBtn',v=>tL=v); bindB('rightBtn',v=>tR=v); bindB('gasBtn',v=>tG=v);
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
+
+function pickCheckpoint(){
+  cpX = (Math.random()-0.5)*120; cpZ = (Math.random()-0.5)*120;
+  beacon.position.set(cpX, 12, cpZ);
+}
+function startGame(){
+  score=0; timeLeft=45; jx=0; jz=0; jAng=0; jSpd=18; playing=true; pickCheckpoint();
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  document.getElementById('touchUI').classList.remove('hidden');
+  sfx(420,0.12,'triangle',0.08,840);
+}
+function endGame(){
+  playing=false;
+  if(score>best){best=score;localStorage.setItem('jupki_safari3d_best',best);document.getElementById('bestHud').textContent=best;}
+  document.getElementById('finalScore').textContent=score;
+  document.getElementById('bestScore').textContent=best;
+  document.getElementById('touchUI').classList.add('hidden');
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+
+pickCheckpoint();
+let last=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.04,(now-last)/1000); last=now;
+  if(playing){
+    timeLeft -= dt; if(timeLeft<=0){ timeLeft=0; endGame(); }
+    const steer=((keys['ArrowLeft']||keys['KeyA']||tL)?1:0)-((keys['ArrowRight']||keys['KeyD']||tR)?1:0);
+    const boost=(keys['Space']||keys['ShiftLeft']||keys['ArrowUp']||keys['KeyW']||tG);
+    jAng += steer * 2.5 * dt;
+    jSpd += ((boost ? 34 : 22) - jSpd) * Math.min(1, dt*4);
+    jx = Math.max(-90, Math.min(90, jx - Math.sin(jAng)*jSpd*dt));
+    jz = Math.max(-90, Math.min(90, jz - Math.cos(jAng)*jSpd*dt));
+    for(const t of trees){
+      const dx=jx-t.x, dz=jz-t.z, d=Math.hypot(dx,dz);
+      if(d<2.4){ jx=t.x+dx/(d||1)*2.4; jz=t.z+dz/(d||1)*2.4; jSpd*=0.5; }
+    }
+    jeep.position.set(jx, Math.abs(Math.sin(now*0.02))*0.12, jz);
+    jeep.rotation.y = jAng;
+
+    if(Math.hypot(jx-cpX, jz-cpZ) < 4.5){
+      score++; timeLeft = Math.min(60, timeLeft+8);
+      sfx(640,0.14,'sine',0.09,1240); pickCheckpoint();
+    }
+    const cx = jx + Math.sin(jAng)*10.5, cz = jz + Math.cos(jAng)*10.5;
+    camera.position.x += (cx - camera.position.x)*dt*5;
+    camera.position.y += (5.8 - camera.position.y)*dt*5;
+    camera.position.z += (cz - camera.position.z)*dt*5;
+    camera.lookAt(jx - Math.sin(jAng)*8, 1.4, jz - Math.cos(jAng)*8);
+
+    document.getElementById('scoreVal').textContent=score;
+    document.getElementById('timeVal').textContent=Math.ceil(timeLeft);
+  } else {
+    const t=now*0.0006;
+    jeep.position.set(0,0,0); jeep.rotation.y=t;
+    camera.position.set(Math.sin(t)*11, 5.5, Math.cos(t)*11); camera.lookAt(0,1.2,0);
+  }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
