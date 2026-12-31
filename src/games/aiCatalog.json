@@ -1,5 +1,51 @@
 [
   {
+    "id": "jupki-tornado-city-io-3d",
+    "slug": "tornado-city-io-3d",
+    "title": "Tornado City .IO 3D",
+    "categories": [
+      "popular",
+      "io",
+      "action"
+    ],
+    "size": "tile-2x2",
+    "badge": "3D YENİ",
+    "badgeColor": "#0ea5e9",
+    "description": "Tear through a sunlit 3D coastal city as a growing supercell tornado built with Blender 3D models! Swallow traffic cones, trees, cars, skyscrapers, and rival tornadoes in a 90-second .IO storm showdown to reach Category 5.",
+    "descriptionTr": "Blender 3D modellerle hazırlanmış güneşli sahil şehrinde dev bir hortumu yönet! Trafik konileri, ağaçlar, arabalar, gökdelenler ve rakip hortumları yutarak Kategori 5 süper fırtınaya ulaş ve 90 saniyelik .IO arenasında lider ol.",
+    "instructions": "Desktop: Move with Mouse, WASD, or Arrow Keys; hold Space or Shift for Surge Boost. Mobile: Steer with the left 360-degree virtual joystick and hold the right SURGE button for speed bursts.",
+    "instructionsTr": "Bilgisayar: Fare, WASD veya Ok tuşları ile hortumu yönlendir; Boşluk (Space) veya Shift tuşuna basılı tutarak Fırtına Hızı (Surge) kullan. Mobil: Sol taraftaki 360° sanal joystick ile yön ver, sağdaki SURGE tuşuna basılı tutarak hızlan.",
+    "coverUrl": "/ai-games/tornado-city-io-3d/cover.jpg",
+    "bannerUrl": "/ai-games/tornado-city-io-3d/cover.jpg",
+    "embedUrl": "/ai-games/tornado-city-io-3d/index.html",
+    "orientation": "all",
+    "provider": "Jupki Stüdyo",
+    "kind": "studio"
+  },
+  {
+    "id": "jupki-cyber-drift-duel-2p",
+    "slug": "cyber-drift-duel-2p",
+    "title": "Cyber Drift Duel 2P 3D",
+    "categories": [
+      "popular",
+      "two-player",
+      "racing"
+    ],
+    "size": "tile-2x2",
+    "badge": "3D • 2P",
+    "badgeColor": "#ec4899",
+    "description": "Race sleek Blender 3D neon hypercars across a curving twilight cyberpunk circuit! Play solo against smart AI rivals or challenge a friend in real-time 2-Player split-screen duels with drift-recharged nitro and glowing turbo pads.",
+    "descriptionTr": "Blender 3D neon süper arabalarla kıvrımlı siberpunk pistinde drift yap! Tek başına akıllı yapay zekâya karşı yarış ya da aynı cihazda 2 Kişilik bölünmüş ekran düellosunda arkadaşınla kapış, drift yaparak nitro doldur ve turbo rampalarla öne geç.",
+    "instructions": "Desktop 1P: A/D or Left/Right Arrows to steer, S/Down to brake, W/Space/Shift for Nitro. Desktop 2P Split-Screen: Player 1 uses A/D + S + Shift/Space; Player 2 uses Left/Right Arrows + Down + Up/Enter. Mobile: Use Left/Right steer buttons and hold NITRO.",
+    "instructionsTr": "Bilgisayar 1 Kişilik: A/D veya Sol/Sağ Ok ile yön ver, S/Aşağı Ok ile fren yap, W/Boşluk/Shift ile Nitro aç. Bilgisayar 2 Kişilik Bölünmüş Ekran: 1. Oyuncu A/D + S + Shift/Boşluk; 2. Oyuncu Sol/Sağ Ok + Aşağı Ok + Yukarı Ok/Enter. Mobil: Sol/Sağ yön tuşları ve NITRO butonunu kullan.",
+    "coverUrl": "/ai-games/cyber-drift-duel-2p/cover.jpg",
+    "bannerUrl": "/ai-games/cyber-drift-duel-2p/cover.jpg",
+    "embedUrl": "/ai-games/cyber-drift-duel-2p/index.html",
+    "orientation": "all",
+    "provider": "Jupki Stüdyo",
+    "kind": "studio"
+  },
+  {
     "id": "jupki-turbo-drift-rush",
     "slug": "turbo-drift-rush",
     "title": "Turbo Drift Rush 3D",

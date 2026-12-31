@@ -1,6 +1,6 @@
 # Jupki.com
 
-> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 100+ original ad-free racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
+> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 102+ original ad-free racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
 
 - Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES) · https://jupki.com/pt/ (PT-BR) · https://jupki.com/fr/ (FR)
 - Languages: 6 fully indexed localized portals (EN, TR, DE, ES, PT, FR) + 8-language auto-localized UI
@@ -20,6 +20,8 @@
 - [2 Player Games](https://jupki.com/category/two-player/) · [TR](https://jupki.com/tr/category/two-player/) · [DE](https://jupki.com/de/category/two-player/) · [ES](https://jupki.com/es/category/two-player/) · [PT](https://jupki.com/pt/category/two-player/) · [FR](https://jupki.com/fr/category/two-player/): Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.
 
 ## Featured Games (100+ Instant Play)
+- [Tornado City .IO 3D](https://jupki.com/game/tornado-city-io-3d/) ([TR](https://jupki.com/tr/game/tornado-city-io-3d/)): Tear through a sunlit 3D coastal city as a growing supercell tornado built with Blender 3D models! Swallow traffic cones, trees, cars, skyscrapers, an
+- [Cyber Drift Duel 2P 3D](https://jupki.com/game/cyber-drift-duel-2p/) ([TR](https://jupki.com/tr/game/cyber-drift-duel-2p/)): Race sleek Blender 3D neon hypercars across a curving twilight cyberpunk circuit! Play solo against smart AI rivals or challenge a friend in real-time
 - [Turbo Drift Rush 3D](https://jupki.com/game/turbo-drift-rush/) ([TR](https://jupki.com/tr/game/turbo-drift-rush/)): True 3D WebGL coastal highway racing built with Blender 3D models! Carve through traffic on cracked sunset asphalt, pull off near-miss combos, collect
 - [Drive Climb Mad 3D](https://jupki.com/game/drive-climb-mad/) ([TR](https://jupki.com/tr/game/drive-climb-mad/)): Conquer 10 handcrafted off-road physics stages in a giant monster truck! Balance over wooden bridges, steep ramps, and boost pads without flipping ove
 - [Subway Dash Neon 3D](https://jupki.com/game/subway-dash-neon/) ([TR](https://jupki.com/tr/game/subway-dash-neon/)): Sprint across 3 bustling neon city metro tracks! Leap over barriers, slide under beams, dodge incoming trains, and grab Shields and Coin Magnets.
