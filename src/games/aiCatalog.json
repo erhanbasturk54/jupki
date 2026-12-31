@@ -1,5 +1,76 @@
 [
   {
+    "id": "jupki-jetpack-sky-obby-3d",
+    "slug": "jetpack-sky-obby-3d",
+    "title": "Jetpack Sky Obby 3D",
+    "categories": [
+      "popular",
+      "parkour",
+      "action"
+    ],
+    "size": "tile-2x2",
+    "badge": "3D YENİ",
+    "badgeColor": "#38bdf8",
+    "description": "Soar across floating sky islands in a vibrant Blender 3D parkour obby! Leap between moving platforms, dodge spinning laser sweepers, ignite your twin-thruster jetpack boost, collect sky coins, and claim the Royal Golden Crown at the summit.",
+    "descriptionTr": "Blender 3D modellerle hazırlanmış gökyüzü adalarında jetpack ile uç ve parkuru tamamla! Hareketli platformlardan zıpla, dönen lazer engellerinden sıyrıl, ikiz jetpack roketinle süzül ve zirvedeki Altın Tacı kap.",
+    "instructions": "Desktop: WASD or Arrow Keys to run and steer, Space to Jump, hold Shift or E (or hold Space in mid-air) to fire your Jetpack. Mobile: Left virtual joystick to move, right JUMP and JET buttons.",
+    "instructionsTr": "Bilgisayar: WASD veya Ok tuşları ile koş, Boşluk (Space) ile Zıpla, Shift veya E tuşuna (veya havada Space'e) basılı tutarak Jetpack ile uç. Mobil: Sol sanal joystick ile yön ver, sağdaki ZIPLAMA ve JET tuşlarını kullan.",
+    "coverUrl": "/ai-games/jetpack-sky-obby-3d/cover.jpg",
+    "bannerUrl": "/ai-games/jetpack-sky-obby-3d/cover.jpg",
+    "embedUrl": "/ai-games/jetpack-sky-obby-3d/index.html",
+    "orientation": "all",
+    "provider": "Jupki Stüdyo",
+    "kind": "studio"
+  },
+  {
+    "id": "jupki-mech-arena-io-3d",
+    "slug": "mech-arena-io-3d",
+    "title": "Mech Arena .IO 3D",
+    "categories": [
+      "popular",
+      "io",
+      "shooter",
+      "action"
+    ],
+    "size": "tile-2x2",
+    "badge": "3D • .IO",
+    "badgeColor": "#06b6d4",
+    "description": "Pilot an armored Blender 3D battle mech in an electrifying cyber .IO battleground! Smash energy crates to upgrade your mech size and firepower, trigger Turbo Dash shields, and blast rival AI titans off the leaderboard.",
+    "descriptionTr": "Blender 3D zırhlı savaş robotunla siber .IO arenasına çık! Enerji kasalarını parçalayarak robotunu büyüt ve silah gücünü artır, Turbo Atılım ile roketlerden kaç ve rakip mech'leri saf dışı bırakıp lider ol.",
+    "instructions": "Desktop: WASD or Arrow Keys to pilot your mech, Mouse to aim & Left-Click (or Auto-Fire) to shoot twin plasma cannons, Space or Shift for Turbo Dash. Mobile: Left 360° virtual joystick to move and auto-aim, right DASH button.",
+    "instructionsTr": "Bilgisayar: WASD veya Ok tuşlarıyla robotunu yönet, Fare ile nişan alıp Sol Tık (veya otomatik ateş) ile plazma toplarını ateşle, Boşluk veya Shift ile Turbo Atılım yap. Mobil: Sol 360° joystick ile hareket et, sağdaki ATILIM (DASH) tuşunu kullan.",
+    "coverUrl": "/ai-games/mech-arena-io-3d/cover.jpg",
+    "bannerUrl": "/ai-games/mech-arena-io-3d/cover.jpg",
+    "embedUrl": "/ai-games/mech-arena-io-3d/index.html",
+    "orientation": "all",
+    "provider": "Jupki Stüdyo",
+    "kind": "studio"
+  },
+  {
+    "id": "jupki-sumo-bumper-2p-3d",
+    "slug": "sumo-bumper-2p-3d",
+    "title": "Sumo Bumper Arena 2P 3D",
+    "categories": [
+      "popular",
+      "two-player",
+      "action",
+      "arcade"
+    ],
+    "size": "tile-2x2",
+    "badge": "3D • 2P",
+    "badgeColor": "#f43f5e",
+    "description": "Enter a shrinking floating dojo ring in hilarious 3D Sumo Bumper knockouts! Play 1P vs smart AI or challenge a friend in same-device 2P duels—charge Power Slam dashes, grab golden power orbs, and launch rivals out of the ring!",
+    "descriptionTr": "Giderek küçülen yüzen 3D sumo dojosunda rakiplerini ringden aşağı fırlat! Tek başına yapay zekâya karşı oyna ya da aynı cihazda 2 Kişilik düelloda arkadaşınla çarpış, Güç Darbesi (Slam) biriktir ve şampiyon ol.",
+    "instructions": "Desktop 1P: WASD or Arrow Keys to move, Space or Shift for Power Slam dash. Desktop 2P: Player 1 uses WASD + Shift/Space; Player 2 uses Arrow Keys + Enter/Right-Shift. Mobile: Left joystick to steer and right SLAM button.",
+    "instructionsTr": "Bilgisayar 1 Kişilik: WASD veya Ok tuşları ile hareket et, Boşluk veya Shift ile Güç Darbesi (Slam) vur. Bilgisayar 2 Kişilik: 1. Oyuncu WASD + Shift/Boşluk; 2. Oyuncu Ok tuşları + Enter. Mobil: Sol joystick ve sağdaki DARBE (SLAM) butonunu kullan.",
+    "coverUrl": "/ai-games/sumo-bumper-2p-3d/cover.jpg",
+    "bannerUrl": "/ai-games/sumo-bumper-2p-3d/cover.jpg",
+    "embedUrl": "/ai-games/sumo-bumper-2p-3d/index.html",
+    "orientation": "all",
+    "provider": "Jupki Stüdyo",
+    "kind": "studio"
+  },
+  {
     "id": "jupki-tornado-city-io-3d",
     "slug": "tornado-city-io-3d",
     "title": "Tornado City .IO 3D",

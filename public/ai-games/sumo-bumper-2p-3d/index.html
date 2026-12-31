@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<link rel="icon" href="/favicon.png" />
+<title>Sumo Arena 2P 3D</title>
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg {
+  -webkit-user-select: none !important; -moz-user-select: none !important;
+  -ms-user-select: none !important; user-select: none !important;
+  -webkit-touch-callout: none !important; -webkit-user-drag: none !important;
+  -webkit-tap-highlight-color: transparent !important; box-sizing: border-box;
+}
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  background: #38bdf8; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  touch-action: none;
+}
+canvas { display: block; width: 100%; height: 100%; }
+.hidden { display: none !important; }
+button, [role="button"] { touch-action: manipulation; }
+button *, .joy-base *, .slam-btn * { pointer-events: none !important; }
+
+.hud {
+  position: fixed; top: 12px; left: 14px; right: 62px; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; gap: 10px; flex-wrap: wrap;
+}
+.pill {
+  background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(8px);
+  border: 2px solid rgba(250, 204, 21, 0.65); border-radius: 999px;
+  padding: 7px 16px; color: #fff; font-weight: 900; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.pill.red { border-color: #f43f5e; }
+.pill.red .val { color: #fb7185; font-size: 18px; }
+.pill.blue { border-color: #38bdf8; }
+.pill.blue .val { color: #38bdf8; font-size: 18px; }
+.pill.round .val { color: #fde047; }
+
+.banner {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  z-index: 28; pointer-events: none; font-size: 38px; font-weight: 900;
+  color: #fde047; text-shadow: 0 6px 24px rgba(0,0,0,0.65);
+  transition: opacity 0.25s; opacity: 0;
+}
+.banner.show { opacity: 1; }
+
+.mute-btn {
+  position: fixed; top: 12px; right: 14px; z-index: 25;
+  width: 38px; height: 38px; border-radius: 999px; cursor: pointer;
+  background: rgba(15, 23, 42, 0.78); border: 1.5px solid rgba(255,255,255,0.25);
+  color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center;
+}
+
+.overlay {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 42%, rgba(251,113,133,0.3), rgba(15,23,42,0.84));
+  backdrop-filter: blur(6px); padding: 20px;
+}
+.card {
+  background: linear-gradient(160deg, rgba(24, 19, 44, 0.96), rgba(12, 10, 26, 0.98));
+  border: 2px solid rgba(250, 204, 21, 0.65); border-radius: 26px;
+  padding: 28px 30px; max-width: 400px; width: 100%; text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); color: #f8fafc;
+}
+.badge {
+  display: inline-block; padding: 4px 12px; border-radius: 999px;
+  background: linear-gradient(90deg, #f43f5e, #38bdf8); color: #fff;
+  font-weight: 900; font-size: 11px; letter-spacing: 1px; margin-bottom: 10px;
+}
+.title {
+  margin: 0 0 16px; font-size: 30px; font-weight: 900; line-height: 1.1;
+  background: linear-gradient(180deg, #ffffff, #fde047);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.mode-btn {
+  padding: 12px 10px; border-radius: 14px; cursor: pointer; font-weight: 900; font-size: 14px;
+  background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.18); color: #cbd5e1;
+}
+.mode-btn.sel {
+  background: rgba(250, 204, 21, 0.22); border-color: #fde047; color: #fff;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+}
+.play-btn {
+  width: 100%; padding: 15px 22px; border: none; border-radius: 16px; cursor: pointer;
+  background: linear-gradient(135deg, #f43f5e, #f59e0b); color: #fff;
+  font-size: 18px; font-weight: 900; letter-spacing: 0.6px;
+  box-shadow: 0 10px 26px rgba(244, 63, 94, 0.45);
+}
+.play-btn:active { transform: scale(0.96); }
+
+/* Mobile 360 Virtual Joystick + Dash Slam */
+.joy-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+.joy-base {
+  position: fixed; left: 22px; bottom: 26px; width: 126px; height: 126px;
+  border-radius: 50%; pointer-events: auto; touch-action: none;
+  background: radial-gradient(circle, rgba(244,63,94,0.2), rgba(15,23,42,0.58));
+  border: 2.5px solid rgba(251, 113, 133, 0.7);
+  display: flex; align-items: center; justify-content: center;
+}
+.joy-knob {
+  width: 54px; height: 54px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fecdd3, #e11d48);
+  border: 2.5px solid #fff;
+}
+.slam-btn {
+  position: fixed; right: 24px; bottom: 38px; width: 90px; height: 90px;
+  border-radius: 50%; pointer-events: auto; touch-action: none; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #fde047, #f97316);
+  border: 3px solid #fff; color: #1c1917; font-weight: 900; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 24px rgba(249, 115, 22, 0.55);
+}
+.slam-btn.active { transform: scale(0.92); filter: brightness(1.2); }
+
+@media (hover: hover) and (pointer: fine) {
+  .joy-wrap { display: none !important; }
+}
+@media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+  .hud { left: 76px; right: 56px; justify-content: flex-start; }
+  .pill { padding: 5px 10px; font-size: 11px; }
+  .pill .val { font-size: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="pill red"><span>P1 RED</span><span class="val" id="s1Val">0</span></div>
+  <div class="pill round"><span>ROUND</span><span class="val" id="rVal">1/5</span></div>
+  <div class="pill blue"><span id="p2Name">AI BLUE</span><span class="val" id="s2Val">0</span></div>
+</div>
+<div class="banner" id="bannerEl">RING OUT!</div>
+<button class="mute-btn" id="muteBtn" aria-label="Sound">🔊</button>
+
+<div class="joy-wrap">
+  <div class="joy-base" id="joyBase"><div class="joy-knob" id="joyKnob"></div></div>
+  <button class="slam-btn" id="slamBtn" type="button">SLAM</button>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">3D WEBGL · 1P &amp; 2P KNOCKOUT</div>
+    <h1 class="title">SUMO ARENA 2P 3D</h1>
+    <div class="mode-row">
+      <button class="mode-btn sel" id="mode1p" type="button">1P VS AI</button>
+      <button class="mode-btn" id="mode2p" type="button">2P DUEL</button>
+    </div>
+    <button class="play-btn" id="playBtn" type="button">FIGHT!</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="card">
+    <div class="badge">CHAMPION CROWNED</div>
+    <h1 class="title" id="endTitle">RED WINS!</h1>
+    <button class="play-btn" id="retryBtn" type="button">REMATCH</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+import {
+  setupCinemaRenderer,
+  addAtmosphericSky,
+  addGlobalIllumination,
+  createNormalMap,
+  createContactAO,
+  createBloomSprite,
+  createParticleSystem,
+  createScreenShake,
+  enableShadowsOnModel,
+} from '../shared/aaa_fx.js';
+
+['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach((ev) => {
+  window.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+});
+
+let audioCtx = null, muted = false;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playThud(freq = 160, dur = 0.18, type = 'triangle', vol = 0.18, slide = 0.5) {
+  if (muted) return;
+  try {
+    initAudio();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(Math.max(35, freq * slide), audioCtx.currentTime + dur);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+setupCinemaRenderer(renderer, 1.18);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 360);
+camera.position.set(0, 17.5, 19.5);
+camera.lookAt(0, 0.5, 0);
+
+addAtmosphericSky(scene, {
+  zenith: 0x0284c7,
+  horizon: 0xfbcfe8,
+  sunColor: 0xfffbeb,
+  fogColor: 0xf9d8eb,
+  fogDensity: 0.0045,
+});
+addGlobalIllumination(scene, {
+  sky: 0xfff1f2,
+  ground: 0x92400e,
+  hemiIntensity: 1.35,
+  sunColor: 0xfff7d6,
+  sunIntensity: 2.35,
+  sunPos: [20, 42, 22],
+  shadowExtent: 34,
+  bounceColor: 0xf472b6,
+  bounceIntensity: 0.6,
+});
+
+const particles = createParticleSystem(scene, 240, 0.78);
+const shake = createScreenShake();
+
+// Floating Wooden Sumo Dojo Ring
+const BASE_RING_R = 11.2;
+let ringR = BASE_RING_R;
+
+function makeDojoTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 256);
+  g.addColorStop(0, '#f3d5a5'); g.addColorStop(0.82, '#d9a45b'); g.addColorStop(1, '#92400e');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(256, 256, 212, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(216, 178, 18, 156); ctx.fillRect(278, 178, 18, 156);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const ringGroup = new THREE.Group();
+const dojoDisc = new THREE.Mesh(
+  new THREE.CylinderGeometry(BASE_RING_R, BASE_RING_R + 0.6, 2.2, 48),
+  new THREE.MeshStandardMaterial({
+    map: makeDojoTex(),
+    normalMap: createNormalMap('stone', 6),
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    roughness: 0.55, metalness: 0.08,
+  })
+);
+dojoDisc.position.y = -1.1; dojoDisc.receiveShadow = true;
+ringGroup.add(dojoDisc);
+
+const dangerRim = new THREE.Mesh(
+  new THREE.TorusGeometry(BASE_RING_R - 0.15, 0.24, 12, 64),
+  new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xef4444, emissiveIntensity: 2.0 })
+);
+dangerRim.rotation.x = Math.PI / 2; dangerRim.position.y = 0.08;
+ringGroup.add(dangerRim);
+scene.add(ringGroup);
+
+// Cherry Blossom Pink Sky Clouds below ring
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffe4e6, roughness: 0.85 });
+for (let i = 0; i < 18; i++) {
+  const a = (i / 18) * Math.PI * 2, r = 18 + Math.random() * 24;
+  const cm = new THREE.Mesh(new THREE.SphereGeometry(3.5 + Math.random() * 3, 10, 8), cloudMat);
+  cm.scale.set(1.6, 0.55, 1.2);
+  cm.position.set(Math.cos(a) * r, -5 - Math.random() * 6, Math.sin(a) * r);
+  scene.add(cm);
+}
+
+const loader = new GLTFLoader();
+const assets = { red: null, blue: null, post: null };
+async function loadModel(u) {
+  return new Promise((res) => loader.load(u, (g) => { enableShadowsOnModel(g.scene); res(g.scene); }, undefined, () => res(null)));
+}
+
+function createFighter(isRed) {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  const tpl = isRed ? assets.red : assets.blue;
+  if (tpl) {
+    const c = tpl.clone(true);
+    c.rotation.y = Math.PI;
+    body.add(c);
+  } else {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), new THREE.MeshStandardMaterial({ color: isRed ? 0xf43f5e : 0x38bdf8 }));
+    s.position.y = 1.1; body.add(s);
+  }
+  root.add(body);
+  const ao = createContactAO(1.5, 0.5);
+  root.add(ao);
+  const aura = createBloomSprite(isRed ? '#fb7185' : '#38bdf8', 3.4);
+  aura.position.y = 1.3; aura.visible = false; root.add(aura);
+  scene.add(root);
+
+  return {
+    isRed, root, body, ao, aura,
+    x: isRed ? -4.5 : 4.5, y: 0, z: 0,
+    vx: 0, vy: 0, vz: 0, facing: isRed ? Math.PI / 2 : -Math.PI / 2,
+    scale: 1.0, mass: 1.0, slamCd: 0, slamActive: 0, squash: 0,
+    giantTimer: 0, fallen: false,
+  };
+}
+
+let mode2P = false, state = 'start';
+let f1 = null, f2 = null;
+let s1 = 0, s2 = 0, round = 1, roundTimer = 0, roundPause = 0;
+let powerOrb = null, orbTimer = 4;
+
+const keys = new Set();
+let joyVec = { x: 0, y: 0, active: false };
+let slam1Queued = false, slam2Queued = false;
+
+window.addEventListener('keydown', (e) => {
+  if ((e.code === 'Space' || e.code === 'ShiftLeft') && !keys.has(e.code)) slam1Queued = true;
+  if ((e.code === 'Enter' || e.code === 'ShiftRight') && !keys.has(e.code)) slam2Queued = true;
+  keys.add(e.code);
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+let joyPid = null;
+const updateJoy = (x0, y0) => {
+  const r = joyBase.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, maxR = r.width * 0.36;
+  let dx = x0 - cx, dy = y0 - cy;
+  const d = Math.hypot(dx, dy);
+  if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyVec.x = dx / maxR; joyVec.y = dy / maxR; joyVec.active = true;
+};
+joyBase.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+joyBase.addEventListener('pointerdown', (e) => { e.preventDefault(); joyPid = e.pointerId; try { joyBase.setPointerCapture(e.pointerId); } catch {} updateJoy(e.clientX, e.clientY); });
+joyBase.addEventListener('pointermove', (e) => { if (e.pointerId !== joyPid) return; e.preventDefault(); updateJoy(e.clientX, e.clientY); });
+const relJoy = (e) => { if (e.pointerId !== joyPid) return; joyPid = null; joyVec.x = 0; joyVec.y = 0; joyVec.active = false; joyKnob.style.transform = 'translate(0,0)'; };
+joyBase.addEventListener('pointerup', relJoy); joyBase.addEventListener('pointercancel', relJoy);
+
+const slamBtn = document.getElementById('slamBtn');
+slamBtn.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+slamBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { slamBtn.setPointerCapture(e.pointerId); } catch {} slam1Queued = true; slamBtn.classList.add('active'); });
+const relSlam = () => slamBtn.classList.remove('active');
+slamBtn.addEventListener('pointerup', relSlam); slamBtn.addEventListener('pointercancel', relSlam);
+
+const m1 = document.getElementById('mode1p'), m2 = document.getElementById('mode2p');
+m1.addEventListener('click', () => { mode2P = false; m1.classList.add('sel'); m2.classList.remove('sel'); });
+m2.addEventListener('click', () => { mode2P = true; m2.classList.add('sel'); m1.classList.remove('sel'); });
+document.getElementById('muteBtn').addEventListener('click', () => { muted = !muted; document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊'; });
+document.getElementById('playBtn').addEventListener('click', startMatch);
+document.getElementById('retryBtn').addEventListener('click', startMatch);
+
+function showBanner(text) {
+  const el = document.getElementById('bannerEl');
+  el.textContent = text; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1100);
+}
+
+function resetRound() {
+  ringR = BASE_RING_R;
+  ringGroup.scale.set(1, 1, 1);
+  roundTimer = 0; roundPause = 0;
+  if (powerOrb) { scene.remove(powerOrb.mesh); powerOrb = null; }
+  orbTimer = 4;
+
+  [f1, f2].forEach((f, idx) => {
+    f.x = idx === 0 ? -4.8 : 4.8; f.y = 0; f.z = 0;
+    f.vx = f.vy = f.vz = 0; f.facing = idx === 0 ? Math.PI / 2 : -Math.PI / 2;
+    f.scale = 1.0; f.mass = 1.0; f.giantTimer = 0; f.slamCd = 0; f.slamActive = 0; f.fallen = false;
+  });
+  document.getElementById('s1Val').textContent = s1;
+  document.getElementById('s2Val').textContent = s2;
+  document.getElementById('rVal').textContent = `${round}/5`;
+}
+
+function startMatch() {
+  initAudio();
+  playThud(440, 0.2, 'triangle', 0.16, 1.5);
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+  document.getElementById('p2Name').textContent = mode2P ? 'P2 BLUE' : 'AI BLUE';
+  if (f1) scene.remove(f1.root);
+  if (f2) scene.remove(f2.root);
+  f1 = createFighter(true);
+  f2 = createFighter(false);
+  s1 = 0; s2 = 0; round = 1;
+  resetRound();
+  state = 'playing';
+  showBanner('FIGHT!');
+}
+
+function stepSumo(dt, elapsed) {
+  if (state !== 'playing' || !f1 || !f2) return;
+  if (roundPause > 0) {
+    roundPause -= dt;
+    if (roundPause <= 0) {
+      if (s1 >= 3 || s2 >= 3 || round >= 5) {
+        state = 'end';
+        document.getElementById('endTitle').textContent = s1 >= s2 ? 'P1 RED WINS!' : (mode2P ? 'P2 BLUE WINS!' : 'AI BLUE WINS!');
+        document.getElementById('endOverlay').classList.remove('hidden');
+        playThud(580, 0.45, 'triangle', 0.18, 1.5);
+      } else {
+        round += 1;
+        resetRound();
+        showBanner(`ROUND ${round}`);
+      }
+    }
+    return;
+  }
+
+  // Gradual Sudden-Death Ring Shrink after 10s
+  roundTimer += dt;
+  if (roundTimer > 10) {
+    ringR = Math.max(5.5, BASE_RING_R - (roundTimer - 10) * 0.24);
+    const sc = ringR / BASE_RING_R;
+    ringGroup.scale.set(sc, 1, sc);
+  }
+
+  // Power Orb Spawner (Giant + Super Mass!)
+  if (!powerOrb) {
+    orbTimer -= dt;
+    if (orbTimer <= 0) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * (ringR - 2.5);
+      const m = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.75),
+        new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 2.6 })
+      );
+      m.position.set(Math.cos(a) * r, 1.2, Math.sin(a) * r);
+      m.add(createBloomSprite('#fde047', 3.2));
+      scene.add(m);
+      powerOrb = { mesh: m, x: m.position.x, z: m.position.z };
+    }
+  } else {
+    powerOrb.mesh.rotation.y += dt * 3.5;
+    powerOrb.mesh.position.y = 1.2 + Math.sin(elapsed * 5) * 0.25;
+  }
+
+  // Inputs
+  let p1x = 0, p1z = 0;
+  if (keys.has('KeyA') || (!mode2P && keys.has('ArrowLeft'))) p1x -= 1;
+  if (keys.has('KeyD') || (!mode2P && keys.has('ArrowRight'))) p1x += 1;
+  if (keys.has('KeyW') || (!mode2P && keys.has('ArrowUp'))) p1z -= 1;
+  if (keys.has('KeyS') || (!mode2P && keys.has('ArrowDown'))) p1z += 1;
+  if (p1x === 0 && p1z === 0 && joyVec.active) { p1x = joyVec.x; p1z = joyVec.y; }
+
+  let p2x = 0, p2z = 0;
+  if (mode2P) {
+    if (keys.has('ArrowLeft')) p2x -= 1;
+    if (keys.has('ArrowRight')) p2x += 1;
+    if (keys.has('ArrowUp')) p2z -= 1;
+    if (keys.has('ArrowDown')) p2z += 1;
+  } else {
+    // Smart AI Sumo: pursue power orb or push player toward edge
+    const target = powerOrb && Math.hypot(powerOrb.x - f2.x, powerOrb.z - f2.z) < 7 ? powerOrb : f1;
+    const dx = target.x - f2.x, dz = target.z - f2.z;
+    const d = Math.hypot(dx, dz) || 1;
+    // Stay away from falling off edge
+    const distC = Math.hypot(f2.x, f2.z);
+    if (distC > ringR - 2.2) { p2x = -f2.x / distC; p2z = -f2.z / distC; }
+    else { p2x = dx / d; p2z = dz / d; }
+    if (d < 5.5 && f2.slamCd <= 0 && Math.random() < 0.04) slam2Queued = true;
+  }
+
+  const updateFighter = (f, ix, iz, wantSlam) => {
+    const im = Math.hypot(ix, iz); if (im > 1) { ix /= im; iz /= im; }
+    f.slamCd = Math.max(0, f.slamCd - dt);
+    f.slamActive = Math.max(0, f.slamActive - dt);
+    if (f.giantTimer > 0) {
+      f.giantTimer -= dt;
+      f.scale = 1.38; f.mass = 1.65; f.aura.visible = true;
+    } else {
+      f.scale += (1.0 - f.scale) * Math.min(1, dt * 6);
+      f.mass = 1.0; f.aura.visible = f.slamActive > 0;
+    }
+
+    if (!f.fallen) {
+      if (im > 0.1) f.facing = Math.atan2(ix, iz);
+      if (wantSlam && f.slamCd <= 0) {
+        const a = im > 0.1 ? Math.atan2(ix, iz) : f.facing;
+        f.vx += Math.sin(a) * 19; f.vz += Math.cos(a) * 19;
+        f.slamCd = 1.45; f.slamActive = 0.35; f.squash = 1.0;
+        particles.emit(f.x, 0.8, f.z, f.isRed ? 0xf43f5e : 0x38bdf8, 12, 9);
+        playThud(280, 0.16, 'triangle', 0.15, 1.6);
+      }
+      const accel = 26 / f.mass;
+      f.vx += ix * accel * dt;
+      f.vz += iz * accel * dt;
+      const drag = Math.pow(0.06, dt);
+      f.vx *= drag; f.vz *= drag;
+    } else {
+      f.vy -= 30 * dt;
+      f.y += f.vy * dt;
+    }
+
+    f.x += f.vx * dt; f.z += f.vz * dt;
+
+    // Power Orb Pickup
+    if (powerOrb && !f.fallen && Math.hypot(f.x - powerOrb.x, f.z - powerOrb.z) < 2.1 * f.scale) {
+      f.giantTimer = 6.5; f.squash = 1.2;
+      particles.emit(powerOrb.x, 1.2, powerOrb.z, 0xfde047, 22, 12);
+      playThud(620, 0.25, 'triangle', 0.18, 1.6);
+      scene.remove(powerOrb.mesh); powerOrb = null; orbTimer = 7;
+    }
+
+    // Ring Out Check
+    if (!f.fallen && Math.hypot(f.x, f.z) > ringR + 0.35) {
+      f.fallen = true; f.vy = -2;
+      shake.add(0.55);
+      playThud(140, 0.32, 'sawtooth', 0.18, 0.4);
+      if (f === f1) { s2 += 1; showBanner(mode2P ? 'P2 SCORES!' : 'AI SCORES!'); }
+      else { s1 += 1; showBanner('P1 SCORES!'); }
+      document.getElementById('s1Val').textContent = s1;
+      document.getElementById('s2Val').textContent = s2;
+      roundPause = 1.4;
+    }
+
+    // Visuals (Squash & Stretch)
+    f.squash = Math.max(0, f.squash - dt * 5);
+    const sx = f.scale * (1 + f.squash * 0.22);
+    const sy = f.scale * (1 - f.squash * 0.15);
+    f.body.scale.set(sx, sy, sx);
+    f.body.rotation.y = f.facing;
+    f.root.position.set(f.x, f.y, f.z);
+    f.ao.visible = !f.fallen;
+  };
+
+  updateFighter(f1, p1x, p1z, slam1Queued);
+  updateFighter(f2, p2x, p2z, slam2Queued);
+  slam1Queued = slam2Queued = false;
+
+  // Belly-to-Belly Sumo Impulse Collision!
+  if (!f1.fallen && !f2.fallen) {
+    const dx = f2.x - f1.x, dz = f2.z - f1.z;
+    const d = Math.hypot(dx, dz) || 0.01;
+    const minDist = (f1.scale + f2.scale) * 1.38;
+    if (d < minDist) {
+      const nx = dx / d, nz = dz / d;
+      const overlap = minDist - d;
+      f1.x -= nx * overlap * 0.5; f1.z -= nz * overlap * 0.5;
+      f2.x += nx * overlap * 0.5; f2.z += nz * overlap * 0.5;
+
+      const f1Boost = f1.slamActive > 0 ? 1.85 : 1.0;
+      const f2Boost = f2.slamActive > 0 ? 1.85 : 1.0;
+      const baseImp = 15.5;
+      f1.vx -= nx * (baseImp * f2Boost * f2.mass / f1.mass);
+      f1.vz -= nz * (baseImp * f2Boost * f2.mass / f1.mass);
+      f2.vx += nx * (baseImp * f1Boost * f1.mass / f2.mass);
+      f2.vz += nz * (baseImp * f1Boost * f1.mass / f2.mass);
+
+      f1.squash = f2.squash = 1.1;
+      particles.emit((f1.x + f2.x) * 0.5, 1.3, (f1.z + f2.z) * 0.5, 0xfde047, 18, 12);
+      shake.add(0.45);
+      playThud(145, 0.18, 'triangle', 0.2, 0.65);
+    }
+  }
+
+  shake.apply(camera, dt);
+  camera.position.lerp(new THREE.Vector3(0, 17.5, 19.5), Math.min(1, dt * 6));
+  camera.lookAt(0, 0.5, 0);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let lastTs = performance.now();
+function animate(ts) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+  lastTs = ts;
+  const elapsed = ts * 0.001;
+  if (state === 'start') {
+    camera.position.set(Math.sin(elapsed * 0.35) * 19, 15, Math.cos(elapsed * 0.35) * 19);
+    camera.lookAt(0, 0.8, 0);
+  } else {
+    stepSumo(dt, elapsed);
+  }
+  particles.update(dt, 12);
+  renderer.render(scene, camera);
+}
+
+(async () => {
+  const [red, blue, post] = await Promise.all([
+    loadModel('./models/sumo_red.glb'),
+    loadModel('./models/sumo_blue.glb'),
+    loadModel('./models/sumo_post.glb'),
+  ]);
+  assets.red = red; assets.blue = blue; assets.post = post;
+  if (post) {
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const p = post.clone(true);
+      p.position.set(Math.cos(a) * (BASE_RING_R + 0.6), -0.4, Math.sin(a) * (BASE_RING_R + 0.6));
+      ringGroup.add(p);
+    }
+  }
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

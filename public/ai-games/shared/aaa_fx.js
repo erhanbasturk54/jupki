@@ -5,7 +5,64 @@
 // Squash & Stretch, Gravity Scale, Coyote Time, Collision
 import * as THREE from './three.module.min.js';
 
+let _lastRenderer = null;
+
+// Procedural HDR Studio IBL Environment Map (gives realistic automotive paint, chrome, & glass reflections!)
+export function applyStudioEnvironment(renderer, scene, opts = {}) {
+  if (!renderer || !scene || scene.environment) return null;
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const envScene = new THREE.Scene();
+
+    // Balanced studio sky/ground dome gradient for rich, non-washed metallic & clearcoat reflections
+    const skyCol = new THREE.Color(opts.sky ?? 0x7cb8e8);
+    const gndCol = new THREE.Color(opts.ground ?? 0x161c26);
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(28, 24, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: { uSky: { value: skyCol }, uGnd: { value: gndCol } },
+        vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+        fragmentShader: `uniform vec3 uSky; uniform vec3 uGnd; varying vec3 vP;
+          void main(){
+            float h = clamp(vP.y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 c = mix(uGnd * 0.65, uSky * 0.92, smoothstep(0.36, 0.76, h));
+            float horizon = exp(-abs(vP.y) * 11.0) * 0.42;
+            gl_FragColor = vec4(c + vec3(horizon), 1.0);
+          }`
+      })
+    );
+    envScene.add(dome);
+
+    // Crisp automotive studio softbox strips & warm key sun highlight (high-contrast glossy paint reflections!)
+    const addPanel = (pos, rot, scale, colorHex, mult = 1.8) => {
+      const col = new THREE.Color(colorHex).multiplyScalar(mult);
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(scale[0], scale[1]),
+        new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })
+      );
+      m.position.set(pos[0], pos[1], pos[2]);
+      m.rotation.set(rot[0], rot[1], rot[2]);
+      envScene.add(m);
+    };
+    addPanel([0, 15, 0],     [Math.PI / 2, 0, 0],  [14, 3.2], 0xffffff, 2.1);
+    addPanel([13, 10, 11],   [0.5, -0.7, 0],       [6, 4.5],  0xfff4d6, 2.4);
+    addPanel([-14, 8, -10],  [-0.4, 0.8, 0],       [8, 3.5],  0x60a5fa, 1.5);
+    addPanel([0, 3, -16],    [0, 0, 0],            [12, 1.8], 0xbae6fd, 1.2);
+
+    const rt = pmrem.fromScene(envScene, 0.03);
+    scene.environment = rt.texture;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = opts.envIntensity ?? 0.68;
+    pmrem.dispose();
+    return rt;
+  } catch (e) {
+    return null;
+  }
+}
+
 export function setupCinemaRenderer(renderer, exposure = 1.15) {
+  _lastRenderer = renderer;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -90,6 +147,10 @@ export function addGlobalIllumination(scene, opts = {}) {
   const bounce = new THREE.DirectionalLight(opts.bounceColor ?? 0x60a5fa, opts.bounceIntensity ?? 0.55);
   bounce.position.set(-sp[0], 10, -sp[2]);
   scene.add(bounce);
+
+  if (_lastRenderer && !scene.environment) {
+    applyStudioEnvironment(_lastRenderer, scene, { sky: opts.sky, ground: opts.ground });
+  }
 
   return { hemi, sun, bounce };
 }
@@ -298,6 +359,17 @@ export function createScreenShake() {
 
 export function enableShadowsOnModel(root) {
   root.traverse(obj => {
-    if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+    if (obj.isMesh) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m && (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) {
+          if (typeof m.envMapIntensity === 'number') {
+            m.envMapIntensity = Math.max(m.envMapIntensity, (m.metalness > 0.35 || m.roughness < 0.25) ? 1.45 : 1.15);
+          }
+        }
+      }
+    }
   });
 }

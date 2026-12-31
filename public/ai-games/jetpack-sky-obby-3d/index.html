@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<link rel="icon" href="/favicon.png" />
+<title>Jetpack Sky Obby 3D</title>
+<style>
+*, *::before, *::after, html, body, button, span, div, canvas, svg {
+  -webkit-user-select: none !important; -moz-user-select: none !important;
+  -ms-user-select: none !important; user-select: none !important;
+  -webkit-touch-callout: none !important; -webkit-user-drag: none !important;
+  -webkit-tap-highlight-color: transparent !important; box-sizing: border-box;
+}
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  background: #0ea5e9; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  touch-action: none;
+}
+canvas { display: block; width: 100%; height: 100%; }
+.hidden { display: none !important; }
+button, [role="button"] { touch-action: manipulation; }
+button *, .tbtn * { pointer-events: none !important; }
+
+.hud {
+  position: fixed; top: 12px; left: 14px; right: 62px; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  pointer-events: none; gap: 8px; flex-wrap: wrap;
+}
+.hud-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill {
+  background: rgba(12, 27, 54, 0.72); backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(125, 211, 252, 0.5); border-radius: 999px;
+  padding: 6px 14px; color: #fff; font-weight: 800; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.pill .val { color: #fde047; font-size: 15px; }
+.fuel-wrap {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+  width: 170px; height: 11px; border-radius: 999px;
+  background: rgba(12, 27, 54, 0.75); border: 1.5px solid rgba(56, 189, 248, 0.65);
+  overflow: hidden; z-index: 20; pointer-events: none;
+}
+.fuel-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #38bdf8, #fde047, #f97316); }
+.mute-btn {
+  position: fixed; top: 12px; right: 14px; z-index: 25;
+  width: 38px; height: 38px; border-radius: 999px; cursor: pointer;
+  background: rgba(12, 27, 54, 0.75); border: 1.5px solid rgba(255,255,255,0.25);
+  color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center;
+}
+.overlay {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 40%, rgba(56,189,248,0.3), rgba(8,22,48,0.82));
+  backdrop-filter: blur(6px); padding: 20px;
+}
+.card {
+  background: linear-gradient(160deg, rgba(15, 34, 68, 0.96), rgba(8, 18, 40, 0.98));
+  border: 2px solid rgba(250, 204, 21, 0.6); border-radius: 26px;
+  padding: 28px 30px; max-width: 390px; width: 100%; text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); color: #f8fafc;
+}
+.badge {
+  display: inline-block; padding: 4px 12px; border-radius: 999px;
+  background: linear-gradient(90deg, #fde047, #f97316); color: #1c1917;
+  font-weight: 900; font-size: 11px; letter-spacing: 1px; margin-bottom: 10px;
+}
+.title {
+  margin: 0 0 14px; font-size: 29px; font-weight: 900; line-height: 1.1;
+  background: linear-gradient(180deg, #ffffff, #fde047);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 18px; }
+.stat-box { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 10px; }
+.stat-lbl { font-size: 11px; font-weight: 700; color: #94a3b8; }
+.stat-val { font-size: 22px; font-weight: 900; color: #fde047; margin-top: 2px; }
+.play-btn {
+  width: 100%; padding: 15px 22px; border: none; border-radius: 16px; cursor: pointer;
+  background: linear-gradient(135deg, #0ea5e9, #f97316); color: #fff;
+  font-size: 18px; font-weight: 900; letter-spacing: 0.6px;
+  box-shadow: 0 10px 26px rgba(14, 165, 233, 0.45);
+}
+.play-btn:active { transform: scale(0.96); }
+
+/* Platformer Discrete Controls (Hidden on Desktop) */
+.touch-controls {
+  position: fixed; left: 0; right: 0; bottom: 20px; z-index: 30;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding: 0 16px; pointer-events: none;
+}
+.dpad { display: grid; grid-template-columns: repeat(3, 56px); gap: 8px; pointer-events: auto; }
+.act-pad { display: flex; gap: 12px; pointer-events: auto; align-items: flex-end; }
+.tbtn {
+  width: 56px; height: 56px; border-radius: 18px; cursor: pointer;
+  touch-action: none; pointer-events: auto;
+  background: rgba(12, 27, 54, 0.72); border: 2px solid rgba(125, 211, 252, 0.7);
+  color: #fff; font-size: 22px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+}
+.tbtn.jump {
+  width: 72px; height: 72px; border-radius: 50%; font-size: 13px;
+  background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a); border-color: #fff;
+}
+.tbtn.jet {
+  width: 80px; height: 80px; border-radius: 50%; font-size: 13px;
+  background: radial-gradient(circle at 35% 30%, #fde047, #f97316); border-color: #fff; color: #1c1917;
+}
+.tbtn.active { transform: scale(0.92); filter: brightness(1.2); }
+
+@media (hover: hover) and (pointer: fine) {
+  .touch-controls { display: none !important; }
+}
+@media (max-width: 767px), (pointer: coarse) and (max-height: 480px) {
+  .hud { left: 76px; right: 56px; }
+  .pill { padding: 4px 10px; font-size: 11px; }
+  .pill .val { font-size: 13px; }
+  .fuel-wrap { width: 120px; bottom: 108px; }
+}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="hud-group">
+    <div class="pill"><span>STAGE</span><span class="val" id="stageVal">1/20</span></div>
+    <div class="pill"><span>🪙</span><span class="val" id="coinVal">0</span></div>
+    <div class="pill"><span>⏱</span><span class="val" id="timeVal">0.0s</span></div>
+  </div>
+</div>
+<button class="mute-btn" id="muteBtn" aria-label="Sound">🔊</button>
+<div class="fuel-wrap"><div class="fuel-fill" id="fuelFill"></div></div>
+
+<div class="touch-controls">
+  <div class="dpad">
+    <div></div><button class="tbtn" id="bUp" type="button">▲</button><div></div>
+    <button class="tbtn" id="bLeft" type="button">◀</button>
+    <button class="tbtn" id="bDown" type="button">▼</button>
+    <button class="tbtn" id="bRight" type="button">▶</button>
+  </div>
+  <div class="act-pad">
+    <button class="tbtn jump" id="bJump" type="button">JUMP</button>
+    <button class="tbtn jet" id="bJet" type="button">JET</button>
+  </div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge">3D WEBGL · SKY PARKOUR</div>
+    <h1 class="title">JETPACK SKY OBBY 3D</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">BEST TIME</div><div class="stat-val" id="bestStart">--</div></div>
+      <div class="stat-box"><div class="stat-lbl">ISLANDS</div><div class="stat-val">20</div></div>
+    </div>
+    <button class="play-btn" id="playBtn" type="button">PLAY NOW</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="card">
+    <div class="badge">CROWN REACHED!</div>
+    <h1 class="title">OBBY MASTER!</h1>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">CLEAR TIME</div><div class="stat-val" id="endTime">0.0s</div></div>
+      <div class="stat-box"><div class="stat-lbl">COINS</div><div class="stat-val" id="endCoins">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" type="button">PLAY AGAIN</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from '../shared/three.module.min.js';
+import { GLTFLoader } from '../shared/GLTFLoader.js';
+import {
+  setupCinemaRenderer,
+  addAtmosphericSky,
+  addGlobalIllumination,
+  createNormalMap,
+  createContactAO,
+  createBloomSprite,
+  createParticleSystem,
+  createScreenShake,
+  enableShadowsOnModel,
+} from '../shared/aaa_fx.js';
+
+['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach((ev) => {
+  window.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+});
+
+let audioCtx = null, muted = false;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playTone(freq, dur = 0.14, type = 'triangle', vol = 0.13, slide = 1.4) {
+  if (muted) return;
+  try {
+    initAudio();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), audioCtx.currentTime + dur);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+setupCinemaRenderer(renderer, 1.18);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 450);
+
+addAtmosphericSky(scene, {
+  zenith: 0x0369a1,
+  horizon: 0xbae6fd,
+  sunColor: 0xfffbeb,
+  fogColor: 0xa5e4ff,
+  fogDensity: 0.0032,
+});
+addGlobalIllumination(scene, {
+  sky: 0xe0f2fe,
+  ground: 0x60a5fa,
+  hemiIntensity: 1.35,
+  sunColor: 0xfff8dc,
+  sunIntensity: 2.35,
+  sunPos: [30, 65, 25],
+  shadowExtent: 75,
+  bounceColor: 0xfde047,
+  bounceIntensity: 0.55,
+});
+
+const particles = createParticleSystem(scene, 240, 0.65);
+const shake = createScreenShake();
+
+// Fluffy Parallax Sky Clouds
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.0 });
+const clouds = [];
+for (let i = 0; i < 28; i++) {
+  const cg = new THREE.Group();
+  for (let k = 0; k < 3; k++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(2.5 + Math.random() * 2.2, 10, 8), cloudMat);
+    s.position.set((k - 1) * 2.6, Math.random() * 0.8, (Math.random() - 0.5) * 1.4);
+    s.scale.set(1.3, 0.65, 0.95);
+    cg.add(s);
+  }
+  cg.position.set((Math.random() - 0.5) * 120, -10 + Math.random() * 55, -i * 9 + 10);
+  scene.add(cg);
+  clouds.push(cg);
+}
+
+const loader = new GLTFLoader();
+const assets = { runner: null, plat: null, crown: null };
+async function loadModel(u) {
+  return new Promise((res) => loader.load(u, (g) => { enableShadowsOnModel(g.scene); res(g.scene); }, undefined, () => res(null)));
+}
+
+const platforms = [];
+const coins = [];
+const lasers = [];
+let crownMesh = null;
+const RAINBOW = [0x4ade80, 0x38bdf8, 0xfacc15, 0xf472b6, 0xa855f7, 0xf97316];
+const normTex = createNormalMap('stone', 4);
+
+function buildObbyCourse() {
+  platforms.forEach((p) => scene.remove(p.mesh)); platforms.length = 0;
+  coins.forEach((c) => scene.remove(c.mesh)); coins.length = 0;
+  lasers.forEach((l) => scene.remove(l.mesh)); lasers.length = 0;
+  if (crownMesh) { scene.remove(crownMesh); crownMesh = null; }
+
+  let z = 0, y = 0, x = 0;
+  for (let i = 0; i < 20; i++) {
+    const isStart = i === 0;
+    const isEnd = i === 19;
+    const isCheck = i > 0 && i % 5 === 0;
+    const isBounce = !isStart && !isEnd && !isCheck && i % 4 === 2;
+    const isMoving = !isStart && !isEnd && !isCheck && i % 3 === 1;
+    const w = isStart || isEnd || isCheck ? 7.2 : 4.6 + (i % 2) * 0.8;
+    const d = isStart || isEnd || isCheck ? 7.2 : 4.6;
+    const col = isEnd ? 0xfacc15 : isCheck ? 0x22c55e : isBounce ? 0xf43f5e : RAINBOW[i % RAINBOW.length];
+
+    let mesh;
+    if (assets.plat) {
+      mesh = assets.plat.clone(true);
+      mesh.scale.set(w, 1.8, d);
+      mesh.traverse((o) => {
+        if (o.isMesh && o.material && o.material.name && o.material.name.includes('PlatTop')) {
+          o.material = o.material.clone();
+          o.material.color.setHex(col);
+          o.material.normalMap = normTex;
+        }
+      });
+    } else {
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.9, d),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.38, normalMap: normTex })
+      );
+      mesh.position.y = -0.45;
+    }
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+
+    const plat = {
+      idx: i, mesh, baseX: x, baseY: y, baseZ: z,
+      x, y, z, w, d, isCheck, isBounce, isEnd, isMoving,
+      moveAmp: isMoving ? 3.2 : 0, moveSpd: 1.3 + (i % 3) * 0.35,
+      phase: i * 1.1,
+    };
+    platforms.push(plat);
+
+    // Checkpoint Beacon Ring
+    if (isCheck) {
+      const flag = new THREE.Mesh(
+        new THREE.TorusGeometry(2.2, 0.14, 10, 28),
+        new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 2.2 })
+      );
+      flag.position.set(0, 2.0, 0);
+      mesh.add(flag);
+    }
+
+    // Floating Golden Coins above platforms
+    if (!isStart && !isEnd) {
+      const cm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 0.16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 1.1, metalness: 0.85, roughness: 0.15 })
+      );
+      cm.rotation.z = Math.PI / 2;
+      cm.position.set(x, y + 1.55, z);
+      scene.add(cm);
+      coins.push({ mesh: cm, plat, taken: false });
+    }
+
+    // Spinning Laser Sweeper on select islands
+    if (!isStart && !isEnd && !isCheck && i >= 6 && i % 4 === 0) {
+      const lm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, w * 0.95, 10),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xef4444, emissiveIntensity: 3.0 })
+      );
+      lm.rotation.z = Math.PI / 2;
+      lm.position.set(x, y + 0.65, z);
+      scene.add(lm);
+      lasers.push({ mesh: lm, plat, angle: i, speed: 1.7 + (i % 3) * 0.4 });
+    }
+
+    if (isEnd) {
+      crownMesh = assets.crown ? assets.crown.clone(true) : new THREE.Mesh(new THREE.OctahedronGeometry(1.4), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b }));
+      crownMesh.position.set(x, y + 2.2, z);
+      crownMesh.scale.setScalar(1.35);
+      const gl = createBloomSprite('#fde047', 6.5);
+      crownMesh.add(gl);
+      scene.add(crownMesh);
+    }
+
+    z -= 8.4 + (isBounce ? 2.6 : 0);
+    y += isBounce ? 3.2 : 1.15;
+    x = Math.sin((i + 1) * 0.65) * 4.5;
+  }
+}
+
+// Player Runner Setup
+const playerRoot = new THREE.Group();
+const runnerBody = new THREE.Group();
+playerRoot.add(runnerBody);
+const runnerAO = createContactAO(0.95, 0.45);
+playerRoot.add(runnerAO);
+const jetGlowL = createBloomSprite('#38bdf8', 1.8); jetGlowL.position.set(-0.24, 0.55, 0.42); jetGlowL.visible = false; playerRoot.add(jetGlowL);
+const jetGlowR = createBloomSprite('#38bdf8', 1.8); jetGlowR.position.set(0.24, 0.55, 0.42); jetGlowR.visible = false; playerRoot.add(jetGlowR);
+scene.add(playerRoot);
+
+const P = {
+  x: 0, y: 0.2, z: 0, vx: 0, vy: 0, vz: 0,
+  facing: Math.PI, grounded: true, coyote: 0,
+  fuel: 100, squash: 0, checkpoint: 0,
+  coins: 0, time: 0, stage: 1,
+};
+
+let state = 'start';
+let bestTime = Number(localStorage.getItem('jupki_jetobby_best') || 0);
+if (bestTime > 0) document.getElementById('bestStart').textContent = `${bestTime.toFixed(1)}s`;
+
+const keys = new Set();
+const touch = { up: false, down: false, left: false, right: false, jump: false, jet: false };
+let jumpQueued = false;
+
+window.addEventListener('keydown', (e) => {
+  if ((e.code === 'Space' || e.code === 'KeyK') && !keys.has(e.code)) jumpQueued = true;
+  keys.add(e.code);
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+function bindBtn(id, key, onPress) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {}
+    touch[key] = true; el.classList.add('active');
+    if (onPress) onPress();
+  });
+  const off = () => { touch[key] = false; el.classList.remove('active'); };
+  el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off);
+}
+bindBtn('bUp', 'up'); bindBtn('bDown', 'down'); bindBtn('bLeft', 'left'); bindBtn('bRight', 'right');
+bindBtn('bJump', 'jump', () => { jumpQueued = true; });
+bindBtn('bJet', 'jet');
+
+document.getElementById('muteBtn').addEventListener('click', () => { muted = !muted; document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊'; });
+document.getElementById('playBtn').addEventListener('click', startObby);
+document.getElementById('retryBtn').addEventListener('click', startObby);
+
+function respawnAtCheckpoint() {
+  const cp = platforms[P.checkpoint] || platforms[0];
+  P.x = cp.x; P.y = cp.y + 1.4; P.z = cp.z;
+  P.vx = P.vy = P.vz = 0; P.fuel = 100; P.grounded = false;
+  shake.add(0.32);
+  playTone(190, 0.22, 'sawtooth', 0.14, 0.6);
+}
+
+function startObby() {
+  initAudio();
+  playTone(540, 0.2, 'triangle', 0.15, 1.5);
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+  buildObbyCourse();
+  P.x = 0; P.y = 0.5; P.z = 0; P.vx = P.vy = P.vz = 0;
+  P.checkpoint = 0; P.coins = 0; P.time = 0; P.fuel = 100; P.stage = 1;
+  state = 'playing';
+}
+
+function stepObby(dt, elapsed) {
+  if (state !== 'playing') return;
+  P.time += dt;
+
+  // Update moving platforms & spinning lasers
+  for (const pl of platforms) {
+    if (pl.isMoving) {
+      const prevX = pl.x;
+      pl.x = pl.baseX + Math.sin(elapsed * pl.moveSpd + pl.phase) * pl.moveAmp;
+      pl.dx = pl.x - prevX;
+      pl.mesh.position.x = pl.x;
+    } else {
+      pl.dx = 0;
+    }
+  }
+  for (const l of lasers) {
+    l.angle += dt * l.speed;
+    l.mesh.rotation.y = l.angle;
+    l.mesh.position.set(l.plat.x, l.plat.y + 0.65, l.plat.z);
+  }
+  for (const c of coins) {
+    if (!c.taken) {
+      c.mesh.position.set(c.plat.x, c.plat.y + 1.55 + Math.sin(elapsed * 4 + c.plat.idx) * 0.22, c.plat.z);
+      c.mesh.rotation.y += dt * 3.5;
+    }
+  }
+  if (crownMesh) {
+    crownMesh.rotation.y += dt * 2.2;
+    crownMesh.position.y = platforms[19].y + 2.2 + Math.sin(elapsed * 3) * 0.35;
+  }
+
+  // Horizontal movement
+  let ix = 0, iz = 0;
+  if (keys.has('KeyA') || keys.has('ArrowLeft') || touch.left) ix -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight') || touch.right) ix += 1;
+  if (keys.has('KeyW') || keys.has('ArrowUp') || touch.up) iz -= 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown') || touch.down) iz += 1;
+  const im = Math.hypot(ix, iz);
+  if (im > 1) { ix /= im; iz /= im; }
+
+  const spd = 11.2;
+  P.vx += (ix * spd - P.vx) * Math.min(1, dt * (P.grounded ? 14 : 7));
+  P.vz += (iz * spd - P.vz) * Math.min(1, dt * (P.grounded ? 14 : 7));
+  if (im > 0.1) P.facing = Math.atan2(ix, iz);
+
+  // Coyote Time (120ms) + Jump
+  if (P.grounded) P.coyote = 0.12;
+  else P.coyote = Math.max(0, P.coyote - dt);
+
+  if (jumpQueued && P.coyote > 0) {
+    P.vy = 13.4; P.grounded = false; P.coyote = 0; P.squash = 1.0;
+    particles.emit(P.x, P.y, P.z, 0xffffff, 8, 5);
+    playTone(420, 0.14, 'triangle', 0.14, 1.55);
+  }
+  jumpQueued = false;
+
+  // Jetpack Hover Thrust (Shift / J / JET button or hold Space while airborne falling)
+  const usingJet = (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyJ') || touch.jet || (!P.grounded && P.vy < 1.5 && keys.has('Space'))) && P.fuel > 2;
+  if (usingJet) {
+    P.vy = Math.min(9.5, P.vy + 34 * dt);
+    P.fuel = Math.max(0, P.fuel - dt * 52);
+    if (Math.random() < 0.7) particles.emit(P.x, P.y + 0.4, P.z + 0.2, 0x38bdf8, 2, 5);
+  } else {
+    // Gravity Scale: tighter fall (1.75x) than rise (1.0x)
+    const gScale = P.vy > 0 ? 1.0 : 1.75;
+    P.vy -= 26 * gScale * dt;
+    if (P.grounded) P.fuel = Math.min(100, P.fuel + dt * 75);
+  }
+  jetGlowL.visible = jetGlowR.visible = usingJet;
+
+  const prevY = P.y;
+  P.x += P.vx * dt; P.y += P.vy * dt; P.z += P.vz * dt;
+
+  // Platform Landing Collision
+  P.grounded = false;
+  for (const pl of platforms) {
+    const hw = pl.w * 0.5 + 0.35, hd = pl.d * 0.5 + 0.35;
+    if (Math.abs(P.x - pl.x) <= hw && Math.abs(P.z - pl.z) <= hd) {
+      if (P.vy <= 0 && prevY >= pl.y - 0.35 && P.y <= pl.y + 0.18) {
+        P.y = pl.y;
+        P.x += pl.dx;
+        if (pl.isBounce) {
+          P.vy = 18.8; P.squash = 1.25; P.fuel = 100;
+          particles.emit(P.x, P.y, P.z, 0xf43f5e, 14, 8);
+          playTone(620, 0.18, 'triangle', 0.16, 1.8);
+        } else {
+          if (P.vy < -5) { P.squash = -0.8; particles.emit(P.x, P.y, P.z, 0xffffff, 6, 4); }
+          P.vy = 0; P.grounded = true;
+        }
+        if (pl.idx + 1 > P.stage) P.stage = pl.idx + 1;
+        if (pl.isCheck && pl.idx > P.checkpoint) {
+          P.checkpoint = pl.idx;
+          particles.emit(pl.x, pl.y + 1.2, pl.z, 0x4ade80, 22, 10);
+          playTone(660, 0.24, 'triangle', 0.16, 1.5);
+        }
+        if (pl.isEnd) {
+          state = 'end';
+          if (bestTime === 0 || P.time < bestTime) {
+            bestTime = P.time;
+            localStorage.setItem('jupki_jetobby_best', bestTime.toFixed(1));
+          }
+          document.getElementById('endTime').textContent = `${P.time.toFixed(1)}s`;
+          document.getElementById('endCoins').textContent = P.coins;
+          document.getElementById('endOverlay').classList.remove('hidden');
+          particles.emit(pl.x, pl.y + 2, pl.z, 0xfde047, 40, 14);
+          playTone(740, 0.45, 'triangle', 0.2, 1.5);
+          return;
+        }
+        break;
+      }
+    }
+  }
+
+  // Coin Collection
+  for (const c of coins) {
+    if (!c.taken && Math.hypot(P.x - c.mesh.position.x, P.y + 1 - c.mesh.position.y, P.z - c.mesh.position.z) < 1.65) {
+      c.taken = true; c.mesh.visible = false;
+      P.coins += 10; P.fuel = Math.min(100, P.fuel + 25);
+      particles.emit(c.mesh.position.x, c.mesh.position.y, c.mesh.position.z, 0xfde047, 12, 8);
+      playTone(880, 0.12, 'sine', 0.14, 1.35);
+    }
+  }
+
+  // Laser Hazard Check
+  for (const l of lasers) {
+    const dx = P.x - l.plat.x, dz = P.z - l.plat.z;
+    if (Math.abs(P.y - l.plat.y) < 1.0 && Math.hypot(dx, dz) < l.plat.w * 0.48) {
+      const ca = Math.cos(-l.angle), sa = Math.sin(-l.angle);
+      const localZ = dx * sa + dz * ca;
+      if (Math.abs(localZ) < 0.42) respawnAtCheckpoint();
+    }
+  }
+
+  // Fall off sky check
+  if (P.y < (platforms[P.checkpoint]?.y || 0) - 14) respawnAtCheckpoint();
+
+  // Squash & Stretch + Runner Animation
+  P.squash += (0 - P.squash) * Math.min(1, dt * 10);
+  const sy = 1 + P.squash * 0.22;
+  const sx = 1 - P.squash * 0.14;
+  runnerBody.scale.set(sx, sy, sx);
+  runnerBody.rotation.y = P.facing;
+  runnerBody.position.y = P.grounded && im > 0.1 ? Math.abs(Math.sin(elapsed * 14)) * 0.18 : 0;
+  playerRoot.position.set(P.x, P.y, P.z);
+  runnerAO.visible = P.grounded;
+
+  // Smooth Follow Camera
+  const desired = new THREE.Vector3(P.x * 0.85, P.y + 6.8, P.z + 11.5);
+  camera.position.lerp(desired, Math.min(1, dt * 7));
+  shake.apply(camera, dt);
+  camera.lookAt(P.x, P.y + 1.4, P.z - 4);
+
+  document.getElementById('stageVal').textContent = `${P.stage}/20`;
+  document.getElementById('coinVal').textContent = P.coins;
+  document.getElementById('timeVal').textContent = `${P.time.toFixed(1)}s`;
+  document.getElementById('fuelFill').style.width = `${P.fuel}%`;
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let lastTs = performance.now();
+function animate(ts) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+  lastTs = ts;
+  const elapsed = ts * 0.001;
+  clouds.forEach((c, i) => { c.position.x += dt * (0.4 + (i % 3) * 0.25); if (c.position.x > 65) c.position.x = -65; });
+  if (state === 'start') {
+    camera.position.set(Math.sin(elapsed * 0.3) * 16, 10, 14);
+    camera.lookAt(0, 3, -18);
+  } else {
+    stepObby(dt, elapsed);
+  }
+  particles.update(dt, 14);
+  renderer.render(scene, camera);
+}
+
+(async () => {
+  const [runner, plat, crown] = await Promise.all([
+    loadModel('./models/obby_runner.glb'),
+    loadModel('./models/sky_platform.glb'),
+    loadModel('./models/gold_crown.glb'),
+  ]);
+  assets.runner = runner; assets.plat = plat; assets.crown = crown;
+  if (runner) {
+    runner.rotation.y = Math.PI;
+    runnerBody.add(runner);
+  } else {
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 0.9, 6, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+    m.position.y = 0.9; runnerBody.add(m);
+  }
+  buildObbyCourse();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

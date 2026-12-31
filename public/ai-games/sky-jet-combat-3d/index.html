@@ -200,6 +200,7 @@ h1 { margin: 0 0 8px; font-size: 30px; font-weight: 900; background: linear-grad
 <script type="module">
 import * as THREE from '../shared/three.module.min.js';
 import { GLTFLoader } from '../shared/GLTFLoader.js';
+import { applyStudioEnvironment } from '../shared/aaa_fx.js';
 
 // Global anti-selection guards
 ['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev =>
@@ -233,6 +234,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
+applyStudioEnvironment(renderer, scene);
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 420);
 camera.position.set(0, 7.5, 16);
 

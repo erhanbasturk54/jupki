@@ -89,6 +89,7 @@
   <script type="module">
     import * as THREE from '../shared/three.module.min.js';
     import { GLTFLoader } from '../shared/GLTFLoader.js';
+import { applyStudioEnvironment } from '../shared/aaa_fx.js';
 
     const glWrap = document.getElementById('glWrap');
     const aimCanvas = document.getElementById('aimCanvas');
@@ -126,6 +127,7 @@
     glWrap.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+applyStudioEnvironment(renderer, scene);
     scene.background = new THREE.Color(0x1f1438);
     scene.fog = new THREE.FogExp2(0x3b1d4a, 0.014);
 

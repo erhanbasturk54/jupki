@@ -77,6 +77,7 @@ h1 { margin:0 0 8px; font-size:28px; font-weight:900; background:linear-gradient
 <script type="module">
 import * as THREE from '../shared/three.module.min.js';
 import { GLTFLoader } from '../shared/GLTFLoader.js';
+import { applyStudioEnvironment } from '../shared/aaa_fx.js';
 
 ['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 let audioCtx=null, muted=false;
@@ -89,6 +90,7 @@ renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.14; renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
 const scene=new THREE.Scene();
+applyStudioEnvironment(renderer, scene);
 scene.background=new THREE.Color(0x38bdf8);
 scene.fog=new THREE.FogExp2(0xbae6fd,0.0065);
 const camera=new THREE.PerspectiveCamera(58,window.innerWidth/window.innerHeight,0.3,240);
