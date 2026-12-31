@@ -1,6 +1,6 @@
 # Jupki.com
 
-> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 102+ original ad-free racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
+> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 105+ original ad-free racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
 
 - Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES) · https://jupki.com/pt/ (PT-BR) · https://jupki.com/fr/ (FR)
 - Languages: 6 fully indexed localized portals (EN, TR, DE, ES, PT, FR) + 8-language auto-localized UI
@@ -20,6 +20,9 @@
 - [2 Player Games](https://jupki.com/category/two-player/) · [TR](https://jupki.com/tr/category/two-player/) · [DE](https://jupki.com/de/category/two-player/) · [ES](https://jupki.com/es/category/two-player/) · [PT](https://jupki.com/pt/category/two-player/) · [FR](https://jupki.com/fr/category/two-player/): Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.
 
 ## Featured Games (100+ Instant Play)
+- [Jetpack Sky Obby 3D](https://jupki.com/game/jetpack-sky-obby-3d/) ([TR](https://jupki.com/tr/game/jetpack-sky-obby-3d/)): Soar across floating sky islands in a vibrant Blender 3D parkour obby! Leap between moving platforms, dodge spinning laser sweepers, ignite your twin-
+- [Mech Arena .IO 3D](https://jupki.com/game/mech-arena-io-3d/) ([TR](https://jupki.com/tr/game/mech-arena-io-3d/)): Pilot an armored Blender 3D battle mech in an electrifying cyber .IO battleground! Smash energy crates to upgrade your mech size and firepower, trigge
+- [Sumo Bumper Arena 2P 3D](https://jupki.com/game/sumo-bumper-2p-3d/) ([TR](https://jupki.com/tr/game/sumo-bumper-2p-3d/)): Enter a shrinking floating dojo ring in hilarious 3D Sumo Bumper knockouts! Play 1P vs smart AI or challenge a friend in same-device 2P duels—charge P
 - [Tornado City .IO 3D](https://jupki.com/game/tornado-city-io-3d/) ([TR](https://jupki.com/tr/game/tornado-city-io-3d/)): Tear through a sunlit 3D coastal city as a growing supercell tornado built with Blender 3D models! Swallow traffic cones, trees, cars, skyscrapers, an
 - [Cyber Drift Duel 2P 3D](https://jupki.com/game/cyber-drift-duel-2p/) ([TR](https://jupki.com/tr/game/cyber-drift-duel-2p/)): Race sleek Blender 3D neon hypercars across a curving twilight cyberpunk circuit! Play solo against smart AI rivals or challenge a friend in real-time
 - [Turbo Drift Rush 3D](https://jupki.com/game/turbo-drift-rush/) ([TR](https://jupki.com/tr/game/turbo-drift-rush/)): True 3D WebGL coastal highway racing built with Blender 3D models! Carve through traffic on cracked sunset asphalt, pull off near-miss combos, collect
