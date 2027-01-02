@@ -1388,16 +1388,46 @@ export default function App() {
       .slice(0, 10);
   }, [allGames, extraStudioGames, voteStats]);
 
-  // Newly added games (Jupki Studio AI catalog + Admin custom games + YENİ/NEW badged titles)
+  // Newly added games: Admin custom + AI studio + NEW/YENİ badged first, filled with newest releases (highest ID first) + loaded feed games
   const newGames = useMemo(() => {
     const aiIds = new Set(AI_STUDIO_GAMES.map((g) => g.id));
     const customIds = new Set(customGames.map((g) => g.id));
-    const marked = allGames.filter((g) => {
+    const extraIds = new Set(extraStudioGames.map((g) => g.id));
+    const priority: StudioGame[] = [];
+    const rest: StudioGame[] = [];
+    const extras: StudioGame[] = [];
+
+    for (const g of allGames) {
       const b = (g.badge || '').trim().toUpperCase();
-      return aiIds.has(g.id) || customIds.has(g.id) || b === 'YENİ' || b === 'YENI' || b === 'NEW';
-    });
-    return (marked.length ? marked : allGames).slice(0, 36);
-  }, [allGames, customGames]);
+      if (customIds.has(g.id) || aiIds.has(g.id) || b === 'YENİ' || b === 'YENI' || b === 'NEW') {
+        priority.push(g);
+      } else if (extraIds.has(g.id)) {
+        extras.push(g);
+      } else {
+        rest.push(g);
+      }
+    }
+
+    const extractNumId = (id: string) => {
+      const m = id.match(/(\d+)$/);
+      return m ? Number(m[1]) : 0;
+    };
+    rest.sort((a, b) => extractNumId(b.id) - extractNumId(a.id));
+
+    const minShow = Math.max(36, priority.length + extras.length);
+    const merged = [...priority, ...rest];
+    const base = merged.slice(0, Math.min(merged.length, Math.max(36, priority.length)));
+    if (extras.length > 0) {
+      const seen = new Set(base.map((g) => g.id));
+      for (const ex of extras) {
+        if (!seen.has(ex.id)) {
+          base.push(ex);
+          seen.add(ex.id);
+        }
+      }
+    }
+    return base.slice(0, Math.max(minShow, base.length));
+  }, [allGames, customGames, extraStudioGames]);
 
   function markNewGamesSeen(games: readonly StudioGame[]) {
     if (!games.length) return;
