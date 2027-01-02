@@ -336,7 +336,12 @@ function seededShuffle<T>(items: readonly T[], seedKey: string): T[] {
   return arr;
 }
 
-function getMobileBentoSize(idx: number): 'tile-2x2' | 'tile-1x1' | 'tile-2x1' {
+function getMobileBentoSize(idx: number, total?: number): 'tile-2x2' | 'tile-1x1' | 'tile-2x1' {
+  if (total === 10) {
+    if (idx === 0) return 'tile-2x2';
+    if (idx === 3 || idx === 6) return 'tile-2x1';
+    return 'tile-1x1';
+  }
   if (idx >= 88) {
     return idx === 88 ? 'tile-2x2' : 'tile-1x1';
   }
@@ -2120,8 +2125,8 @@ export default function App() {
                   const isBentoMode = activeCategory === 'all' && !searchQuery.trim();
                   const sizeClass = isBentoMode
                     ? isMobileGrid
-                      ? getMobileBentoSize(idx)
-                      : DESKTOP_BENTO_2X2_INDICES.has(idx)
+                      ? getMobileBentoSize(idx, filteredGames.length)
+                      : filteredGames.length <= 15 || DESKTOP_BENTO_2X2_INDICES.has(idx)
                         ? 'tile-2x2'
                         : 'tile-1x1'
                     : 'aspect-square';
