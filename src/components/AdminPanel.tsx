@@ -218,6 +218,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [rpmInput, setRpmInput] = useState((portalConfig.rpmCents / 100).toFixed(2));
   const [savingConfig, setSavingConfig] = useState(false);
 
+  useEffect(() => {
+    setAnnouncementInput(portalConfig.announcement);
+    setRpmInput((portalConfig.rpmCents / 100).toFixed(2));
+  }, [portalConfig.announcement, portalConfig.rpmCents]);
+
   // Admin password login form
   const [pwdInput, setPwdInput] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -689,24 +694,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       await deleteDoc(doc(db, 'daily_metrics', day));
       showToast(`${day} kaydı silindi.`);
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `daily_metrics/${day}`);
+      try { handleFirestoreError(err, OperationType.DELETE, `daily_metrics/${day}`); } catch { /* logged */ }
+      showToast('Kayıt silinemedi, lütfen tekrar dene.');
     }
   }
 
-  async function handleSavePortalConfig(nextHidden?: string[]) {
+  async function handleSavePortalConfig(nextHidden?: string[], silentToast?: string) {
     if (!isAdmin) return;
     setSavingConfig(true);
     try {
-      const rpmCents = Math.min(10000, Math.max(0, Math.round((Number(rpmInput.replace(',', '.')) || 0) * 100)));
+      const isHiddenOnlyUpdate = nextHidden !== undefined;
+      const rpmCents = isHiddenOnlyUpdate
+        ? portalConfig.rpmCents
+        : Math.min(10000, Math.max(0, Math.round((Number(rpmInput.replace(',', '.')) || 0) * 100)));
+      const announcement = isHiddenOnlyUpdate
+        ? portalConfig.announcement.slice(0, 180)
+        : announcementInput.trim().slice(0, 180);
+      const hiddenList = (nextHidden ?? portalConfig.hiddenIds).slice(0, 200);
       await setDoc(doc(db, 'portal_config', 'settings'), {
-        hiddenIds: nextHidden ?? portalConfig.hiddenIds,
-        announcement: announcementInput.trim().slice(0, 180),
+        hiddenIds: hiddenList,
+        announcement,
         rpmCents,
         updatedAt: Date.now(),
       });
-      showToast('Site ayarları canlıya kaydedildi!');
+      if (silentToast !== '') {
+        showToast(silentToast || 'Site ayarları canlıya kaydedildi!');
+      }
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'portal_config/settings');
+      try { handleFirestoreError(err, OperationType.WRITE, 'portal_config/settings'); } catch { /* logged */ }
+      showToast('Ayarlar kaydedilemedi, lütfen tekrar dene.');
     } finally {
       setSavingConfig(false);
     }
@@ -717,7 +733,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const next = exists
       ? portalConfig.hiddenIds.filter((id) => id !== gameId)
       : [...portalConfig.hiddenIds, gameId];
-    await handleSavePortalConfig(next);
+    await handleSavePortalConfig(next, exists ? 'Oyun tekrar görünür yapıldı.' : 'Oyun gizlendi.');
   }
 
   const normalizeEmbed = (u: string) => u.trim().toLowerCase().replace(/\/+$/, '');
@@ -830,11 +846,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       return;
     }
     try {
+      const safeId = (g.id || `gm-${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+      const rawSlug = (g.slug || g.title || safeId)
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 88);
+      const safeSlug = rawSlug.length >= 2 ? rawSlug : `game-${Date.now()}`;
+      const toHttps = (u: string) => u.trim().replace(/^http:\/\//i, 'https://').slice(0, 500);
+      const safeCover = toHttps(g.coverUrl || '');
+      const safeBanner = toHttps(g.bannerUrl || g.coverUrl || '');
+      const safeEmbed = toHttps(g.embedUrl || '');
+      if (!safeCover.startsWith('https://') || !safeEmbed.startsWith('https://')) {
+        showToast('Geçersiz oyun veya kapak bağlantısı.');
+        return;
+      }
       const cat: StudioCategory = (g.categories.find((c) => c !== 'popular') as StudioCategory) || 'arcade';
-      await setDoc(doc(db, 'custom_games', g.id), {
-        id: g.id,
-        slug: g.slug,
-        title: g.title.slice(0, 120),
+      await setDoc(doc(db, 'custom_games', safeId), {
+        id: safeId,
+        slug: safeSlug,
+        title: (g.title || 'Game').trim().slice(0, 120),
         category: cat,
         size,
         badge: 'NEW',
@@ -843,16 +874,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         descriptionTr: '',
         instructions: (g.instructions || '').slice(0, 400),
         instructionsTr: '',
-        coverUrl: g.coverUrl,
-        bannerUrl: g.bannerUrl || g.coverUrl,
-        embedUrl: g.embedUrl,
+        coverUrl: safeCover,
+        bannerUrl: safeBanner.startsWith('https://') ? safeBanner : safeCover,
+        embedUrl: safeEmbed,
         orientation: g.orientation === 'portrait' ? 'portrait' : 'landscape',
         createdAt: Date.now(),
       });
+      // If this game was previously hidden or deleted (del:id), clear those flags so it appears live immediately!
+      const delKey = `del:${safeId}`;
+      if (portalConfig.hiddenIds.includes(safeId) || portalConfig.hiddenIds.includes(delKey)) {
+        const cleaned = portalConfig.hiddenIds.filter((id) => id !== safeId && id !== delKey);
+        await handleSavePortalConfig(cleaned, '');
+      }
       setGmFeed((prev) => prev.filter((item) => item.id !== g.id));
       showToast(`"${g.title}" siteye ve kategorisine eklendi!`);
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `custom_games/${g.id}`);
+      try { handleFirestoreError(err, OperationType.WRITE, `custom_games/${g.id}`); } catch { /* logged */ }
+      showToast('Oyun eklenirken hata oluştu, lütfen tekrar dene.');
     }
   }
 
@@ -866,12 +904,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       } else {
         const delKey = `del:${g.id}`;
         const cleaned = portalConfig.hiddenIds.filter((id) => id !== g.id && id !== delKey);
-        await handleSavePortalConfig([...cleaned, delKey]);
+        await handleSavePortalConfig([...cleaned, delKey], '');
       }
       showToast(`"${g.title}" siteden silindi.`);
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `custom_games/${g.id}`);
+      try { handleFirestoreError(err, OperationType.DELETE, `custom_games/${g.id}`); } catch { /* logged */ }
+      showToast('Oyun silinemedi, lütfen tekrar dene.');
     }
+  }
+
+  async function handleRestoreDeletedGames() {
+    if (!isAdmin || deletedIds.size === 0) return;
+    if (!window.confirm(`Silinen ${deletedIds.size} yerleşik oyunu tekrar siteye geri yüklemek istiyor musun?`)) return;
+    const restored = portalConfig.hiddenIds.filter((id) => !id.startsWith('del:'));
+    await handleSavePortalConfig(restored, `${deletedIds.size} silinen oyun geri yüklendi!`);
   }
 
   async function handleDismissReport(reportId: string) {
@@ -880,7 +926,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       await deleteDoc(doc(db, 'game_reports', reportId));
       showToast('Bildirim kapatıldı.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `game_reports/${reportId}`);
+      try { handleFirestoreError(err, OperationType.DELETE, `game_reports/${reportId}`); } catch { /* logged */ }
+      showToast('Bildirim kapatılamadı.');
     }
   }
 
@@ -1702,19 +1749,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     Sitende zaten bulunan oyunlar otomatik gizlenir; buraya yalnızca yeni oyunlar düşer.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  disabled={gmLoading}
-                  onClick={() => void handleFetchGameMonetizeCatalog(gmPage + 1)}
-                  className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-4 py-2 text-xs shrink-0"
-                >
-                  {gmLoading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <RefreshCw className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-2 shrink-0">
+                  {gmPage > 1 && (
+                    <button
+                      type="button"
+                      disabled={gmLoading}
+                      onClick={() => void handleFetchGameMonetizeCatalog(1)}
+                      className="btn-jupki bg-[#eff8fb] hover:bg-[#ddf0f7] text-[#0d223b] px-3 py-2 text-xs shrink-0"
+                    >
+                      <span>Sayfa 1</span>
+                    </button>
                   )}
-                  <span>{gmPage > 0 ? `Sonraki Yeni Oyunlar (Sayfa ${gmPage + 1})` : 'Yeni Oyunları Getir'}</span>
-                </button>
+                  <button
+                    type="button"
+                    disabled={gmLoading}
+                    onClick={() => void handleFetchGameMonetizeCatalog(gmPage + 1)}
+                    className="btn-jupki bg-[#0dbbd8] hover:bg-[#0aa7c2] text-white px-4 py-2 text-xs shrink-0"
+                  >
+                    {gmLoading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    )}
+                    <span>{gmPage > 0 ? `Sonraki Yeni Oyunlar (Sayfa ${gmPage + 1})` : 'Yeni Oyunları Getir'}</span>
+                  </button>
+                </div>
               </div>
 
               {gmPage > 0 && (
@@ -1805,15 +1864,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       : ''}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 bg-[#eff8fb] rounded-full px-3.5 py-2 w-full sm:w-64">
-                  <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />
-                  <input
-                    type="text"
-                    value={catalogSearch}
-                    onChange={(e) => setCatalogSearch(e.target.value)}
-                    placeholder="Vitrin oyunlarında ara..."
-                    className="w-full min-w-0 bg-transparent text-xs font-bold text-[#0d223b] outline-none"
-                  />
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  {deletedIds.size > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRestoreDeletedGames()}
+                      className="btn-jupki bg-[#ecfdf5] hover:bg-[#d1fae5] text-[#047857] border border-[#a7f3d0] px-3 py-2 text-xs shrink-0"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Silinenleri Geri Yükle ({deletedIds.size})</span>
+                    </button>
+                  )}
+                  <div className="flex items-center gap-2 bg-[#eff8fb] rounded-full px-3.5 py-2 flex-1 sm:w-64">
+                    <Search className="w-4 h-4 text-[#0ca6c2] shrink-0" />
+                    <input
+                      type="text"
+                      value={catalogSearch}
+                      onChange={(e) => setCatalogSearch(e.target.value)}
+                      placeholder="Vitrin oyunlarında ara..."
+                      className="w-full min-w-0 bg-transparent text-xs font-bold text-[#0d223b] outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 

@@ -2109,7 +2109,8 @@ export async function fetchMoreStudioGames(
       const cat = mapRawCategory(it.category, it.tags);
       const w = Number(it.width) || 1280;
       const h = Number(it.height) || 720;
-      const thumb = it.thumb.trim();
+      const thumb = it.thumb.trim().replace(/^http:\/\//i, 'https://');
+      const embedUrl = it.url.trim().replace(/^http:\/\//i, 'https://');
       return {
         id: `gm-${it.id}`,
         slug: makeSlug(title, it.id),
@@ -2121,7 +2122,7 @@ export async function fetchMoreStudioGames(
         // Use GameMonetize's official guaranteed thumb directly (many games have no 512x512.jpg variant)
         coverUrl: thumb,
         bannerUrl: thumb,
-        embedUrl: it.url,
+        embedUrl,
         orientation: h > w ? 'portrait' : 'landscape',
         provider: 'GameMonetize',
         kind: 'studio',

@@ -800,7 +800,7 @@ export default function App() {
     const unsubCustom = onSnapshot(
       collection(db, 'custom_games'),
       (snap) => {
-        const list: StudioGame[] = [];
+        const list: (StudioGame & { _createdAt?: number })[] = [];
         snap.forEach((d) => {
           const data = d.data();
           if (typeof data.title === 'string' && typeof data.embedUrl === 'string' && typeof data.slug === 'string') {
@@ -822,9 +822,11 @@ export default function App() {
               orientation: typeof data.orientation === 'string' ? data.orientation : 'landscape',
               provider: 'GameMonetize',
               kind: 'studio',
+              _createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
             });
           }
         });
+        list.sort((a, b) => (b._createdAt || 0) - (a._createdAt || 0));
         setCustomGames(list);
       },
       () => { /* optional custom games */ }
@@ -1388,21 +1390,20 @@ export default function App() {
       .slice(0, 10);
   }, [allGames, extraStudioGames, voteStats]);
 
-  // Newly added games: Admin custom + AI studio + NEW/YENİ badged first, filled with newest releases (highest ID first) + loaded feed games
+  // Newly added games: Admin custom + AI studio + NEW/YENİ badged first, filled with newest catalog releases (highest ID first).
+  // Excludes on-demand extraStudioGames loaded inside other categories so the "Yeni Oyunlar" badge never inflates unexpectedly.
   const newGames = useMemo(() => {
     const aiIds = new Set(AI_STUDIO_GAMES.map((g) => g.id));
     const customIds = new Set(customGames.map((g) => g.id));
     const extraIds = new Set(extraStudioGames.map((g) => g.id));
     const priority: StudioGame[] = [];
     const rest: StudioGame[] = [];
-    const extras: StudioGame[] = [];
 
     for (const g of allGames) {
+      if (extraIds.has(g.id)) continue;
       const b = (g.badge || '').trim().toUpperCase();
       if (customIds.has(g.id) || aiIds.has(g.id) || b === 'YENİ' || b === 'YENI' || b === 'NEW') {
         priority.push(g);
-      } else if (extraIds.has(g.id)) {
-        extras.push(g);
       } else {
         rest.push(g);
       }
@@ -1414,19 +1415,8 @@ export default function App() {
     };
     rest.sort((a, b) => extractNumId(b.id) - extractNumId(a.id));
 
-    const minShow = Math.max(36, priority.length + extras.length);
     const merged = [...priority, ...rest];
-    const base = merged.slice(0, Math.min(merged.length, Math.max(36, priority.length)));
-    if (extras.length > 0) {
-      const seen = new Set(base.map((g) => g.id));
-      for (const ex of extras) {
-        if (!seen.has(ex.id)) {
-          base.push(ex);
-          seen.add(ex.id);
-        }
-      }
-    }
-    return base.slice(0, Math.max(minShow, base.length));
+    return merged.slice(0, Math.min(merged.length, Math.max(36, priority.length)));
   }, [allGames, customGames, extraStudioGames]);
 
   function markNewGamesSeen(games: readonly StudioGame[]) {
@@ -2278,8 +2268,8 @@ export default function App() {
                 </div>
               )}
 
-              {/* LOAD MORE REAL GAMEMONETIZE GAMES BUTTON (category views only; homepage is strictly 100 daily games) */}
-              {hasMoreFeed && activeCategory !== 'all' && activeCategory !== 'favorites' && !searchQuery.trim() && (
+              {/* LOAD MORE REAL GAMEMONETIZE GAMES BUTTON (genre category views only; homepage is strictly 100 daily games) */}
+              {hasMoreFeed && activeCategory !== 'all' && activeCategory !== 'favorites' && activeCategory !== 'new' && !searchQuery.trim() && (
                 <div className="mt-6 flex justify-center">
                   <button
                     type="button"
