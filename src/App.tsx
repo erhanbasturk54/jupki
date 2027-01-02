@@ -392,7 +392,7 @@ export default function App() {
   const [extraStudioGames, setExtraStudioGames] = useState<StudioGame[]>([]);
   const [feedPage, setFeedPage] = useState(2);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMoreFeed, setHasMoreFeed] = useState(false);
+  const [hasMoreFeed, setHasMoreFeed] = useState(true);
 
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => loadLocalFavorites());
   const [seenNewGameIds, setSeenNewGameIds] = useState<Set<string>>(() => loadSeenNewGameIds());
