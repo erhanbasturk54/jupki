@@ -176,6 +176,8 @@ import {
   enableShadowsOnModel,
 } from '../shared/aaa_fx.js';
 
+import { applyPokiSky, addPokiClouds, getPBRTextures, placeEnvProp } from '../shared/poki_world.js';
+
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach((ev) => {
   window.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 });
@@ -200,37 +202,32 @@ function playThud(freq = 160, dur = 0.18, type = 'triangle', vol = 0.18, slide =
 }
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-setupCinemaRenderer(renderer, 1.18);
+setupCinemaRenderer(renderer, 1.08);
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 360);
-camera.position.set(0, 17.5, 19.5);
-camera.lookAt(0, 0.5, 0);
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 420);
+camera.position.set(0, 12.2, 18.8);
+camera.lookAt(0, 1.2, -1.5);
 
-addAtmosphericSky(scene, {
-  zenith: 0x0284c7,
-  horizon: 0xfbcfe8,
-  sunColor: 0xfffbeb,
-  fogColor: 0xf9d8eb,
-  fogDensity: 0.0045,
-});
+applyPokiSky(scene, renderer, 'cherry_dojo', { radius: 380, fogDensity: 0.0038 });
+addPokiClouds(scene, 18, { color: 0xffdfe6, yMin: -6, yMax: 16, radiusMin: 28, radiusMax: 95, scale: 1.0 });
 addGlobalIllumination(scene, {
-  sky: 0xfff1f2,
-  ground: 0x92400e,
-  hemiIntensity: 1.35,
-  sunColor: 0xfff7d6,
+  sky: 0xffe4e6,
+  ground: 0x7c2d12,
+  hemiIntensity: 1.0,
+  sunColor: 0xfff2d2,
   sunIntensity: 2.35,
   sunPos: [20, 42, 22],
   shadowExtent: 34,
   bounceColor: 0xf472b6,
-  bounceIntensity: 0.6,
+  bounceIntensity: 0.55,
 });
 
 const particles = createParticleSystem(scene, 240, 0.78);
 const shake = createScreenShake();
 
-// Floating Wooden Sumo Dojo Ring
+// Floating Japanese Tatami Sumo Dojo Ring
 const BASE_RING_R = 11.2;
 let ringR = BASE_RING_R;
 
@@ -238,8 +235,13 @@ function makeDojoTex() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 256);
-  g.addColorStop(0, '#f3d5a5'); g.addColorStop(0.82, '#d9a45b'); g.addColorStop(1, '#92400e');
+  g.addColorStop(0, '#f3d5a5'); g.addColorStop(0.82, '#d49d54'); g.addColorStop(1, '#7c3210');
   ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+  // Subtle woven tatami texture lines
+  for (let y = 0; y < 512; y += 3) {
+    ctx.fillStyle = y % 6 === 0 ? 'rgba(130,84,32,0.12)' : 'rgba(255,244,210,0.08)';
+    ctx.fillRect(0, y, 512, 2);
+  }
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10;
   ctx.beginPath(); ctx.arc(256, 256, 212, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#ffffff';
@@ -249,13 +251,14 @@ function makeDojoTex() {
 }
 
 const ringGroup = new THREE.Group();
+const dojoNorm = getPBRTextures('tatami_dojo', 4, 4).normalMap;
 const dojoDisc = new THREE.Mesh(
   new THREE.CylinderGeometry(BASE_RING_R, BASE_RING_R + 0.6, 2.2, 48),
   new THREE.MeshStandardMaterial({
     map: makeDojoTex(),
-    normalMap: createNormalMap('stone', 6),
-    normalScale: new THREE.Vector2(0.35, 0.35),
-    roughness: 0.55, metalness: 0.08,
+    normalMap: dojoNorm,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughness: 0.62, metalness: 0.05,
   })
 );
 dojoDisc.position.y = -1.1; dojoDisc.receiveShadow = true;
@@ -263,23 +266,28 @@ ringGroup.add(dojoDisc);
 
 const dangerRim = new THREE.Mesh(
   new THREE.TorusGeometry(BASE_RING_R - 0.15, 0.24, 12, 64),
-  new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xef4444, emissiveIntensity: 2.0 })
+  new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xef4444, emissiveIntensity: 1.8 })
 );
 dangerRim.rotation.x = Math.PI / 2; dangerRim.position.y = 0.08;
 ringGroup.add(dangerRim);
 scene.add(ringGroup);
 
-// Cherry Blossom Pink Sky Clouds below ring
-const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffe4e6, roughness: 0.85 });
-for (let i = 0; i < 18; i++) {
-  const a = (i / 18) * Math.PI * 2, r = 18 + Math.random() * 24;
-  const cm = new THREE.Mesh(new THREE.SphereGeometry(3.5 + Math.random() * 3, 10, 8), cloudMat);
-  cm.scale.set(1.6, 0.55, 1.2);
-  cm.position.set(Math.cos(a) * r, -5 - Math.random() * 6, Math.sin(a) * r);
-  scene.add(cm);
-}
-
+// Majestic Japanese Shrine Scenery: Blender 4.0 Torii Gate, Mount Fuji Silhouette & Pine Trees!
 const loader = new GLTFLoader();
+placeEnvProp(loader, scene, 'torii_gate.glb', [
+  { x: 0, y: -1.6, z: -18.5, ry: 0, s: 2.1 },
+  { x: -24, y: -3.2, z: -12, ry: 0.65, s: 1.45 },
+  { x: 24, y: -3.2, z: -12, ry: -0.65, s: 1.45 },
+]);
+placeEnvProp(loader, scene, 'mountain_peak.glb', [
+  { x: 0, y: -22, z: -98, ry: 0.2, s: [4.2, 2.9, 3.6] },
+  { x: -64, y: -24, z: -84, ry: 1.1, s: [2.8, 1.9, 2.8] },
+  { x: 64, y: -24, z: -84, ry: -0.8, s: [2.8, 1.9, 2.8] },
+]);
+placeEnvProp(loader, scene, 'pine_tree.glb', [
+  { x: -16, y: -4.2, z: -17, ry: 0.4, s: 1.6 },
+  { x: 16, y: -4.2, z: -17, ry: 1.8, s: 1.6 },
+]);
 const assets = { red: null, blue: null, post: null };
 async function loadModel(u) {
   return new Promise((res) => loader.load(u, (g) => { enableShadowsOnModel(g.scene); res(g.scene); }, undefined, () => res(null)));
@@ -565,8 +573,8 @@ function stepSumo(dt, elapsed) {
   }
 
   shake.apply(camera, dt);
-  camera.position.lerp(new THREE.Vector3(0, 17.5, 19.5), Math.min(1, dt * 6));
-  camera.lookAt(0, 0.5, 0);
+  camera.position.lerp(new THREE.Vector3(0, 11.8, 19.2), Math.min(1, dt * 6));
+  camera.lookAt(0, 1.4, -2.0);
 }
 
 window.addEventListener('resize', () => {

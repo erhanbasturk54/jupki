@@ -186,6 +186,8 @@ import {
   enableShadowsOnModel,
 } from '../shared/aaa_fx.js';
 
+import { applyPokiSky, createPBRMaterial, placeEnvProp } from '../shared/poki_world.js';
+
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach((ev) => {
   window.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 });
@@ -210,61 +212,34 @@ function playLaser(freq = 640, dur = 0.09, type = 'sawtooth', vol = 0.08, slide 
 }
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-setupCinemaRenderer(renderer, 1.2);
+setupCinemaRenderer(renderer, 1.12);
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.5, 360);
-camera.position.set(0, 26, 24);
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.5, 420);
+camera.position.set(0, 15.5, 15.5);
 
-addAtmosphericSky(scene, {
-  zenith: 0x090f24,
-  horizon: 0x1e3a8a,
-  sunColor: 0x38bdf8,
-  fogColor: 0x111e3d,
-  fogDensity: 0.0055,
-});
+applyPokiSky(scene, renderer, 'cyber_night', { radius: 380, fogDensity: 0.0046 });
 addGlobalIllumination(scene, {
   sky: 0x7dd3fc,
   ground: 0x1e1b4b,
-  hemiIntensity: 1.35,
+  hemiIntensity: 1.0,
   sunColor: 0xe0f2fe,
-  sunIntensity: 2.35,
+  sunIntensity: 2.3,
   sunPos: [28, 52, 26],
   shadowExtent: 72,
   bounceColor: 0xf43f5e,
-  bounceIntensity: 0.85,
+  bounceIntensity: 0.8,
 });
 
 const particles = createParticleSystem(scene, 260, 0.72);
 const shake = createScreenShake();
 
-// Neon Tech Arena Floor
+// Armored Sci-Fi PBR Hex-Plate Arena Deck
 const ARENA_HALF = 44;
-function makeArenaTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#141d34'; ctx.fillRect(0, 0, 512, 512);
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)'; ctx.lineWidth = 4;
-  for (let i = 0; i <= 512; i += 64) {
-    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(244, 114, 182, 0.22)'; ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 504, 504);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 const floor = new THREE.Mesh(
   new THREE.BoxGeometry(ARENA_HALF * 2, 1.5, ARENA_HALF * 2),
-  new THREE.MeshStandardMaterial({
-    map: makeArenaTex(),
-    normalMap: createNormalMap('metal', 16),
-    normalScale: new THREE.Vector2(0.45, 0.45),
-    roughness: 0.4, metalness: 0.35,
-  })
+  createPBRMaterial('mech_hex', { repeatX: 12, repeatY: 12, roughness: 0.34, metalness: 0.42, normalScale: 0.85 })
 );
 floor.position.y = -0.75; floor.receiveShadow = true;
 scene.add(floor);
@@ -277,6 +252,14 @@ const wallMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0e
 });
 
 const loader = new GLTFLoader();
+// Towering Cyber Stadium Towers encircling the Mech Arena
+const stadPl = [];
+for (let i = 0; i < 16; i++) {
+  const a = (i / 16) * Math.PI * 2;
+  const r = ARENA_HALF + 14 + (i % 3) * 8;
+  stadPl.push({ x: Math.cos(a) * r, y: -4.0, z: Math.sin(a) * r, ry: a, s: [1.5, 1.3 + (i % 4) * 0.45, 1.5] });
+}
+placeEnvProp(loader, scene, 'cyber_tower.glb', stadPl);
 const assets = { mech: null, crate: null, pillar: null };
 async function loadModel(u) {
   return new Promise((res) => loader.load(u, (g) => { enableShadowsOnModel(g.scene); res(g.scene); }, undefined, () => res(null)));
@@ -652,10 +635,10 @@ function stepArena(dt, elapsed) {
     m.root.position.set(m.x, 0, m.z);
   }
   camera.position.x += (player.x - camera.position.x) * Math.min(1, dt * 7);
-  camera.position.z += (player.z + 22 - camera.position.z) * Math.min(1, dt * 7);
-  camera.position.y = 22;
+  camera.position.z += (player.z + 14.5 - camera.position.z) * Math.min(1, dt * 7);
+  camera.position.y = 14.5;
   shake.apply(camera, dt);
-  camera.lookAt(player.x, 1.2, player.z);
+  camera.lookAt(player.x, 1.4, player.z);
 
   document.getElementById('lvVal').textContent = player.lv;
   document.getElementById('hpVal').textContent = Math.ceil(player.hp);

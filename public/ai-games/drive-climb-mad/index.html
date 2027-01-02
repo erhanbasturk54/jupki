@@ -80,7 +80,7 @@
   <script type="module">
     import * as THREE from '../shared/three.module.min.js';
     import { GLTFLoader } from '../shared/GLTFLoader.js';
-import { applyStudioEnvironment } from '../shared/aaa_fx.js';
+import { applyPokiSky, addPokiClouds, createPBRMaterial, getPBRTextures, placeEnvProp } from '../shared/poki_world.js';
 
     const glWrap = document.getElementById('glWrap');
     const hud = document.getElementById('hud');
@@ -111,38 +111,41 @@ import { applyStudioEnvironment } from '../shared/aaa_fx.js';
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.14; renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.06;
     glWrap.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-applyStudioEnvironment(renderer, scene);
-    scene.background = new THREE.Color(0x60a5fa);
-    scene.fog = new THREE.FogExp2(0x93c5fd, 0.0065);
+    applyPokiSky(scene, renderer, 'alpine_day', { fogDensity: 0.0038 });
+    addPokiClouds(scene, 20, { color: 0xffffff, yMin: 16, yMax: 34, radiusMin: 55, radiusMax: 165, scale: 1.15 });
 
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 260);
-    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x365314, 1.15));
-    const sun = new THREE.DirectionalLight(0xfffbeb, 2.4);
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 360);
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x365314, 0.95));
+    const sun = new THREE.DirectionalLight(0xfffbeb, 2.35);
     sun.position.set(20, 36, 22); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.left = -28; sun.shadow.camera.right = 28;
     sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -16;
     scene.add(sun); scene.add(sun.target);
 
-    // Alpine Dirt + Grass Edge Texture
+    // Rich PBR Alpine Dirt + Lush Grass Track Texture & Rocky Strata Cliff Side
     function makeDirtTex() {
       const c = document.createElement('canvas'); c.width = 512; c.height = 512;
       const g = c.getContext('2d');
       g.fillStyle = '#785032'; g.fillRect(0, 0, 512, 512);
       for (let i = 0; i < 12000; i++) { g.fillStyle = Math.random()>0.5 ? 'rgba(154,104,64,0.35)' : 'rgba(55,34,18,0.3)'; g.fillRect(Math.random()*512, Math.random()*512, 3, 2); }
-      g.fillStyle = '#2d7a2d'; g.fillRect(0, 0, 512, 54); g.fillRect(0, 458, 512, 54);
+      g.fillStyle = '#2d7a2d'; g.fillRect(0, 0, 512, 62); g.fillRect(0, 450, 512, 62);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1);
       return t;
     }
-    const dirtMat = new THREE.MeshStandardMaterial({ map: makeDirtTex(), roughness: 0.9, side: THREE.DoubleSide });
-    const cliffMat = new THREE.MeshStandardMaterial({ color: 0x4d3a2c, roughness: 0.95, side: THREE.DoubleSide });
-    const mtnMat = new THREE.MeshStandardMaterial({ color: 0x3b6e5c, roughness: 0.92 });
-    const pineMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 });
+    const dirtNorm = getPBRTextures('soil_rock', 3, 1).normalMap;
+    const dirtMat = new THREE.MeshStandardMaterial({ map: makeDirtTex(), normalMap: dirtNorm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.88, side: THREE.DoubleSide });
+    const cliffMat = createPBRMaterial('soil_rock', { repeatX: 18, repeatY: 2, roughness: 0.92, normalScale: 0.95 });
+    cliffMat.side = THREE.DoubleSide;
+    const envLoader = new GLTFLoader();
+    let mtnTpl = null, pineTpl = null;
+    envLoader.load('../shared/env/mountain_peak.glb', g => { mtnTpl = g.scene; buildStage(); });
+    envLoader.load('../shared/env/pine_tree.glb', g => { pineTpl = g.scene; buildStage(); });
 
     const STAGES = [
       { len: 145, amp: 2.2, freq: 0.085, seed: 1 },
@@ -168,13 +171,14 @@ applyStudioEnvironment(renderer, scene);
       const st = STAGES[stageIdx];
       const segs = Math.ceil((st.len + 32) / 1.5);
       const topGeo = new THREE.BufferGeometry(), sideGeo = new THREE.BufferGeometry();
-      const tv = [], tu = [], ti = [], sv = [], si = [];
+      const tv = [], tu = [], ti = [], sv = [], su = [], si = [];
       const hw = 3.2;
       for (let i = 0; i <= segs; i++) {
         const x = -12 + i * 1.5, y = terrainY(x);
         tv.push(x, y, -hw, x, y, hw);
         tu.push(i * 0.2, 0, i * 0.2, 1);
         sv.push(x, y, hw, x, y - 16, hw);
+        su.push(i * 0.08, 1, i * 0.08, 0);
       }
       for (let i = 0; i < segs; i++) {
         const b = i * 2, n = (i + 1) * 2;
@@ -187,16 +191,29 @@ applyStudioEnvironment(renderer, scene);
       const topM = new THREE.Mesh(topGeo, dirtMat); topM.receiveShadow = true; worldGrp.add(topM);
 
       sideGeo.setAttribute('position', new THREE.Float32BufferAttribute(sv, 3));
+      sideGeo.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2));
       sideGeo.setIndex(si); sideGeo.computeVertexNormals();
       worldGrp.add(new THREE.Mesh(sideGeo, cliffMat));
 
-      // Alpine Pine Trees & Mountains in Background!
-      for (let i = 0; i < 22; i++) {
-        const mx = -8 + i * 15, mh = 14 + (i % 4) * 5;
-        const mtn = new THREE.Mesh(new THREE.ConeGeometry(10 + (i%3)*3, mh, 6), mtnMat);
-        mtn.position.set(mx, mh/2 - 9, -22 - (i%3)*6); worldGrp.add(mtn);
-        const pine = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4.8, 7), pineMat);
-        pine.position.set(mx + 3, terrainY(mx + 3) + 2.2, -5.8); worldGrp.add(pine);
+      // Blender 4.0 Snow-Capped Alpine Mountains & Lush Pine Forest!
+      for (let i = 0; i < 20; i++) {
+        const mx = -14 + i * 17;
+        if (mtnTpl) {
+          const m = mtnTpl.clone(true);
+          m.position.set(mx, -11, -34 - (i % 3) * 14);
+          m.rotation.y = i * 1.1;
+          m.scale.set(1.15 + (i % 3) * 0.35, 0.95 + (i % 4) * 0.28, 1.15 + (i % 3) * 0.35);
+          worldGrp.add(m);
+        }
+        if (pineTpl) {
+          for (const ox of [0, 7]) {
+            const p = pineTpl.clone(true);
+            p.position.set(mx + ox, terrainY(mx + ox) - 0.3, -5.6 - (ox > 0 ? 3.2 : 0));
+            p.rotation.y = (mx + ox) * 0.7;
+            p.scale.setScalar(0.95 + ((i + ox) % 3) * 0.32);
+            worldGrp.add(p);
+          }
+        }
       }
 
       // Checkered Finish Flag Gate

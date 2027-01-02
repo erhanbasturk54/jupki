@@ -81,7 +81,7 @@
   <script type="module">
     import * as THREE from '../shared/three.module.min.js';
     import { GLTFLoader } from '../shared/GLTFLoader.js';
-import { applyStudioEnvironment } from '../shared/aaa_fx.js';
+import { applyPokiSky, addPokiClouds, getPBRTextures, placeEnvProp } from '../shared/poki_world.js';
 
     const glWrap = document.getElementById('glWrap');
     const hud = document.getElementById('hud');
@@ -113,56 +113,45 @@ import { applyStudioEnvironment } from '../shared/aaa_fx.js';
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.14; renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.06;
     glWrap.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-applyStudioEnvironment(renderer, scene);
-    scene.background = new THREE.Color(0x38bdf8);
-    scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0075);
+    const skyMesh = applyPokiSky(scene, renderer, 'sky_kingdom', { radius: 380, fogDensity: 0.0038 });
+    addPokiClouds(scene, 24, { color: 0xffffff, yMin: -6, yMax: 28, radiusMin: 40, radiusMax: 145, scale: 1.1 });
 
-    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.2, 260);
-    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x3b82f6, 1.15));
-    const sun = new THREE.DirectionalLight(0xfffbeb, 2.3);
-    sun.position.set(24, 48, 22); sun.castShadow = true;
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.2, 420);
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x3b82f6, 0.95));
+    const sun = new THREE.DirectionalLight(0xfffbeb, 2.35);
+    sun.position.set(24, 48, -22); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
     sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
     scene.add(sun); scene.add(sun.target);
 
-    // Bright Sky Dome + Fluffy 3D Floating Clouds
-    const sc = document.createElement('canvas'); sc.width = 512; sc.height = 256;
-    const sg = sc.getContext('2d');
-    const sgr = sg.createLinearGradient(0,0,0,256);
-    sgr.addColorStop(0,'#0284c7'); sgr.addColorStop(0.55,'#38bdf8'); sgr.addColorStop(0.85,'#e0f2fe'); sgr.addColorStop(1,'#bae6fd');
-    sg.fillStyle = sgr; sg.fillRect(0,0,512,256);
-    const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 14), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), side: THREE.BackSide, fog: false }));
-    scene.add(skyMesh);
-
-    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-    for (let i = 0; i < 24; i++) {
-      const grp = new THREE.Group();
-      for (let b = 0; b < 3; b++) {
-        const s = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4 + b*0.6, 1), cloudMat);
-        s.position.set((b-1)*2.4, (b===1?0.7:0), 0); grp.add(s);
-      }
-      grp.position.set((Math.random()-0.5)*75, -6 + Math.random()*28, -i*9 + 10);
-      scene.add(grp);
+    // Blender 4.0 Distant Floating Mountains & Pine Trees flanking the Sky Tower
+    const envLoader = new GLTFLoader();
+    const obMtnPl = [];
+    for (let i = 0; i < 12; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      obMtnPl.push({ x: side * (28 + (i % 3) * 14), y: -22 + i * 1.1, z: -i * 12, ry: i * 1.3, s: [0.9 + (i%3)*0.25, 0.8 + (i%2)*0.3, 0.9 + (i%3)*0.25] });
     }
+    placeEnvProp(envLoader, scene, 'mountain_peak.glb', obMtnPl);
 
-    // Build Colorful 3D Sky Obby Course along -Z!
+    // Build Colorful PBR Marble-Tiled 3D Sky Obby Course along -Z!
+    const { map: platMap, normalMap: platNorm } = getPBRTextures('sky_marble', 2, 2);
     const PLAT_COLS = [0x22c55e, 0xf97316, 0xec4899, 0x8b5cf6, 0xeab308, 0x06b6d4];
     const platforms = [], lasers = [], stars = [];
     const starGeo = new THREE.OctahedronGeometry(0.45, 0);
     const starMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.7, metalness: 0.9, roughness: 0.15 });
-    const cpMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.7 });
-    const bounceMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.8 });
+    const cpMat = new THREE.MeshStandardMaterial({ map: platMap, normalMap: platNorm, color: 0x22c55e, emissive: 0x14532d, emissiveIntensity: 0.35, roughness: 0.32 });
+    const bounceMat = new THREE.MeshStandardMaterial({ map: platMap, normalMap: platNorm, color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.4, roughness: 0.28 });
     const laserMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff1122, emissiveIntensity: 2.2 });
 
     function addPlatform(x, y, z, w, d, col, opts = {}) {
-      const mat = opts.cp ? cpMat : (opts.bounce ? bounceMat : new THREE.MeshStandardMaterial({ color: col, roughness: 0.42 }));
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, d), mat);
-      m.position.set(x, y - 0.45, z); m.castShadow = true; m.receiveShadow = true;
+      const mat = opts.cp ? cpMat : (opts.bounce ? bounceMat : new THREE.MeshStandardMaterial({ map: platMap, normalMap: platNorm, normalScale: new THREE.Vector2(0.6, 0.6), color: col, roughness: 0.36, metalness: 0.08 }));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.95, d), mat);
+      m.position.set(x, y - 0.48, z); m.castShadow = true; m.receiveShadow = true;
       scene.add(m);
       const p = { mesh: m, baseX: x, x, y, z, w, d, moveAmp: opts.moveAmp || 0, moveSp: opts.moveSp || 1.6, cp: opts.cp || 0, bounce: !!opts.bounce, goal: !!opts.goal };
       platforms.push(p);

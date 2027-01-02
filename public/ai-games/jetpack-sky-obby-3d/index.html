@@ -181,6 +181,8 @@ import {
   enableShadowsOnModel,
 } from '../shared/aaa_fx.js';
 
+import { applyPokiSky, addPokiClouds, getPBRTextures, placeEnvProp } from '../shared/poki_world.js';
+
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach((ev) => {
   window.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 });
@@ -205,51 +207,56 @@ function playTone(freq, dur = 0.14, type = 'triangle', vol = 0.13, slide = 1.4) 
 }
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-setupCinemaRenderer(renderer, 1.18);
+setupCinemaRenderer(renderer, 1.08);
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 450);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 480);
 
-addAtmosphericSky(scene, {
-  zenith: 0x0369a1,
-  horizon: 0xbae6fd,
-  sunColor: 0xfffbeb,
-  fogColor: 0xa5e4ff,
-  fogDensity: 0.0032,
-});
+applyPokiSky(scene, renderer, 'sky_kingdom', { radius: 420, fogDensity: 0.0028 });
 addGlobalIllumination(scene, {
   sky: 0xe0f2fe,
-  ground: 0x60a5fa,
-  hemiIntensity: 1.35,
+  ground: 0x3b82f6,
+  hemiIntensity: 1.0,
   sunColor: 0xfff8dc,
   sunIntensity: 2.35,
-  sunPos: [30, 65, 25],
+  sunPos: [30, 65, -25],
   shadowExtent: 75,
   bounceColor: 0xfde047,
-  bounceIntensity: 0.55,
+  bounceIntensity: 0.5,
 });
 
 const particles = createParticleSystem(scene, 240, 0.65);
 const shake = createScreenShake();
 
-// Fluffy Parallax Sky Clouds
+// Volumetric Parallax Sky Clouds + Blender 4.0 Floating Alpine Archipelago Scenery!
 const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.0 });
 const clouds = [];
-for (let i = 0; i < 28; i++) {
+for (let i = 0; i < 32; i++) {
   const cg = new THREE.Group();
-  for (let k = 0; k < 3; k++) {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(2.5 + Math.random() * 2.2, 10, 8), cloudMat);
-    s.position.set((k - 1) * 2.6, Math.random() * 0.8, (Math.random() - 0.5) * 1.4);
-    s.scale.set(1.3, 0.65, 0.95);
+  for (let k = 0; k < 4; k++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(2.8 + Math.random() * 2.4, 14, 10), cloudMat);
+    s.position.set((k - 1.5) * 2.6, Math.random() * 0.9, (Math.random() - 0.5) * 1.6);
+    s.scale.set(1.35, 0.62, 0.95);
     cg.add(s);
   }
-  cg.position.set((Math.random() - 0.5) * 120, -10 + Math.random() * 55, -i * 9 + 10);
+  cg.position.set((Math.random() - 0.5) * 130, -14 + Math.random() * 52, -i * 9 + 14);
   scene.add(cg);
   clouds.push(cg);
 }
 
 const loader = new GLTFLoader();
+const skyMtnPl = [], skyPinePl = [];
+for (let i = 0; i < 14; i++) {
+  const side = i % 2 === 0 ? -1 : 1;
+  const x = side * (32 + (i % 3) * 18);
+  const z = -i * 15 - 4;
+  const y = -18 + i * 1.3;
+  skyMtnPl.push({ x, y, z, ry: i * 1.4, s: [0.95 + (i % 3) * 0.3, 0.85 + (i % 2) * 0.35, 0.95 + (i % 3) * 0.3] });
+  skyPinePl.push({ x: side * (20 + (i % 3) * 9), y: y + 12, z: z + 3, ry: i * 0.9, s: 1.25 });
+}
+placeEnvProp(loader, scene, 'mountain_peak.glb', skyMtnPl);
+placeEnvProp(loader, scene, 'pine_tree.glb', skyPinePl);
 const assets = { runner: null, plat: null, crown: null };
 async function loadModel(u) {
   return new Promise((res) => loader.load(u, (g) => { enableShadowsOnModel(g.scene); res(g.scene); }, undefined, () => res(null)));

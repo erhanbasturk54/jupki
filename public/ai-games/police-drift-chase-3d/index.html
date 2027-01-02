@@ -164,7 +164,7 @@ h1 { margin: 0 0 8px; font-size: 28px; font-weight: 900; background: linear-grad
 <script type="module">
 import * as THREE from '../shared/three.module.min.js';
 import { GLTFLoader } from '../shared/GLTFLoader.js';
-import { applyStudioEnvironment } from '../shared/aaa_fx.js';
+import { applyPokiSky, createPBRMaterial, placeEnvProp } from '../shared/poki_world.js';
 
 ['contextmenu','selectstart','dragstart','gesturestart'].forEach(ev =>
   window.addEventListener(ev, e => e.preventDefault(), { passive: false })
@@ -192,19 +192,17 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
-applyStudioEnvironment(renderer, scene);
-scene.background = new THREE.Color(0x070d1f);
-scene.fog = new THREE.FogExp2(0x091129, 0.011);
+applyPokiSky(scene, renderer, 'rainy_metro', { fogDensity: 0.0072 });
 
-const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.5, 260);
-camera.position.set(0, 26, 24);
+const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.5, 380);
+camera.position.set(0, 16, 16);
 
-// Lighting
-scene.add(new THREE.HemisphereLight(0x4f74b8, 0x101828, 0.95));
-const moonLight = new THREE.DirectionalLight(0x93c5fd, 1.45);
+// Dramatic Wet Night City Lighting
+scene.add(new THREE.HemisphereLight(0x60a5fa, 0x0f172a, 0.85));
+const moonLight = new THREE.DirectionalLight(0x93c5fd, 1.85);
 moonLight.position.set(28, 52, 24);
 moonLight.castShadow = true;
 moonLight.shadow.mapSize.set(1024, 1024);
@@ -215,72 +213,37 @@ const sirenLightB = new THREE.PointLight(0x2563eb, 4.5, 24);
 const carGlow = new THREE.PointLight(0xfffbeb, 3.2, 18);
 scene.add(sirenLightR, sirenLightB, carGlow);
 
-// Wet Neon Asphalt Texture
-function makeAsphaltTex() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#151b2b'; ctx.fillRect(0,0,512,512);
-  // Subtle wet puddle patches & grain
-  for (let i=0;i<900;i++) {
-    ctx.fillStyle = i%3===0 ? 'rgba(90,125,180,0.06)' : 'rgba(5,8,16,0.16)';
-    ctx.fillRect((i*73)%512, (i*41)%512, 6 + (i%14), 6 + (i%10));
-  }
-  // Road cross markings
-  ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)'; ctx.lineWidth = 6; ctx.setLineDash([22, 18]);
-  ctx.beginPath(); ctx.moveTo(256, 0); ctx.lineTo(256, 512); ctx.moveTo(0, 256); ctx.lineTo(512, 256); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 4;
-  ctx.strokeRect(18, 18, 476, 476);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 9);
-  return t;
-}
+// Wet Reflective PBR City Road Asphalt
 const ARENA = 64;
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(ARENA * 2.4, ARENA * 2.4),
-  new THREE.MeshStandardMaterial({ map: makeAsphaltTex(), roughness: 0.28, metalness: 0.35 })
+  new THREE.PlaneGeometry(ARENA * 3.2, ARENA * 3.2),
+  createPBRMaterial('city_road', { repeatX: 16, repeatY: 16, roughness: 0.24, metalness: 0.32, normalScale: 0.65 })
 );
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// City Blocks & Neon Buildings (obstacles inside & perimeter walls)
-const obstacles = []; // { x, z, hw, hd }
-function makeBuildingTex(neonCol) {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#0e1528'; ctx.fillRect(0,0,128,256);
-  for (let y=18;y<240;y+=24){
-    for (let x=12;x<116;x+=22){
-      ctx.fillStyle = ((x+y)%3===0) ? neonCol : 'rgba(255,235,170,0.45)';
-      ctx.fillRect(x, y, 12, 12);
-    }
-  }
-  ctx.fillStyle = neonCol; ctx.fillRect(0, 0, 128, 8);
-  return new THREE.CanvasTexture(c);
-}
-const neonColors = ['#38bdf8', '#f43f5e', '#a855f7', '#22d3ee', '#f59e0b'];
+// Blender 4.0 Detailed City Skyscrapers & Glowing Streetlamps (Obstacles + Perimeter Skyline!)
+const obstacles = [];
+const envLoader = new GLTFLoader();
 const bldgCoords = [
   [-26, -26, 8, 8, 16], [26, -26, 8, 8, 19], [-26, 26, 8, 8, 15], [26, 26, 8, 8, 21],
   [0, -34, 10, 6, 14], [0, 34, 10, 6, 17], [-38, 0, 6, 10, 16], [38, 0, 6, 10, 18]
 ];
+const cityPl = [], lampPl = [];
 bldgCoords.forEach(([x, z, w, d, h], idx) => {
-  const col = neonColors[idx % neonColors.length];
-  const m = new THREE.Mesh(
-    new THREE.BoxGeometry(w, h, d),
-    new THREE.MeshStandardMaterial({ map: makeBuildingTex(col), roughness: 0.4, metalness: 0.3 })
-  );
-  m.position.set(x, h / 2, z);
-  m.castShadow = true; m.receiveShadow = true;
-  scene.add(m);
-  // Neon trim ring
-  const trim = new THREE.Mesh(
-    new THREE.BoxGeometry(w + 0.3, 0.45, d + 0.3),
-    new THREE.MeshBasicMaterial({ color: col })
-  );
-  trim.position.set(x, 2.4, z);
-  scene.add(trim);
+  cityPl.push({ x, y: 0, z, ry: (idx % 4) * Math.PI / 2, s: [w / 5.6, h / 14, d / 5.6] });
+  lampPl.push({ x: x + (x > 0 ? -w/2 - 2.2 : w/2 + 2.2), y: 0, z, ry: x > 0 ? Math.PI : 0, s: 0.95 });
   obstacles.push({ x, z, hw: w / 2 + 1.0, hd: d / 2 + 1.0 });
 });
+// Outer metropolitan skyline ring around arena
+for (let i = 0; i < 20; i++) {
+  const a = (i / 20) * Math.PI * 2;
+  const r = ARENA + 16 + (i % 3) * 10;
+  cityPl.push({ x: Math.cos(a) * r, y: 0, z: Math.sin(a) * r, ry: a, s: [2.2, 1.8 + (i % 4) * 0.7, 2.2] });
+}
+placeEnvProp(envLoader, scene, 'city_building.glb', cityPl, { castShadow: true });
+placeEnvProp(envLoader, scene, 'street_lamp.glb', lampPl);
 
 // Glowing perimeter barrier walls
 const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0284c7, emissiveIntensity: 0.35, roughness: 0.5 });
@@ -620,11 +583,11 @@ function animate(now) {
       }
     }
 
-    // Isometric chase camera following smoothly
-    camera.position.x += (px + 12 - camera.position.x) * dt * 4.5;
-    camera.position.y += (24 - camera.position.y) * dt * 4.5;
-    camera.position.z += (pz + 20 - camera.position.z) * dt * 4.5;
-    camera.lookAt(px, 0.8, pz);
+    // Closer dramatic chase camera so cars, reflections & city skyline shine
+    camera.position.x += (px + 7.5 - camera.position.x) * dt * 5.0;
+    camera.position.y += (14.5 - camera.position.y) * dt * 5.0;
+    camera.position.z += (pz + 13.5 - camera.position.z) * dt * 5.0;
+    camera.lookAt(px, 1.0, pz);
     updateHud();
   } else {
     const t = now * 0.0007;

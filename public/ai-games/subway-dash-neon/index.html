@@ -96,7 +96,7 @@
   <script type="module">
     import * as THREE from '../shared/three.module.min.js';
     import { GLTFLoader } from '../shared/GLTFLoader.js';
-import { applyStudioEnvironment } from '../shared/aaa_fx.js';
+import { applyPokiSky, getPBRTextures } from '../shared/poki_world.js';
 
     const glWrap = document.getElementById('glWrap');
     const hud = document.getElementById('hud');
@@ -129,17 +129,15 @@ import { applyStudioEnvironment } from '../shared/aaa_fx.js';
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.12;
     glWrap.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-applyStudioEnvironment(renderer, scene);
-    scene.background = new THREE.Color(0x0b0722);
-    scene.fog = new THREE.FogExp2(0x160d36, 0.011);
+    applyPokiSky(scene, renderer, 'cyber_night', { radius: 340, fogDensity: 0.0078 });
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 220);
-    scene.add(new THREE.HemisphereLight(0x7dd3fc, 0x1e1b4b, 1.15));
-    const dirL = new THREE.DirectionalLight(0xfde68a, 1.9);
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 380);
+    scene.add(new THREE.HemisphereLight(0x7dd3fc, 0x1e1b4b, 0.95));
+    const dirL = new THREE.DirectionalLight(0xfde68a, 2.1);
     dirL.position.set(14, 28, 16); dirL.castShadow = true;
     dirL.shadow.mapSize.set(1024, 1024);
     scene.add(dirL);
@@ -147,7 +145,7 @@ applyStudioEnvironment(renderer, scene);
     neonRim.position.set(-14, 10, -10);
     scene.add(neonRim);
 
-    // Procedural 3-Track Metro Rail + Wooden Sleepers + Wet Ballast Texture
+    // Procedural 3-Track Metro Rail + Wooden Sleepers + Wet Ballast PBR Normal Map
     function makeTrackTex() {
       const W = 1024, H = 512;
       const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -158,14 +156,12 @@ applyStudioEnvironment(renderer, scene);
         g.fillStyle = `rgb(${v},${v+2},${v+10})`;
         g.fillRect(Math.random()*W, Math.random()*H, 2, 2);
       }
-      // 3 Track Beds
       for (const lx of [W*0.18, W*0.50, W*0.82]) {
-        g.fillStyle = '#3b2618';
+        g.fillStyle = '#47301e';
         for (let y = 0; y < H; y += 36) g.fillRect(lx - 110, y, 220, 14);
-        // Gleaming steel rails
         g.fillStyle = '#cbd5e1';
         g.fillRect(lx - 78, 0, 12, H); g.fillRect(lx + 66, 0, 12, H);
-        g.fillStyle = 'rgba(56,189,248,0.5)';
+        g.fillStyle = 'rgba(56,189,248,0.55)';
         g.fillRect(lx - 76, 0, 4, H); g.fillRect(lx + 68, 0, 4, H);
       }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
@@ -174,40 +170,45 @@ applyStudioEnvironment(renderer, scene);
       return t;
     }
     const trackTex = makeTrackTex();
+    const trackNorm = getPBRTextures('ballast', 2, 32).normalMap;
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(12.2, 220),
-      new THREE.MeshStandardMaterial({ map: trackTex, roughness: 0.45, metalness: 0.35 })
+      new THREE.PlaneGeometry(13.2, 240),
+      new THREE.MeshStandardMaterial({ map: trackTex, normalMap: trackNorm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.42, metalness: 0.35 })
     );
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -90); ground.receiveShadow = true;
     scene.add(ground);
 
-    // Cyberpunk Neon City Towers & Arch Gantries along both sides of tracks!
-    const winC = document.createElement('canvas'); winC.width = 64; winC.height = 128;
-    const wg = winC.getContext('2d');
-    wg.fillStyle = '#11152c'; wg.fillRect(0, 0, 64, 128);
-    for (let y = 6; y < 122; y += 14) for (let x = 6; x < 58; x += 12) {
-      if (Math.random() > 0.32) { wg.fillStyle = ['#38bdf8','#f472b6','#fde047'][Math.floor(Math.random()*3)]; wg.fillRect(x, y, 7, 8); }
+    // Concrete Sidewalk Curbs + Blender 4.0 Sculpted Cyberpunk Skyscrapers scrolling along both sides!
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.3 });
+    for (const sx of [-7.0, 7.0]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 240), curbMat);
+      curb.position.set(sx, 0.35, -90); scene.add(curb);
     }
-    const bTex = new THREE.CanvasTexture(winC); bTex.colorSpace = THREE.SRGBColorSpace;
-    const bMat = new THREE.MeshStandardMaterial({ map: bTex, emissiveMap: bTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.6 });
     const cityProps = [];
-    for (let i = 0; i < 24; i++) {
-      for (const side of [-1, 1]) {
-        const h = 10 + Math.random() * 18;
-        const m = new THREE.Mesh(new THREE.BoxGeometry(5 + Math.random()*3, h, 7 + Math.random()*3), bMat);
-        m.position.set(side * (9.5 + Math.random()*3), h / 2 - 1, 12 - i * 10);
-        scene.add(m); cityProps.push(m);
+    const envLoader = new GLTFLoader();
+    envLoader.load('../shared/env/cyber_tower.glb', g => {
+      for (let i = 0; i < 18; i++) {
+        for (const side of [-1, 1]) {
+          const m = g.scene.clone(true);
+          const sc = 0.85 + (i % 4) * 0.22;
+          m.scale.set(1.15, sc, 1.15);
+          m.position.set(side * (11.5 + (i % 2) * 2.5), -0.5, 12 - i * 13);
+          m.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+          scene.add(m); cityProps.push(m);
+        }
       }
-    }
-    // Overhead glowing neon subway arches
-    const archMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 2.2 });
+    });
+    // Sleek dark-steel overhead railway gantries with crisp glowing cyan trim strips
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.82, roughness: 0.28 });
+    const neonTrimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 2.4 });
     const arches = [];
     for (let i = 0; i < 9; i++) {
       const grp = new THREE.Group();
-      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 6.2, 0.35), archMat); postL.position.set(-6.1, 3.1, 0);
-      const postR = postL.clone(); postR.position.x = 6.1;
-      const topB = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.3, 0.35), archMat); topB.position.set(0, 6.1, 0);
-      grp.add(postL, postR, topB); grp.position.z = 8 - i * 24;
+      const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.4, 10), steelMat); postL.position.set(-6.3, 3.2, 0);
+      const postR = postL.clone(); postR.position.x = 6.3;
+      const topB = new THREE.Mesh(new THREE.BoxGeometry(13.0, 0.28, 0.38), steelMat); topB.position.set(0, 6.3, 0);
+      const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.09, 0.42), neonTrimMat); glowStrip.position.set(0, 6.14, 0);
+      grp.add(postL, postR, topB, glowStrip); grp.position.z = 8 - i * 24;
       scene.add(grp); arches.push(grp);
     }
 
