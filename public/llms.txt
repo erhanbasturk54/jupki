@@ -1,6 +1,6 @@
 # Jupki.com
 
-> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 10+ original ad-free racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
+> Jupki.com is a free instant-play online 3D WebGL and HTML5 gaming portal offering 0+ original ad-free racing, 2-player, FPS shooter, action, obby parkour, sports, .io, puzzle, and arcade games directly in desktop and mobile browsers with zero downloads.
 
 - Website: https://jupki.com/ (EN) · https://jupki.com/tr/ (TR) · https://jupki.com/de/ (DE) · https://jupki.com/es/ (ES) · https://jupki.com/pt/ (PT-BR) · https://jupki.com/fr/ (FR)
 - Languages: 6 fully indexed localized portals (EN, TR, DE, ES, PT, FR) + 8-language auto-localized UI
@@ -20,13 +20,3 @@
 - [2 Player Games](https://jupki.com/category/two-player/) · [TR](https://jupki.com/tr/category/two-player/) · [DE](https://jupki.com/de/category/two-player/) · [ES](https://jupki.com/es/category/two-player/) · [PT](https://jupki.com/pt/category/two-player/) · [FR](https://jupki.com/fr/category/two-player/): Play free 2 player, local co-op, 1v1 duels and online multiplayer browser games with friends on Jupki.com — zero downloads on PC and mobile.
 
 ## Featured Games (100+ Instant Play)
-- [Formula Circuit 3D](https://jupki.com/game/formula-circuit-3d/) ([TR](https://jupki.com/tr/game/formula-circuit-3d/)): Race a crimson Blender 3D Formula 1 car across a 3-lap Grand Prix circuit against 5 AI rivals! Clip apex kerbs, engage DRS turbo boost, and claim 1st 
-- [Offroad Jeep Safari 3D](https://jupki.com/game/offroad-jeep-safari-3d/) ([TR](https://jupki.com/tr/game/offroad-jeep-safari-3d/)): Drive a rugged Blender 3D 4x4 safari jeep across a golden African savanna! Weave around acacia trees to reach glowing green checkpoints and earn +8s b
-- [Police Drift Chase 3D](https://jupki.com/game/police-drift-chase-3d/) ([TR](https://jupki.com/tr/game/police-drift-chase-3d/)): Drift a widebody yellow sports coupe across rainy neon city streets in Blender 3D! Trick pursuing police cruisers into smashing into each other for ma
-- [Cyber Drift Duel 2P 3D](https://jupki.com/game/cyber-drift-duel-2p/) ([TR](https://jupki.com/tr/game/cyber-drift-duel-2p/)): Race sleek Blender 3D neon hypercars across a curving twilight cyberpunk circuit! Play solo against smart AI rivals or challenge a friend in real-time
-- [Drive Climb Mad 3D](https://jupki.com/game/drive-climb-mad/) ([TR](https://jupki.com/tr/game/drive-climb-mad/)): Conquer 10 handcrafted off-road physics stages in a giant monster truck! Balance over wooden bridges, steep ramps, and boost pads without flipping ove
-- [Subway Dash Neon 3D](https://jupki.com/game/subway-dash-neon/) ([TR](https://jupki.com/tr/game/subway-dash-neon/)): Sprint across 3 bustling neon city metro tracks! Leap over barriers, slide under beams, dodge incoming trains, and grab Shields and Coin Magnets.
-- [Jetpack Sky Obby 3D](https://jupki.com/game/jetpack-sky-obby-3d/) ([TR](https://jupki.com/tr/game/jetpack-sky-obby-3d/)): Soar across floating sky islands in a vibrant Blender 3D parkour obby! Leap between moving platforms, dodge spinning laser sweepers, ignite your twin-
-- [Obby Parkur Kulesi 3D](https://jupki.com/game/obby-parkur-kulesi/) ([TR](https://jupki.com/tr/game/obby-parkur-kulesi/)): Jump across rainbow sky platforms, spring trampolines, moving blocks, and lava hazards through 6 checkpoints to claim the Golden Crown at the summit!
-- [Mech Arena .IO 3D](https://jupki.com/game/mech-arena-io-3d/) ([TR](https://jupki.com/tr/game/mech-arena-io-3d/)): Pilot an armored Blender 3D battle mech in an electrifying cyber .IO battleground! Smash energy crates to upgrade your mech size and firepower, trigge
-- [Sumo Bumper Arena 2P 3D](https://jupki.com/game/sumo-bumper-2p-3d/) ([TR](https://jupki.com/tr/game/sumo-bumper-2p-3d/)): Enter a shrinking floating dojo ring in hilarious 3D Sumo Bumper knockouts! Play 1P vs smart AI or challenge a friend in same-device 2P duels—charge P
