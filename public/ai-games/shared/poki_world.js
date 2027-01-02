@@ -419,6 +419,22 @@ export function applyPokiSky(scene, renderer, presetName = 'alpine_day', overrid
     } catch (e) {}
   }
 
+  // Layer 3: Subtle opposite-angle cinematic Rim Light for sharp 3D silhouette separation
+  if (!scene.getObjectByName('__pokiRimLight')) {
+    const rim = new THREE.DirectionalLight(p.iblSky, 0.72);
+    rim.name = '__pokiRimLight';
+    rim.position.set(-sunDir.x * 45, 22, -sunDir.z * 45);
+    scene.add(rim);
+  }
+
+  // Subtle filmic screen-edge vignette (zero pointer impact, adds depth & contrast)
+  if (typeof document !== 'undefined' && !document.getElementById('__pokiVignette')) {
+    const vig = document.createElement('div');
+    vig.id = '__pokiVignette';
+    vig.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 64%,rgba(4,8,18,0.32) 100%);';
+    document.body.appendChild(vig);
+  }
+
   return sky;
 }
 
